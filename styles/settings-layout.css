@@ -1,0 +1,145 @@
+/* Settings: a section navigation in groups, then the open section. */
+
+.od-settings-layout {
+  container: od-settings / inline-size;
+}
+
+.od-settings-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.od-settings-navigation {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px 20px;
+  margin-inline: calc(-1 * var(--od-page-x));
+  padding: 6px var(--od-page-x);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--od-page-x),
+    #000 calc(100% - var(--od-page-x)),
+    transparent
+  );
+}
+
+.od-settings-navigation::-webkit-scrollbar {
+  display: none;
+}
+
+.od-settings-navigation-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.od-settings-navigation-heading {
+  flex: none;
+  color: var(--od-color-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.od-settings-navigation ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.od-settings-navigation-link {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--od-color-muted-strong);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.od-settings-navigation-link > .od-icon {
+  display: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--od-color-muted);
+}
+
+.od-settings-navigation-link:focus-visible {
+  outline-offset: 0;
+}
+
+.od-settings-content {
+  min-width: 0;
+}
+
+@container od-settings (width >= 46rem) {
+  .od-settings-frame {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+    align-items: start;
+    gap: 40px;
+  }
+
+  .od-settings-navigation {
+    position: sticky;
+    top: 28px;
+    display: grid;
+    align-content: start;
+    gap: 24px;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .od-settings-navigation-group {
+    display: grid;
+    gap: 6px;
+  }
+
+  .od-settings-navigation-heading {
+    padding-inline: 12px;
+  }
+
+  .od-settings-navigation ul {
+    display: grid;
+    gap: 2px;
+  }
+
+  .od-settings-navigation-link {
+    min-height: 38px;
+    padding: 0 12px;
+    border-radius: var(--od-radius-md);
+  }
+
+  .od-settings-navigation-link > .od-icon {
+    display: block;
+  }
+
+  .od-settings-navigation-link > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (forced-colors: active) {
+  .od-settings-navigation-link[aria-current="page"] {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}
