@@ -9652,11 +9652,31 @@ html:has(.od-dialog:modal) {
 
 /* Connect a channel */
 
+.od-connect-picker {
+  display: grid;
+  gap: 10px;
+}
+
+.od-connect-results {
+  min-height: calc(var(--od-connect-rows) * 46px);
+}
+
 .od-connect-options {
   display: grid;
   margin: 0 -10px;
   padding: 0;
   list-style: none;
+}
+
+.od-connect-empty {
+  margin: 0;
+  color: var(--od-color-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.od-connect-empty:empty {
+  display: none;
 }
 
 .od-connect-option {
@@ -9684,7 +9704,7 @@ html:has(.od-dialog:modal) {
   color: var(--od-color-muted);
 }
 
-.od-connect-option:hover {
+.od-connect-option[data-active] {
   background: var(--od-color-hover);
 }
 

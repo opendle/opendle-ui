@@ -67,10 +67,46 @@ try {
     const add = page.getByRole("button", { name: "Connect", exact: true });
     await add.click();
     const picker = page.getByRole("dialog", { name: "Connect a channel" });
-    await picker.getByRole("link", { name: /Pinterest/ }).waitFor();
-    await picker
-      .getByRole("button", { name: "External gateway", exact: true })
-      .focus();
+    const search = picker.getByRole("combobox", { name: "Search networks" });
+    await search.waitFor();
+    assert.equal(
+      await search.evaluate((node) => node === document.activeElement),
+      true,
+    );
+    const options = picker.getByRole("option");
+    assert.deepEqual(await options.allTextContents(), [
+      "Bluesky",
+      "External gateway",
+      "Pinterest",
+    ]);
+    const selected = () =>
+      picker.locator('[role="option"][aria-selected="true"]').textContent();
+    assert.equal(await selected(), "Bluesky");
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await selected(), "Pinterest");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    assert.equal(await selected(), "External gateway");
+    assert.equal(
+      await search.getAttribute("aria-activedescendant"),
+      await picker
+        .getByRole("option", { name: "External gateway" })
+        .getAttribute("id"),
+    );
+    const searchTop = (await search.boundingBox()).y;
+    await page.keyboard.type("zz");
+    assert.equal(await options.count(), 0);
+    await picker.getByText("No matching network").waitFor();
+    assert.equal((await search.boundingBox()).y, searchTop);
+    await search.fill("");
+    await page.keyboard.type("gate");
+    assert.deepEqual(await options.allTextContents(), ["External gateway"]);
+    assert.deepEqual(
+      (await new AxeBuilder({ page }).analyze()).violations.map(
+        (item) => item.id,
+      ),
+      [],
+    );
     await page.keyboard.press("Enter");
     const gateway = page.getByRole("dialog", {
       name: "External gateway",
@@ -173,7 +209,7 @@ try {
 
     // Existing password connections still work and mask their app passwords.
     await add.click();
-    await picker.getByRole("button", { name: /Bluesky/ }).click();
+    await picker.getByRole("option", { name: "Bluesky" }).click();
     const bluesky = page.getByRole("dialog", { name: "Bluesky", exact: true });
     assert.equal(
       await bluesky.getByLabel("App password").getAttribute("type"),
@@ -195,7 +231,7 @@ try {
     await page.evaluate(() => window.configureChannels(false, false));
     await add.click();
     await picker
-      .getByRole("button", { name: "External gateway", exact: true })
+      .getByRole("option", { name: "External gateway", exact: true })
       .click();
     await gateway.waitFor();
     await page.keyboard.press("Escape");

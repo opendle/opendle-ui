@@ -529,11 +529,11 @@ try {
         .getByRole("button", { name: "Connect", exact: true })
         .click();
       const connect = page.getByRole("dialog", { name: "Connect a channel" });
-      await connect.getByRole("link", { name: "YouTube" }).waitFor();
+      await connect.getByRole("option", { name: "YouTube" }).waitFor();
       const mark = await connect.locator(".od-network").first().boundingBox();
       assert.equal(mark.width, mark.height, "a network mark is round");
       await audit(page, `${name}-connect`);
-      await connect.getByRole("button", { name: "Bluesky" }).click();
+      await connect.getByRole("option", { name: "Bluesky" }).click();
       const form = page.getByRole("dialog", { name: "Bluesky" });
       await form.getByLabel("Handle").fill("bad");
       await form.getByLabel("App password").fill("abcd-efgh");

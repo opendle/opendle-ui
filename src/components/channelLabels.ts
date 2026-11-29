@@ -80,6 +80,10 @@ export interface ChannelListLabels {
   readonly title: string;
   readonly connect: string;
   readonly connectTitle: string;
+  /** The accessible name and placeholder of the network search. */
+  readonly searchNetworks: string;
+  /** The text when no network matches the search. */
+  readonly noNetworks: string;
   readonly empty: string;
   /** The accessible name of the loading sign before the first answer. */
   readonly loading: string;
@@ -112,6 +116,8 @@ export const channelListLabels: ChannelListLabels = {
   title: "Channels",
   connect: "Connect",
   connectTitle: "Connect a channel",
+  searchNetworks: "Search networks",
+  noNetworks: "No matching network",
   empty: "No channels",
   loading: "Loading channels",
   rename: "Rename",

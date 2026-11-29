@@ -2,6 +2,8 @@ export const channelListLabels = {
     title: "Channels",
     connect: "Connect",
     connectTitle: "Connect a channel",
+    searchNetworks: "Search networks",
+    noNetworks: "No matching network",
     empty: "No channels",
     loading: "Loading channels",
     rename: "Rename",
