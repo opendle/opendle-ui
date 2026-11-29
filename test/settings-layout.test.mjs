@@ -32,11 +32,11 @@ const groups = [
   },
 ];
 
-function render(current) {
+function render(current, title) {
   return renderToStaticMarkup(
     React.createElement(
       SettingsLayout,
-      { className: "host", current, groups, label: "Settings" },
+      { className: "host", current, groups, label: "Settings", title },
       React.createElement("p", null, "Section"),
     ),
   );
@@ -71,4 +71,12 @@ test("SettingsLayout marks only the link of the open section", () => {
     ["/settings/account/notifications"],
   );
   assert.equal(markup.match(/<a /g)?.length, 3);
+});
+
+test("SettingsLayout puts an optional page title above the navigation", () => {
+  assert.doesNotMatch(render("general"), /<h1/);
+  assert.match(
+    render("general", "Settings"),
+    /<div class="od-settings-aside"><h1 class="od-settings-title">Settings<\/h1><nav /,
+  );
 });

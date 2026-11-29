@@ -30,7 +30,9 @@ light and a dark theme that follow `prefers-color-scheme`.
 `SettingsLayout` puts a section navigation beside the open section of a
 settings area. The navigation has groups of links, for example `Workspace` and
 `Account`; give each item a unique `id` and set `current` to the `id` of the
-open section. `onNavigate` receives each link click for the host router. In a
+open section. `onNavigate` receives each link click for the host router.
+`title` puts the page heading above the navigation, on the row of the first
+section heading, so the section starts at the top of the page. In a
 container narrower than 46rem, the navigation becomes one row above the
 section that scrolls horizontally and keeps the open link in view.
 

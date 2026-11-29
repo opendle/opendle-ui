@@ -12,6 +12,8 @@ export interface SettingsNavigationGroup {
     readonly items: readonly SettingsNavigationItem[];
 }
 export interface SettingsLayoutProps {
+    /** The page heading above the navigation, for example `Settings`. */
+    readonly title?: ReactNode;
     /** The accessible name of the section navigation. */
     readonly label: string;
     readonly groups: readonly SettingsNavigationGroup[];
@@ -27,5 +29,5 @@ export interface SettingsLayoutProps {
  * The navigation is a column beside the section in a wide container and a
  * row that scrolls horizontally above it in a narrow container.
  */
-export declare function SettingsLayout({ children, className, current, groups, label, onNavigate, }: SettingsLayoutProps): import("react").JSX.Element;
+export declare function SettingsLayout({ children, className, current, groups, label, onNavigate, title, }: SettingsLayoutProps): import("react").JSX.Element;
 //# sourceMappingURL=SettingsLayout.d.ts.map

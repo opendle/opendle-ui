@@ -23,6 +23,8 @@ export interface SettingsNavigationGroup {
 }
 
 export interface SettingsLayoutProps {
+  /** The page heading above the navigation, for example `Settings`. */
+  readonly title?: ReactNode;
   /** The accessible name of the section navigation. */
   readonly label: string;
   readonly groups: readonly SettingsNavigationGroup[];
@@ -46,6 +48,7 @@ export function SettingsLayout({
   groups,
   label,
   onNavigate,
+  title,
 }: SettingsLayoutProps) {
   const baseId = useId();
   const navigation = useRef<HTMLElement>(null);
@@ -65,37 +68,47 @@ export function SettingsLayout({
   return (
     <div className={classes("od-settings-layout", className)}>
       <div className="od-settings-frame">
-        <nav
-          aria-label={label}
-          className="od-settings-navigation"
-          ref={navigation}
-        >
-          {groups.map((group) => {
-            const headingId = `${baseId}-${group.id}`;
-            return (
-              <div className="od-settings-navigation-group" key={group.id}>
-                <span className="od-settings-navigation-heading" id={headingId}>
-                  {group.label}
-                </span>
-                <ul aria-labelledby={headingId}>
-                  {group.items.map((item) => (
-                    <li key={item.id}>
-                      <a
-                        aria-current={item.id === current ? "page" : undefined}
-                        className="od-settings-navigation-link"
-                        href={item.href}
-                        onClick={onNavigate}
-                      >
-                        {item.icon}
-                        <span>{item.label}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </nav>
+        <div className="od-settings-aside">
+          {title == null ? null : (
+            <h1 className="od-settings-title">{title}</h1>
+          )}
+          <nav
+            aria-label={label}
+            className="od-settings-navigation"
+            ref={navigation}
+          >
+            {groups.map((group) => {
+              const headingId = `${baseId}-${group.id}`;
+              return (
+                <div className="od-settings-navigation-group" key={group.id}>
+                  <span
+                    className="od-settings-navigation-heading"
+                    id={headingId}
+                  >
+                    {group.label}
+                  </span>
+                  <ul aria-labelledby={headingId}>
+                    {group.items.map((item) => (
+                      <li key={item.id}>
+                        <a
+                          aria-current={
+                            item.id === current ? "page" : undefined
+                          }
+                          className="od-settings-navigation-link"
+                          href={item.href}
+                          onClick={onNavigate}
+                        >
+                          {item.icon}
+                          <span>{item.label}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </nav>
+        </div>
         <div className="od-settings-content">{children}</div>
       </div>
     </div>

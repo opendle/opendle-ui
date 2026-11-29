@@ -10,6 +10,15 @@
   gap: 14px;
 }
 
+.od-settings-title {
+  margin: 0 0 14px;
+  font-family: var(--od-font-display);
+  font-size: 2rem;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
 .od-settings-navigation {
   display: flex;
   min-width: 0;
@@ -94,9 +103,22 @@
     gap: 40px;
   }
 
-  .od-settings-navigation {
+  .od-settings-aside {
     position: sticky;
     top: 28px;
+  }
+
+  /* The title row has the height of a section heading row. */
+  .od-settings-title {
+    display: flex;
+    min-height: var(--od-control-height);
+    align-items: center;
+    margin-bottom: 20px;
+    padding-inline: 12px;
+    font-size: 1.75rem;
+  }
+
+  .od-settings-navigation {
     display: grid;
     align-content: start;
     gap: 24px;
