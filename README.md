@@ -17,7 +17,7 @@ light and a dark theme that follow `prefers-color-scheme`.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow` |
 | Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`               |
-| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealPanel`             |
+| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`             |
 | Identity              | `SessionPage`, `SignInCard`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`                                                             |
 | Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                  |
 | Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                               |
@@ -726,9 +726,11 @@ footer bounds do not clip the options or gain extra scroll height. Focus stays
 on the search field after a pointer selection. Escape closes the options first.
 
 `InlineAlert` supplies a compact message for one form or action.
-`SecretRevealPanel` supplies the show-once layout and copy interaction. The
-host must keep the secret in memory, clear it at the correct time, and block an
-unsafe route change. `FileDropZone` sends selected or dropped files to the
+`SecretRevealDialog` shows a credential one time. Mount it with the secret,
+its label and a title, then clear the secret in `onClose`. The dialog focuses
+**Copy** first and closes through the save confirmation. Give it a
+`returnFocusRef` when it replaces another dialog. `SecretRevealPanel` supplies
+copy controls for a credential in a page. `FileDropZone` sends selected or dropped files to the
 host. Its `actions` go next to the browse label, in the same size; a click in
 the remaining zone opens the file choice. The host must check file type, size, and authorization. `DateTime`
 supplies a valid `time` element, locale formatting, and a safe fallback for an

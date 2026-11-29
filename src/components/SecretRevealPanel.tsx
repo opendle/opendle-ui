@@ -1,18 +1,8 @@
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ElementType,
-  type ReactNode,
-} from "react";
+import { useId, type ElementType, type ReactNode } from "react";
 
 import { Button } from "./Button.js";
 import { InlineAlert } from "./InlineAlert.js";
-
-async function copyWithBrowser(value: string): Promise<void> {
-  await navigator.clipboard.writeText(value);
-}
+import { secretCopyError, useSecretCopy } from "./useSecretCopy.js";
 
 export interface SecretRevealPanelProps {
   readonly actions?: ReactNode;
@@ -45,7 +35,7 @@ function SecretRevealPanelContent({
   className,
   copiedLabel = "Copied",
   copyLabel = "Copy secret",
-  copySecret = copyWithBrowser,
+  copySecret,
   description = "This secret is shown one time. Store it before you close this panel.",
   dismissLabel = "I stored the secret",
   headingLevel = "h2",
@@ -55,33 +45,12 @@ function SecretRevealPanelContent({
   secretLabel = "One-time secret",
   title = "Store this secret now",
 }: SecretRevealPanelProps) {
-  const [copyStatus, setCopyStatus] = useState<"idle" | "copied" | "failed">(
-    "idle",
-  );
-  const active = useRef(true);
-  useEffect(() => {
-    active.current = true;
-    return () => {
-      active.current = false;
-    };
-  }, []);
+  const { copy, copyStatus } = useSecretCopy(secret, copySecret, onCopyError);
   const titleId = `${useId()}-title`;
   const descriptionId = `${titleId}-description`;
   const copied = copyStatus === "copied";
   const failed = copyStatus === "failed";
   const Heading = headingLevel as ElementType;
-
-  async function copy() {
-    try {
-      await copySecret(secret);
-      if (active.current) setCopyStatus("copied");
-    } catch (error) {
-      if (active.current) {
-        setCopyStatus("failed");
-        onCopyError?.(error);
-      }
-    }
-  }
 
   return (
     <section
@@ -117,9 +86,7 @@ function SecretRevealPanelContent({
           {copied ? copiedLabel : null}
         </span>
         {failed ? (
-          <InlineAlert tone="error">
-            The browser could not copy the secret. Select and copy it manually.
-          </InlineAlert>
+          <InlineAlert tone="error">{secretCopyError}</InlineAlert>
         ) : null}
         {children ? (
           <div className="od-secret-reveal-extra">{children}</div>

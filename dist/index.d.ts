@@ -87,6 +87,7 @@ export { SearchableSelect, type SearchableSelectOption, type SearchableSelectPro
 export { SearchableMultiSelect, type SearchableMultiSelectProps, } from "./components/SearchableMultiSelect.js";
 export { AsyncSearchableSelect, type AsyncSearchableSelectPage, type AsyncSearchableSelectProps, type AsyncSearchableSelectRequest, } from "./components/AsyncSearchableSelect.js";
 export { YamlEditor, type YamlEditorCompletionSource, type YamlEditorDiagnostic, type YamlEditorHandle, type YamlEditorProps, } from "./components/YamlEditor.js";
+export { SecretRevealDialog, type SecretRevealDialogProps, } from "./components/SecretRevealDialog.js";
 export { SecretRevealPanel, type SecretRevealPanelProps, } from "./components/SecretRevealPanel.js";
 export { ApplicationShell, type ApplicationShellProps, } from "./components/ApplicationShell.js";
 export { ApiTokenList, type ApiTokenItem, type ApiTokenListProps, type ApiTokenPermissions, } from "./components/ApiTokenList.js";

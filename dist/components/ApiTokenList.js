@@ -1,5 +1,5 @@
 import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { DateTime } from "./DateTime.js";
 import { Button } from "./Button.js";
 import { Card } from "./Card.js";
@@ -34,6 +34,7 @@ function TokenRow({ errorMessage, item, labels, onError, onRename, onRevoke, per
 }
 /** The API tokens of one account, with create, reveal-once and revoke. */
 export function ApiTokenList({ errorMessage, items, labels = apiTokenListLabels, onCreate, onError, onRename, onRevoke, permissions, }) {
+    const createButton = useRef(null);
     const [creating, setCreating] = useState(false);
     const [revoking, setRevoking] = useState(null);
     const revoke = useAsyncAction(errorMessage, onError);
@@ -43,10 +44,10 @@ export function ApiTokenList({ errorMessage, items, labels = apiTokenListLabels,
     };
     const create = (_jsx(Button, { icon: _jsx(Icon, { name: "plus", size: 15 }), onClick: () => {
             setCreating(true);
-        }, variant: "secondary", children: labels.create }));
+        }, ref: createButton, variant: "secondary", children: labels.create }));
     return (_jsxs(Section, { actions: create, title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: _jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { errorMessage: errorMessage, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), onRevoke: setRevoking, ...(permissions === undefined ? {} : { permissions }) }, item.id))) }) }), _jsx(CreateTokenDialog, { errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
                     setCreating(false);
-                }, onCreate: onCreate, open: creating, ...(permissions === undefined ? {} : { permissions }) }), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
+                }, onCreate: onCreate, open: creating, returnFocusRef: createButton, ...(permissions === undefined ? {} : { permissions }) }), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
                     if (revoking === null)
                         return;
                     void revoke

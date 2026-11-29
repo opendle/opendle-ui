@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { DateTime } from "./DateTime.js";
 import { Button } from "./Button.js";
@@ -169,6 +169,7 @@ export function ApiTokenList({
   onRevoke,
   permissions,
 }: ApiTokenListProps) {
+  const createButton = useRef<HTMLButtonElement>(null);
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<ApiTokenItem | null>(null);
   const revoke = useAsyncAction(errorMessage, onError);
@@ -183,6 +184,7 @@ export function ApiTokenList({
       onClick={() => {
         setCreating(true);
       }}
+      ref={createButton}
       variant="secondary"
     >
       {labels.create}
@@ -216,6 +218,7 @@ export function ApiTokenList({
         }}
         onCreate={onCreate}
         open={creating}
+        returnFocusRef={createButton}
         {...(permissions === undefined ? {} : { permissions })}
       />
       <ConfirmationDialog

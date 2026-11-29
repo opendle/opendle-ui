@@ -9944,7 +9944,8 @@ html:has(.od-dialog:modal) {
     .od-confirmation-dialog,
     .od-application-list,
     .od-connect-dialog,
-    .od-token-dialog
+    .od-token-dialog,
+    .od-secret-reveal-dialog
   ) {
     width: min(var(--od-dialog-width), calc(100vw - 2rem));
     height: fit-content;
@@ -9953,6 +9954,44 @@ html:has(.od-dialog:modal) {
     border: 1px solid var(--od-color-border);
     border-radius: var(--od-radius-lg);
   }
+}
+
+.od-dialog.od-secret-reveal-dialog {
+  background: var(--od-color-surface);
+}
+
+.od-dialog.od-secret-reveal-dialog .od-dialog-header {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.od-dialog.od-secret-reveal-dialog .od-dialog-actions {
+  padding-block-start: 0;
+  border-block-start: 0;
+  background: var(--od-color-surface);
+}
+
+.od-dialog.od-secret-reveal-dialog .od-dialog-body {
+  gap: var(--od-space-sm);
+}
+
+.od-dialog.od-secret-reveal-dialog .od-dialog-header-actions:empty {
+  display: none;
+}
+
+.od-secret-reveal-dialog .od-secret-value {
+  padding: var(--od-space-sm) var(--od-space-md);
+}
+
+.od-secret-reveal-dialog-value {
+  margin: 0;
+}
+
+.od-secret-reveal-dialog-label {
+  display: block;
+  margin-block-end: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 /* Conversation */

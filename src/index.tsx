@@ -200,6 +200,10 @@ export {
   type YamlEditorProps,
 } from "./components/YamlEditor.js";
 export {
+  SecretRevealDialog,
+  type SecretRevealDialogProps,
+} from "./components/SecretRevealDialog.js";
+export {
   SecretRevealPanel,
   type SecretRevealPanelProps,
 } from "./components/SecretRevealPanel.js";

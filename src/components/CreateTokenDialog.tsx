@@ -1,4 +1,10 @@
-import { useCallback, useId, useState, type SyntheticEvent } from "react";
+import {
+  useCallback,
+  useId,
+  useState,
+  type RefObject,
+  type SyntheticEvent,
+} from "react";
 
 import type { ApiTokenPermissions } from "./ApiTokenList.js";
 import { Button } from "./Button.js";
@@ -7,7 +13,7 @@ import { TextControl } from "./FormControls.js";
 import type { ApiTokenListLabels } from "./identityLabels.js";
 import { InlineAlert } from "./InlineAlert.js";
 import { RadioGroup } from "./RadioGroup.js";
-import { SecretValue } from "./SecretValue.js";
+import { SecretRevealDialog } from "./SecretRevealDialog.js";
 
 interface CreateState {
   readonly name: string;
@@ -26,6 +32,7 @@ const initialState: CreateState = {
 
 export interface CreateTokenDialogProps {
   readonly open: boolean;
+  readonly returnFocusRef: RefObject<HTMLElement | null>;
   readonly onClose: () => void;
   readonly onCreate: (name: string, role?: string) => Promise<string>;
   readonly permissions?: ApiTokenPermissions;
@@ -38,10 +45,6 @@ export interface CreateTokenDialogProps {
   readonly labels: ApiTokenListLabels;
 }
 
-function focusWhenShown(button: HTMLButtonElement | null) {
-  button?.focus();
-}
-
 /** Ask for a token name, create the token, then show its secret one time. */
 export function CreateTokenDialog({
   errorMessage,
@@ -51,6 +54,7 @@ export function CreateTokenDialog({
   onError,
   open,
   permissions,
+  returnFocusRef,
 }: CreateTokenDialogProps) {
   const formId = useId();
   const [state, setState] = useState(initialState);
@@ -91,76 +95,76 @@ export function CreateTokenDialog({
     [errorMessage, name, onCreate, onError, pending, role],
   );
 
-  const actions =
-    secret === null ? (
-      <>
-        <Button disabled={pending} onClick={close} variant="secondary">
-          {labels.cancel}
-        </Button>
-        <Button
-          disabled={name.trim() === ""}
-          loading={pending}
-          form={formId}
-          type="submit"
-        >
-          {labels.submit}
-        </Button>
-      </>
-    ) : (
-      <Button onClick={close} ref={focusWhenShown}>
-        {labels.done}
-      </Button>
+  if (open && secret !== null) {
+    return (
+      <SecretRevealDialog
+        copiedLabel={labels.copied}
+        copyLabel={labels.copy}
+        doneLabel={labels.done}
+        onClose={close}
+        returnFocusRef={returnFocusRef}
+        secret={secret}
+        secretLabel={labels.secret}
+        title={labels.createdTitle}
+      />
     );
+  }
 
   return (
     <Dialog
-      actions={actions}
+      actions={
+        <>
+          <Button disabled={pending} onClick={close} variant="secondary">
+            {labels.cancel}
+          </Button>
+          <Button
+            disabled={name.trim() === ""}
+            loading={pending}
+            form={formId}
+            type="submit"
+          >
+            {labels.submit}
+          </Button>
+        </>
+      }
       className="od-token-dialog"
       closeDisabled={pending}
       closeLabel={labels.close}
       onClose={close}
       open={open}
+      returnFocusRef={returnFocusRef}
       size="narrow"
-      title={secret === null ? labels.createTitle : labels.createdTitle}
+      title={labels.createTitle}
     >
-      {secret === null ? (
-        <form
-          className="od-token-form"
-          id={formId}
-          onSubmit={(event) => void submit(event)}
-        >
-          <TextControl
-            autoComplete="off"
-            data-dialog-initial-focus="true"
-            label={labels.name}
-            maxLength={100}
-            readOnly={pending}
-            onChange={(event) => {
-              const next = event.currentTarget.value;
-              setState((current) => ({ ...current, name: next }));
-            }}
-            value={name}
-          />
-          {permissions === undefined || role === undefined ? null : (
-            <RadioGroup
-              disabled={pending}
-              label={labels.role ?? "Role"}
-              onChange={(value) => {
-                setState((current) => ({ ...current, role: value }));
-              }}
-              options={permissions.roles.filter((option) => !option.disabled)}
-              value={role}
-            />
-          )}
-        </form>
-      ) : (
-        <SecretValue
-          copiedLabel={labels.copied}
-          copyLabel={labels.copy}
-          label={labels.secret}
-          value={secret}
+      <form
+        className="od-token-form"
+        id={formId}
+        onSubmit={(event) => void submit(event)}
+      >
+        <TextControl
+          autoComplete="off"
+          data-dialog-initial-focus="true"
+          label={labels.name}
+          maxLength={100}
+          readOnly={pending}
+          onChange={(event) => {
+            const next = event.currentTarget.value;
+            setState((current) => ({ ...current, name: next }));
+          }}
+          value={name}
         />
-      )}
+        {permissions === undefined || role === undefined ? null : (
+          <RadioGroup
+            disabled={pending}
+            label={labels.role ?? "Role"}
+            onChange={(value) => {
+              setState((current) => ({ ...current, role: value }));
+            }}
+            options={permissions.roles.filter((option) => !option.disabled)}
+            value={role}
+          />
+        )}
+      </form>
       {failure === null ? null : (
         <InlineAlert tone="error">{failure}</InlineAlert>
       )}

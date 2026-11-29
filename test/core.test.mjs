@@ -19,6 +19,7 @@ import {
   LoadingIndicator,
   NavigationLink,
   NavigationGroup,
+  SecretRevealDialog,
   SecretValue,
   TagChip,
   Tabs,
@@ -218,6 +219,23 @@ test("Toast shows an icon for a success or an error", () => {
   assert.match(render(Toast, { tone: "success" }, "Saved"), /<svg/);
   assert.match(render(Toast, { tone: "error" }, "Failed"), /data-tone="error"/);
   assert.doesNotMatch(render(Toast, null, "Note"), /<svg/);
+});
+
+test("SecretRevealDialog gives a credential a label and a save confirmation", () => {
+  const markup = render(SecretRevealDialog, {
+    title: "Webhook added",
+    secretLabel: "Signing secret",
+    secret: "whsec_example",
+    onClose: () => undefined,
+  });
+  assert.match(markup, /aria-describedby="[^"]+"/);
+  assert.match(markup, /<h2[^>]*>Webhook added<\/h2>/);
+  assert.match(markup, /<figure aria-labelledby="[^"]+"/);
+  assert.match(markup, />Signing secret<\/figcaption>/);
+  assert.match(markup, /<code>whsec_example<\/code>/);
+  assert.match(markup, />Copy<\/button>/);
+  assert.match(markup, />I saved it<\/button>/);
+  assert.doesNotMatch(markup, /data-dialog-close/);
 });
 
 test("SecretValue names the value and its copy action", () => {

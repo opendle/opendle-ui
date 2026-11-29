@@ -564,15 +564,20 @@ try {
       assert.equal(await submit.isDisabled(), true);
       await create.getByLabel("Name").fill("songs agent");
       await page.keyboard.press("Enter");
-      const reveal = page.getByRole("dialog", { name: "Copy this token now" });
+      const reveal = page.getByRole("dialog", { name: "API token created" });
       await reveal.waitFor();
+      const value = reveal
+        .getByRole("figure", { name: "API token" })
+        .locator("code");
       assert.equal(
-        await reveal.getByLabel("API token").textContent(),
+        await value.textContent(),
         "pst_3f9a7c2e41b85d06c9e1f4a7b2d8",
       );
+      const bounds = await reveal.boundingBox();
+      assert.ok(bounds.width < width);
       await audit(page, `${name}-token`);
-      await reveal.getByRole("button", { name: "Done" }).click();
-      await reveal.waitFor({ state: "hidden" });
+      await reveal.getByRole("button", { name: "I saved it" }).click();
+      await reveal.waitFor({ state: "detached" });
       await page.getByText("songs agent").waitFor();
       assert.equal(await page.getByText("pst_3f9a").count(), 0);
       await page.getByRole("button", { name: "Revoke: songs agent" }).click();

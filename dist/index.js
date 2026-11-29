@@ -87,6 +87,7 @@ export { SearchableSelect, } from "./components/SearchableSelect.js";
 export { SearchableMultiSelect, } from "./components/SearchableMultiSelect.js";
 export { AsyncSearchableSelect, } from "./components/AsyncSearchableSelect.js";
 export { YamlEditor, } from "./components/YamlEditor.js";
+export { SecretRevealDialog, } from "./components/SecretRevealDialog.js";
 export { SecretRevealPanel, } from "./components/SecretRevealPanel.js";
 export { ApplicationShell, } from "./components/ApplicationShell.js";
 export { ApiTokenList, } from "./components/ApiTokenList.js";
