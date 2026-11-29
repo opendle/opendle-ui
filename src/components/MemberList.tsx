@@ -211,7 +211,7 @@ function MemberRow({
         {choose !== null ? (
           <select
             aria-label={`${labels.role}: ${item.name}`}
-            className="od-member-role-select"
+            className="od-role-select od-member-role-select"
             disabled={changing !== null}
             onChange={(event) => {
               choose(event.currentTarget.value);

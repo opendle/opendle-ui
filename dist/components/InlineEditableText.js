@@ -2,8 +2,8 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { useCallback, useRef, useState, } from "react";
 import { classes } from "./classes.js";
 /**
- * Text that the user edits in place. A double click or the Enter key starts
- * the edit. Enter saves and Escape cancels.
+ * Text that the user edits in place. A double click, a tap or keyboard
+ * activation starts the edit. Enter saves and Escape cancels.
  */
 export function InlineEditableText({ className, label, maxLength, onSave, value, }) {
     const [draft, setDraft] = useState(null);
@@ -47,9 +47,11 @@ export function InlineEditableText({ className, label, maxLength, onSave, value,
     }, [draft, onSave, stop, value]);
     if (draft === null) {
         return (_jsx("button", { "aria-label": label, className: classes("od-inline-editable", className), onClick: (event) => {
-                // A keyboard activation has no click count.
-                if (event.detail === 0)
+                const pointer = event.nativeEvent;
+                if (event.detail === 0 ||
+                    (pointer instanceof PointerEvent && pointer.pointerType === "touch")) {
                     setDraft(value);
+                }
             }, onDoubleClick: () => {
                 setDraft(value);
             }, ref: focusButton, title: label, type: "button", children: value }));

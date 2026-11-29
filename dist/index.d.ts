@@ -89,7 +89,7 @@ export { AsyncSearchableSelect, type AsyncSearchableSelectPage, type AsyncSearch
 export { YamlEditor, type YamlEditorCompletionSource, type YamlEditorDiagnostic, type YamlEditorHandle, type YamlEditorProps, } from "./components/YamlEditor.js";
 export { SecretRevealPanel, type SecretRevealPanelProps, } from "./components/SecretRevealPanel.js";
 export { ApplicationShell, type ApplicationShellProps, } from "./components/ApplicationShell.js";
-export { ApiTokenList, type ApiTokenItem, type ApiTokenListProps, } from "./components/ApiTokenList.js";
+export { ApiTokenList, type ApiTokenItem, type ApiTokenListProps, type ApiTokenPermissions, } from "./components/ApiTokenList.js";
 export { Avatar, type AvatarProps, type AvatarShape, } from "./components/Avatar.js";
 export { AvatarUpload, type AvatarUploadProps, } from "./components/AvatarUpload.js";
 export { apiTokenListLabels, avatarUploadLabels, passkeyListLabels, type ApiTokenListLabels, type AvatarUploadLabels, type PasskeyListLabels, } from "./components/identityLabels.js";

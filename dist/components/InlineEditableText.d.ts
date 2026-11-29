@@ -8,8 +8,8 @@ export interface InlineEditableTextProps {
     readonly className?: string;
 }
 /**
- * Text that the user edits in place. A double click or the Enter key starts
- * the edit. Enter saves and Escape cancels.
+ * Text that the user edits in place. A double click, a tap or keyboard
+ * activation starts the edit. Enter saves and Escape cancels.
  */
 export declare function InlineEditableText({ className, label, maxLength, onSave, value, }: InlineEditableTextProps): import("react").JSX.Element;
 //# sourceMappingURL=InlineEditableText.d.ts.map

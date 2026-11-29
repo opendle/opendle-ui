@@ -107,13 +107,13 @@
 }
 
 /* A role as text starts where the text of a role select starts. */
-.od-member-role-select,
+.od-role-select,
 .od-member-role-text {
   width: 7.5rem;
   font-size: 0.8125rem;
 }
 
-.od-member-role-select {
+.od-role-select {
   height: 32px;
   padding: 0 28px 0 10px;
   border: 1px solid var(--od-color-border-strong);
@@ -122,9 +122,49 @@
   color: var(--od-color-foreground);
 }
 
-.od-member-role-select:disabled {
+.od-role-select:disabled {
   color: var(--od-color-muted);
   cursor: progress;
+}
+
+.od-api-token-card {
+  container-type: inline-size;
+}
+
+.od-token-role-detail,
+.od-token-error {
+  display: block;
+}
+
+.od-token-error {
+  color: var(--od-color-danger);
+}
+
+.od-token-form {
+  display: grid;
+  gap: 16px;
+}
+
+@container (width <= 26rem) {
+  .od-api-token-card .od-list-row:has(> .od-token-role-select) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding-inline-start: 16px;
+  }
+
+  .od-token-role-select {
+    grid-row: 2;
+    grid-column: 2;
+    max-width: 100%;
+  }
+
+  .od-api-token-card
+    .od-list-row:has(> .od-token-role-select)
+    > .od-icon-button {
+    grid-row: 1;
+    grid-column: 3;
+  }
 }
 
 .od-member-role-text {

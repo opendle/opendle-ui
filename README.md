@@ -659,6 +659,12 @@ for a clear-filter action.
 message to the host, for example for a toast. With it, the component shows no
 failure of its own. Without it, the component shows the failure in place.
 
+`ApiTokenList.onRename` enables in-place token name editing. Supply
+`permissions` to show the role choices in the creation dialog and next to
+each item with a `role`. The host supplies the default, the allowed choices
+and the save callback. The creation callback receives the selected role as
+its second argument. Use `roleDetail` to show a limit on the assigned role.
+
 ## Forms and input
 
 `FormField`, `FieldHelp`, and `FieldError` connect a label, help text, an error,

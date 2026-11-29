@@ -7,6 +7,7 @@ import { ConfirmationDialog } from "./ConfirmationDialog.js";
 import { CreateTokenDialog } from "./CreateTokenDialog.js";
 import { Icon } from "./Icon.js";
 import { IconButton } from "./IconButton.js";
+import { InlineEditableText } from "./InlineEditableText.js";
 import { apiTokenListLabels, } from "./identityLabels.js";
 import { ItemList } from "./ItemList.js";
 import { ItemRow } from "./ItemRow.js";
@@ -14,15 +15,25 @@ import { Section } from "./Section.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 const dateFormat = { dateStyle: "medium" };
 const keyIcon = _jsx(Icon, { name: "key" });
-function TokenRow({ item, labels, onRevoke }) {
-    const meta = useMemo(() => (_jsxs(_Fragment, { children: [labels.created, " ", _jsx(DateTime, { format: dateFormat, value: item.createdAt }), item.expiresAt ? (_jsxs(_Fragment, { children: [" · ", labels.expires, " ", _jsx(DateTime, { format: dateFormat, value: item.expiresAt })] })) : null] })), [item, labels]);
+function TokenRow({ errorMessage, item, labels, onError, onRename, onRevoke, permissions, }) {
+    const edit = useAsyncAction(errorMessage, onError);
+    const roleLabel = labels.role ?? "Role";
+    const meta = useMemo(() => (_jsxs(_Fragment, { children: [labels.created, " ", _jsx(DateTime, { format: dateFormat, value: item.createdAt }), item.expiresAt ? (_jsxs(_Fragment, { children: [" · ", labels.expires, " ", _jsx(DateTime, { format: dateFormat, value: item.expiresAt })] })) : null, item.roleDetail === undefined ? null : (_jsx("span", { className: "od-token-role-detail", children: item.roleDetail })), edit.failure === null ? null : (_jsx("span", { className: "od-token-error", role: "alert", children: edit.failure }))] })), [edit.failure, item, labels]);
     const actions = useMemo(() => (_jsx(IconButton, { icon: _jsx(Icon, { name: "trash" }), label: `${labels.revoke}: ${item.name}`, onClick: () => {
             onRevoke(item);
         }, tone: "danger" })), [item, labels, onRevoke]);
-    return (_jsx(ItemRow, { actions: actions, icon: keyIcon, meta: meta, title: item.name }));
+    const title = onRename === undefined ? (item.name) : (_jsx(InlineEditableText, { label: `${labels.rename ?? "Rename"}: ${item.name}`, maxLength: 100, onSave: async (name) => {
+            const saved = await edit.run(() => onRename(item.id, name));
+            if (!saved)
+                throw new Error("Rename failed");
+        }, value: item.name }));
+    return (_jsx(ItemRow, { actions: _jsxs(_Fragment, { children: [permissions === undefined || item.role === undefined ? null : (_jsx("select", { "aria-label": `${roleLabel}: ${item.name}`, className: "od-role-select od-token-role-select", disabled: edit.pending, onChange: (event) => {
+                        const role = event.currentTarget.value;
+                        void edit.run(() => permissions.onChange(item.id, role));
+                    }, value: item.role, children: permissions.roles.map((role) => (_jsx("option", { disabled: role.disabled, value: role.value, children: role.label }, role.value))) })), actions] }), icon: keyIcon, meta: meta, title: title }));
 }
 /** The API tokens of one account, with create, reveal-once and revoke. */
-export function ApiTokenList({ errorMessage, items, labels = apiTokenListLabels, onCreate, onError, onRevoke, }) {
+export function ApiTokenList({ errorMessage, items, labels = apiTokenListLabels, onCreate, onError, onRename, onRevoke, permissions, }) {
     const [creating, setCreating] = useState(false);
     const [revoking, setRevoking] = useState(null);
     const revoke = useAsyncAction(errorMessage, onError);
@@ -33,9 +44,9 @@ export function ApiTokenList({ errorMessage, items, labels = apiTokenListLabels,
     const create = (_jsx(Button, { icon: _jsx(Icon, { name: "plus", size: 15 }), onClick: () => {
             setCreating(true);
         }, variant: "secondary", children: labels.create }));
-    return (_jsxs(Section, { actions: create, title: labels.title, children: [_jsx(Card, { children: _jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { item: item, labels: labels, onRevoke: setRevoking }, item.id))) }) }), _jsx(CreateTokenDialog, { errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
+    return (_jsxs(Section, { actions: create, title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: _jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { errorMessage: errorMessage, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), onRevoke: setRevoking, ...(permissions === undefined ? {} : { permissions }) }, item.id))) }) }), _jsx(CreateTokenDialog, { errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
                     setCreating(false);
-                }, onCreate: onCreate, open: creating }), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
+                }, onCreate: onCreate, open: creating, ...(permissions === undefined ? {} : { permissions }) }), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
                     if (revoking === null)
                         return;
                     void revoke

@@ -1,14 +1,17 @@
 import { useCallback, useId, useState, type SyntheticEvent } from "react";
 
+import type { ApiTokenPermissions } from "./ApiTokenList.js";
 import { Button } from "./Button.js";
 import { Dialog } from "./Dialog.js";
 import { TextControl } from "./FormControls.js";
 import type { ApiTokenListLabels } from "./identityLabels.js";
 import { InlineAlert } from "./InlineAlert.js";
+import { RadioGroup } from "./RadioGroup.js";
 import { SecretValue } from "./SecretValue.js";
 
 interface CreateState {
   readonly name: string;
+  readonly role?: string;
   readonly pending: boolean;
   readonly failure: string | null;
   readonly secret: string | null;
@@ -24,7 +27,8 @@ const initialState: CreateState = {
 export interface CreateTokenDialogProps {
   readonly open: boolean;
   readonly onClose: () => void;
-  readonly onCreate: (name: string) => Promise<string>;
+  readonly onCreate: (name: string, role?: string) => Promise<string>;
+  readonly permissions?: ApiTokenPermissions;
   readonly errorMessage: (error: unknown) => string;
   /**
    * Show a failure outside the component, for example in a toast. With it,
@@ -46,10 +50,12 @@ export function CreateTokenDialog({
   onCreate,
   onError,
   open,
+  permissions,
 }: CreateTokenDialogProps) {
   const formId = useId();
   const [state, setState] = useState(initialState);
   const { failure, name, pending, secret } = state;
+  const role = state.role ?? permissions?.defaultRole;
 
   const close = useCallback(() => {
     setState(initialState);
@@ -63,7 +69,10 @@ export function CreateTokenDialog({
       if (trimmed === "" || pending) return;
       setState((current) => ({ ...current, pending: true, failure: null }));
       try {
-        const created = await onCreate(trimmed);
+        const created =
+          role === undefined
+            ? await onCreate(trimmed)
+            : await onCreate(trimmed, role);
         setState((current) => ({
           ...current,
           pending: false,
@@ -79,7 +88,7 @@ export function CreateTokenDialog({
         }));
       }
     },
-    [errorMessage, name, onCreate, onError, pending],
+    [errorMessage, name, onCreate, onError, pending, role],
   );
 
   const actions =
@@ -115,18 +124,34 @@ export function CreateTokenDialog({
       title={secret === null ? labels.createTitle : labels.createdTitle}
     >
       {secret === null ? (
-        <form id={formId} onSubmit={(event) => void submit(event)}>
+        <form
+          className="od-token-form"
+          id={formId}
+          onSubmit={(event) => void submit(event)}
+        >
           <TextControl
             autoComplete="off"
             data-dialog-initial-focus="true"
             label={labels.name}
-            maxLength={80}
+            maxLength={100}
+            readOnly={pending}
             onChange={(event) => {
               const next = event.currentTarget.value;
               setState((current) => ({ ...current, name: next }));
             }}
             value={name}
           />
+          {permissions === undefined || role === undefined ? null : (
+            <RadioGroup
+              disabled={pending}
+              label={labels.role ?? "Role"}
+              onChange={(value) => {
+                setState((current) => ({ ...current, role: value }));
+              }}
+              options={permissions.roles.filter((option) => !option.disabled)}
+              value={role}
+            />
+          )}
         </form>
       ) : (
         <SecretValue

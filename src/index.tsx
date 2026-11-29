@@ -211,6 +211,7 @@ export {
   ApiTokenList,
   type ApiTokenItem,
   type ApiTokenListProps,
+  type ApiTokenPermissions,
 } from "./components/ApiTokenList.js";
 export {
   Avatar,

@@ -27,6 +27,8 @@ export interface ApiTokenListLabels {
     readonly empty: string;
     readonly created: string;
     readonly expires: string;
+    readonly rename?: string;
+    readonly role?: string;
     readonly revoke: string;
     readonly revokeTitle: string;
     readonly cancel: string;

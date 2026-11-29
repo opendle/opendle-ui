@@ -19,8 +19,8 @@ export interface InlineEditableTextProps {
 }
 
 /**
- * Text that the user edits in place. A double click or the Enter key starts
- * the edit. Enter saves and Escape cancels.
+ * Text that the user edits in place. A double click, a tap or keyboard
+ * activation starts the edit. Enter saves and Escape cancels.
  */
 export function InlineEditableText({
   className,
@@ -75,8 +75,13 @@ export function InlineEditableText({
         aria-label={label}
         className={classes("od-inline-editable", className)}
         onClick={(event: MouseEvent<HTMLButtonElement>) => {
-          // A keyboard activation has no click count.
-          if (event.detail === 0) setDraft(value);
+          const pointer = event.nativeEvent;
+          if (
+            event.detail === 0 ||
+            (pointer instanceof PointerEvent && pointer.pointerType === "touch")
+          ) {
+            setDraft(value);
+          }
         }}
         onDoubleClick={() => {
           setDraft(value);
