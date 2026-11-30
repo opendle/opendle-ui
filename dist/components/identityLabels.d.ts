@@ -27,6 +27,12 @@ export interface ApiTokenListLabels {
     readonly empty: string;
     readonly created: string;
     readonly expires: string;
+    /** The text before the age of the last use. */
+    readonly lastUsed?: string;
+    /** The text of a token that has no use yet. */
+    readonly neverUsed?: string;
+    /** The accessible name of the loading sign. The default is the title. */
+    readonly loading?: string;
     readonly rename?: string;
     readonly role?: string;
     readonly revoke: string;

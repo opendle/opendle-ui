@@ -1,0 +1,397 @@
+/* Agent connection: copied code, the MCP client guide and the OAuth consent. */
+
+/* Code that the user copies */
+
+.od-code-snippet {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--od-color-border);
+  border-radius: var(--od-radius-md);
+  background: var(--od-color-sunken);
+}
+
+.od-code-snippet figcaption {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--od-color-border);
+  color: var(--od-color-muted);
+  font-family: var(--od-font-mono);
+  font-size: 0.71875rem;
+}
+
+.od-code-snippet-body {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 2px 2px 2px 12px;
+}
+
+.od-code-snippet pre {
+  min-width: 0;
+  min-height: var(--od-control-height);
+  flex: 1;
+  margin: 0;
+  padding: 7px 0;
+  color: var(--od-color-foreground);
+  font-family: var(--od-font-mono);
+  font-size: 0.78125rem;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+  white-space: pre-wrap;
+}
+
+/* A file keeps its lines and scrolls; a command wraps. */
+.od-code-snippet pre:not([data-shell]) {
+  overflow-x: auto;
+  overflow-wrap: normal;
+  white-space: pre;
+}
+
+.od-code-snippet pre[data-shell]::before {
+  color: var(--od-color-muted);
+  content: "$ ";
+  user-select: none;
+}
+
+.od-code-snippet-copy {
+  flex: none;
+}
+
+/* MCP client guide */
+
+.od-mcp-guide-card {
+  container: od-mcp-guide / inline-size;
+  overflow: hidden;
+}
+
+.od-mcp-server {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--od-color-border);
+}
+
+.od-mcp-server-label {
+  color: var(--od-color-muted-strong);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.od-mcp-clients.od-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 20px 20px 0;
+  border-bottom: 0;
+}
+
+.od-mcp-clients .od-tab {
+  min-width: 0;
+  height: auto;
+  min-height: 78px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 6px 10px;
+  border: 1px solid var(--od-color-border);
+  border-radius: var(--od-radius-md);
+  background: var(--od-color-surface);
+  color: var(--od-color-muted-strong);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    border-color 120ms ease,
+    background-color 120ms ease;
+}
+
+.od-mcp-clients .od-tab:hover {
+  border-color: var(--od-color-border-strong);
+  color: var(--od-color-foreground);
+}
+
+.od-mcp-clients .od-tab[aria-selected="true"] {
+  border-color: var(--od-color-brand);
+  background: var(--od-color-selected);
+  box-shadow: inset 0 0 0 1px var(--od-color-brand);
+  color: var(--od-color-foreground);
+}
+
+.od-mcp-clients .od-tab:focus-visible {
+  outline: 2px solid var(--od-color-focus);
+  outline-offset: 2px;
+}
+
+.od-mcp-client-mark {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  place-items: center;
+  color: var(--od-color-foreground);
+}
+
+.od-mcp-client-mark[data-monogram] {
+  font-family: var(--od-font-display);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+
+.od-mcp-client-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.od-mcp-panel {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+  padding: 24px 20px;
+}
+
+.od-mcp-panel-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+}
+
+.od-mcp-panel-heading > .od-mcp-client-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--od-radius-md);
+  background: var(--od-color-sunken);
+}
+
+.od-mcp-panel-title {
+  display: grid;
+  min-width: 0;
+  flex: 1 1 10rem;
+  gap: 1px;
+}
+
+.od-mcp-panel-title strong {
+  font-family: var(--od-font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.od-mcp-panel-title span,
+.od-mcp-method-note {
+  color: var(--od-color-muted);
+  font-size: 0.8125rem;
+}
+
+.od-mcp-token-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--od-radius-md);
+  background: var(--od-color-warning-soft);
+  color: var(--od-color-warning);
+  font-size: 0.8125rem;
+}
+
+.od-mcp-steps {
+  display: grid;
+  min-width: 0;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  counter-reset: od-mcp-step;
+  list-style: none;
+}
+
+.od-mcp-steps > li {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  padding-left: 40px;
+  counter-increment: od-mcp-step;
+}
+
+.od-mcp-steps > li::before {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--od-color-brand-soft);
+  color: var(--od-color-brand-text);
+  content: counter(od-mcp-step);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.od-mcp-steps > li:not(:last-child)::after {
+  position: absolute;
+  top: 30px;
+  bottom: -16px;
+  left: 12.5px;
+  width: 1px;
+  background: var(--od-color-border);
+  content: "";
+}
+
+.od-mcp-steps[data-single] {
+  gap: 10px;
+}
+
+.od-mcp-step-text {
+  margin: 0;
+  color: var(--od-color-foreground);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.od-mcp-step-text code {
+  padding: 1px 5px;
+  border-radius: var(--od-radius-sm);
+  background: var(--od-color-sunken);
+  font-family: var(--od-font-mono);
+  font-size: 0.84em;
+}
+
+.od-mcp-step-link {
+  justify-self: start;
+  text-decoration: none;
+}
+
+@container od-mcp-guide (width >= 50rem) {
+  .od-mcp-clients.od-tabs {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+@container od-mcp-guide (width < 30rem) {
+  .od-mcp-server {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px;
+  }
+
+  .od-mcp-clients.od-tabs {
+    gap: 6px;
+    padding: 16px 16px 0;
+  }
+
+  .od-mcp-clients .od-tab {
+    min-height: 68px;
+    padding-inline: 2px;
+    font-size: 0.75rem;
+  }
+
+  .od-mcp-panel {
+    padding: 20px 16px;
+  }
+
+  .od-mcp-steps > li {
+    padding-left: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .od-mcp-clients .od-tab {
+    transition: none;
+  }
+}
+
+/* OAuth consent */
+
+.od-consent-marks {
+  display: flex;
+  align-items: center;
+}
+
+.od-consent-marks > .od-avatar {
+  --od-avatar-size: 56px;
+  border-radius: 16px;
+  background: var(--od-color-foreground);
+  color: var(--od-color-background);
+  font-family: var(--od-font-display);
+  font-weight: 400;
+}
+
+.od-consent-link {
+  position: relative;
+  width: 48px;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--od-color-border-strong) 0 4px,
+    transparent 4px 8px
+  );
+}
+
+.od-consent-link::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--od-color-brand);
+  box-shadow: 0 0 0 4px var(--od-color-background);
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.od-consent-host {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--od-color-brand-soft);
+}
+
+.od-consent :is(h1, h2, h3),
+.od-session-content .od-consent :is(h1, h2, h3) {
+  font-size: clamp(1.875rem, 3.2vw, 2.5rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.od-consent .od-session-description {
+  display: grid;
+  width: 100%;
+  gap: 20px;
+}
+
+.od-consent-return {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.od-consent-return strong {
+  color: var(--od-color-foreground);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.od-consent-choices {
+  display: grid;
+  gap: 18px;
+  color: var(--od-color-foreground);
+  text-align: left;
+}
+
+.od-session-content .od-consent .od-session-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 4px;
+}

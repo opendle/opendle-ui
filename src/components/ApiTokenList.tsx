@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 
 import { DateTime } from "./DateTime.js";
 import { Button } from "./Button.js";
@@ -14,7 +14,9 @@ import {
 } from "./identityLabels.js";
 import { ItemList } from "./ItemList.js";
 import { ItemRow } from "./ItemRow.js";
+import { LoadingIndicator } from "./LoadingIndicator.js";
 import type { RadioGroupOption } from "./RadioGroup.js";
+import { RelativeTime } from "./RelativeTime.js";
 import { Section } from "./Section.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 
@@ -25,6 +27,8 @@ export interface ApiTokenItem {
   readonly expiresAt?: string | null;
   readonly role?: string;
   readonly roleDetail?: string;
+  /** The last use: `null` before the first use. Omit it to hide the use. */
+  readonly lastUsedAt?: string | null;
 }
 
 export interface ApiTokenPermissions {
@@ -35,8 +39,11 @@ export interface ApiTokenPermissions {
 
 export interface ApiTokenListProps {
   readonly items: readonly ApiTokenItem[];
-  /** Create a token and resolve with its secret. The secret shows one time. */
-  readonly onCreate: (name: string, role?: string) => Promise<string>;
+  /**
+   * Create a token and resolve with its secret. The secret shows one time.
+   * Without it, the list has no create button.
+   */
+  readonly onCreate?: (name: string, role?: string) => Promise<string>;
   readonly onRename?: (id: string, name: string) => Promise<void>;
   readonly permissions?: ApiTokenPermissions;
   readonly onRevoke: (id: string) => Promise<void>;
@@ -47,6 +54,10 @@ export interface ApiTokenListProps {
    */
   readonly onError?: (message: string) => void;
   readonly labels?: ApiTokenListLabels;
+  /** Show a loading sign in place of the rows and of the empty text. */
+  readonly loading?: boolean;
+  /** The icon of each row. The default is a key. */
+  readonly itemIcon?: ReactNode;
 }
 
 const dateFormat: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
@@ -56,6 +67,7 @@ interface TokenRowProps extends Pick<
   ApiTokenListProps,
   "errorMessage" | "onError" | "onRename" | "permissions"
 > {
+  readonly icon: ReactNode;
   readonly item: ApiTokenItem;
   readonly labels: ApiTokenListLabels;
   readonly onRevoke: (item: ApiTokenItem) => void;
@@ -63,6 +75,7 @@ interface TokenRowProps extends Pick<
 
 function TokenRow({
   errorMessage,
+  icon,
   item,
   labels,
   onError,
@@ -83,6 +96,18 @@ function TokenRow({
             <DateTime format={dateFormat} value={item.expiresAt} />
           </>
         ) : null}
+        {item.lastUsedAt === undefined ? null : (
+          <>
+            {" · "}
+            {item.lastUsedAt === null ? (
+              labels.neverUsed
+            ) : (
+              <>
+                {labels.lastUsed} <RelativeTime value={item.lastUsedAt} />
+              </>
+            )}
+          </>
+        )}
         {item.roleDetail === undefined ? null : (
           <span className="od-token-role-detail">{item.roleDetail}</span>
         )}
@@ -151,7 +176,7 @@ function TokenRow({
           {actions}
         </>
       }
-      icon={keyIcon}
+      icon={icon}
       meta={meta}
       title={title}
     />
@@ -161,8 +186,10 @@ function TokenRow({
 /** The API tokens of one account, with create, reveal-once and revoke. */
 export function ApiTokenList({
   errorMessage,
+  itemIcon = keyIcon,
   items,
   labels = apiTokenListLabels,
+  loading = false,
   onCreate,
   onError,
   onRename,
@@ -178,49 +205,57 @@ export function ApiTokenList({
     setRevoking(null);
   };
 
-  const create = (
-    <Button
-      icon={<Icon name="plus" size={15} />}
-      onClick={() => {
-        setCreating(true);
-      }}
-      ref={createButton}
-      variant="secondary"
-    >
-      {labels.create}
-    </Button>
-  );
+  const create =
+    onCreate === undefined ? undefined : (
+      <Button
+        icon={<Icon name="plus" size={15} />}
+        onClick={() => {
+          setCreating(true);
+        }}
+        ref={createButton}
+        variant="secondary"
+      >
+        {labels.create}
+      </Button>
+    );
 
   return (
     <Section actions={create} title={labels.title}>
       <Card className="od-api-token-card">
-        <ItemList empty={labels.empty}>
-          {items.map((item) => (
-            <TokenRow
-              errorMessage={errorMessage}
-              item={item}
-              key={item.id}
-              labels={labels}
-              {...(onError === undefined ? {} : { onError })}
-              {...(onRename === undefined ? {} : { onRename })}
-              onRevoke={setRevoking}
-              {...(permissions === undefined ? {} : { permissions })}
-            />
-          ))}
-        </ItemList>
+        {loading ? (
+          <LoadingIndicator block label={labels.loading ?? labels.title} />
+        ) : (
+          <ItemList empty={labels.empty}>
+            {items.map((item) => (
+              <TokenRow
+                errorMessage={errorMessage}
+                icon={itemIcon}
+                item={item}
+                key={item.id}
+                labels={labels}
+                {...(onError === undefined ? {} : { onError })}
+                {...(onRename === undefined ? {} : { onRename })}
+                onRevoke={setRevoking}
+                {...(permissions === undefined ? {} : { permissions })}
+              />
+            ))}
+          </ItemList>
+        )}
       </Card>
-      <CreateTokenDialog
-        errorMessage={errorMessage}
-        {...(onError === undefined ? {} : { onError })}
-        labels={labels}
-        onClose={() => {
-          setCreating(false);
-        }}
-        onCreate={onCreate}
-        open={creating}
-        returnFocusRef={createButton}
-        {...(permissions === undefined ? {} : { permissions })}
-      />
+      {onCreate === undefined ? null : (
+        <CreateTokenDialog
+          errorMessage={errorMessage}
+          {...(onError === undefined ? {} : { onError })}
+          labels={labels}
+          onClose={() => {
+            setCreating(false);
+          }}
+          onCreate={onCreate}
+          open={creating}
+          returnFocusRef={createButton}
+          {...(permissions === undefined ? {} : { permissions })}
+        />
+      )}
       <ConfirmationDialog
         cancelLabel={labels.cancel}
         confirmLabel={labels.revoke}

@@ -1,3 +1,4 @@
+import { type ReactNode } from "react";
 import { type ApiTokenListLabels } from "./identityLabels.js";
 import type { RadioGroupOption } from "./RadioGroup.js";
 export interface ApiTokenItem {
@@ -7,6 +8,8 @@ export interface ApiTokenItem {
     readonly expiresAt?: string | null;
     readonly role?: string;
     readonly roleDetail?: string;
+    /** The last use: `null` before the first use. Omit it to hide the use. */
+    readonly lastUsedAt?: string | null;
 }
 export interface ApiTokenPermissions {
     readonly defaultRole: string;
@@ -15,8 +18,11 @@ export interface ApiTokenPermissions {
 }
 export interface ApiTokenListProps {
     readonly items: readonly ApiTokenItem[];
-    /** Create a token and resolve with its secret. The secret shows one time. */
-    readonly onCreate: (name: string, role?: string) => Promise<string>;
+    /**
+     * Create a token and resolve with its secret. The secret shows one time.
+     * Without it, the list has no create button.
+     */
+    readonly onCreate?: (name: string, role?: string) => Promise<string>;
     readonly onRename?: (id: string, name: string) => Promise<void>;
     readonly permissions?: ApiTokenPermissions;
     readonly onRevoke: (id: string) => Promise<void>;
@@ -27,7 +33,11 @@ export interface ApiTokenListProps {
      */
     readonly onError?: (message: string) => void;
     readonly labels?: ApiTokenListLabels;
+    /** Show a loading sign in place of the rows and of the empty text. */
+    readonly loading?: boolean;
+    /** The icon of each row. The default is a key. */
+    readonly itemIcon?: ReactNode;
 }
 /** The API tokens of one account, with create, reveal-once and revoke. */
-export declare function ApiTokenList({ errorMessage, items, labels, onCreate, onError, onRename, onRevoke, permissions, }: ApiTokenListProps): import("react").JSX.Element;
+export declare function ApiTokenList({ errorMessage, itemIcon, items, labels, loading, onCreate, onError, onRename, onRevoke, permissions, }: ApiTokenListProps): import("react").JSX.Element;
 //# sourceMappingURL=ApiTokenList.d.ts.map

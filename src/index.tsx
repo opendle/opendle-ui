@@ -257,6 +257,34 @@ export {
   type SecretValueProps,
 } from "./components/SecretValue.js";
 export { CopyButton, type CopyButtonProps } from "./components/CopyButton.js";
+export {
+  CodeSnippet,
+  type CodeSnippetProps,
+} from "./components/CodeSnippet.js";
+export {
+  McpConnectGuide,
+  type McpConnectGuideProps,
+} from "./components/McpConnectGuide.js";
+export {
+  authorizationConsentLabels,
+  mcpConnectGuideLabels,
+  type AuthorizationConsentLabels,
+  type McpConnectGuideLabels,
+} from "./components/agentLabels.js";
+export {
+  mcpClientGuides,
+  mcpClientIds,
+  mcpTokenVariable,
+  type McpClientGuide,
+  type McpClientId,
+  type McpGuideLink,
+  type McpGuideOptions,
+  type McpGuideStep,
+} from "./components/mcpClients.js";
+export {
+  AuthorizationConsent,
+  type AuthorizationConsentProps,
+} from "./components/AuthorizationConsent.js";
 export { squarePicture } from "./components/squarePicture.js";
 export type { PictureOutput, PictureType } from "./components/pictureCrop.js";
 export {

@@ -26,6 +26,8 @@ export const apiTokenListLabels = {
     empty: "No tokens",
     created: "Created",
     expires: "Expires",
+    lastUsed: "Last used",
+    neverUsed: "Not used yet",
     revoke: "Revoke",
     revokeTitle: "Revoke this token?",
     cancel: "Cancel",

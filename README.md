@@ -13,15 +13,15 @@ style sheet contains the tokens (`--od-*`), the self-hosted DM Sans and
 Playfair Display fonts, the base rules, and the component rules. It has a
 light and a dark theme that follow `prefers-color-scheme`.
 
-| Area                  | Components                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow` |
-| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`               |
-| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`             |
-| Identity              | `SessionPage`, `SignInCard`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`                                                             |
-| Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                  |
-| Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                               |
-| Marks                 | `Icon`, `NetworkIcon`, `DateTime`, `RelativeTime`, `formatRelativeTime`, `formatAge`                                                             |
+| Area                  | Components                                                                                                                                                 |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`           |
+| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                         |
+| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel` |
+| Identity              | `SessionPage`, `SignInCard`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet`             |
+| Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                            |
+| Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                         |
+| Marks                 | `Icon`, `NetworkIcon`, `DateTime`, `RelativeTime`, `formatRelativeTime`, `formatAge`                                                                       |
 
 `ApplicationShell` is a left sidebar with icons. It becomes an icon rail below
 1100 px and a bottom bar below 720 px. The host owns routes: give each
@@ -673,6 +673,35 @@ failure of its own. Without it, the component shows the failure in place.
 each item with a `role`. The host supplies the default, the allowed choices
 and the save callback. The creation callback receives the selected role as
 its second argument. Use `roleDetail` to show a limit on the assigned role.
+Without `onCreate`, the list has no create button, for example for the
+OAuth access of agents. `itemIcon` changes the key icon of the rows,
+`ApiTokenItem.lastUsedAt` shows the age of the last use (`null` shows
+`labels.neverUsed`), and `loading` shows a loading sign in place of the rows.
+
+## Agent connection
+
+`McpConnectGuide` helps a user connect an agent to a remote MCP server. It
+shows the server URL with a copy button, a tab for each client (Claude, Claude
+Code, Codex, ChatGPT, Antigravity, Cursor, VS Code and a generic client), and
+the steps of the selected client. OAuth sign-in comes first. A client that can
+send an API token also has an `API token` choice. The host gives
+`serverUrl`, `serverName` (the key in commands and files), `productName` and
+optionally `apiToken`: a new token that the code then contains. The component
+does not store it. `mcpClientGuides` returns the same steps as data.
+
+`CodeSnippet` shows code to copy. `shell` adds a `$` prompt that the copy
+omits; a command wraps, and other code keeps its lines and scrolls.
+`caption` names the code, for example a file path.
+
+`AuthorizationConsent` is the OAuth consent card for a `SessionPage`: the
+initial of the client, the host mark, the title, the host of the return
+address, the access choices of the host (`children`), then Approve and Deny
+with their pending states. The client chooses its name, so the card shows the
+name as text and an initial only.
+
+`ProviderIcon` has the marks of Claude, Claude Code, OpenAI, Cursor, Visual
+Studio Code and the Model Context Protocol, from simple-icons. `Icon` has a
+`bot` icon for agents.
 
 ## Forms and input
 
