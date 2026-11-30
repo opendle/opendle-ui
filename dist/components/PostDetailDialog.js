@@ -17,19 +17,27 @@ const noTags = [];
 const noMetrics = [];
 const stateOrder = [
     "published",
-    "publishing",
+    "sending",
+    "transferred",
     "scheduled",
+    "review",
+    "rejected",
     "failed",
+    "deleted",
     "cancelled",
     "draft",
 ];
 const stateTones = {
     draft: "neutral",
+    review: "neutral",
+    rejected: "bad",
     published: "ok",
-    publishing: "neutral",
+    sending: "neutral",
+    transferred: "neutral",
     scheduled: "neutral",
     failed: "bad",
     cancelled: "neutral",
+    deleted: "neutral",
 };
 /** One part of the post details below the content, with a small heading. */
 export function PostDetailSection({ actions, children, className, title, }) {
@@ -214,7 +222,7 @@ export function PostDetailDialog({ actions, children, errorMessage, labels = pos
     const body = (_jsxs("div", { className: "od-post-detail-main", "data-media": shownMedia.length > 0, children: [_jsx(MediaGallery, { media: shownMedia, playLabel: labels.play }, shown?.id ?? "media"), _jsxs("div", { className: "od-post-detail-text", children: [(shown?.text ?? "")
                         .split(/\n+/)
                         .filter((line) => line.trim() !== "")
-                        .map((line, index) => (_jsx("p", { children: _jsx(LinkedText, { className: "od-post-detail-link", text: line }) }, `${String(index)}:${line}`))), _jsxs("div", { className: "od-post-detail-metadata", children: [_jsx("p", { className: "od-post-detail-states", children: counts.map(({ count, state }) => (_jsxs("span", { className: "od-post-detail-pill", "data-tone": stateTones[state], children: [state === "published" ? _jsx(Icon, { name: "check", size: 13 }) : null, state === "failed" ? _jsx(Icon, { name: "alert", size: 13 }) : null, state === "scheduled" ? _jsx(Icon, { name: "clock", size: 13 }) : null, count, " ", labels.states[state]] }, state))) }), onTagsChange === undefined ? null : (_jsx(TagInput, { className: "od-post-detail-tag-input", label: labels.tags, onChange: onTagsChange, removeLabel: labels.removeTag, value: tags, ...(tagColors === undefined ? {} : { colors: tagColors }), ...(tagSuggestions === undefined
+                        .map((line, index) => (_jsx("p", { children: _jsx(LinkedText, { className: "od-post-detail-link", text: line }) }, `${String(index)}:${line}`))), _jsxs("div", { className: "od-post-detail-metadata", children: [_jsx("p", { className: "od-post-detail-states", children: counts.map(({ count, state }) => (_jsxs("span", { className: "od-post-detail-pill", "data-tone": stateTones[state], children: [state === "published" ? _jsx(Icon, { name: "check", size: 13 }) : null, state === "failed" ? _jsx(Icon, { name: "alert", size: 13 }) : null, state === "scheduled" || state === "transferred" ? (_jsx(Icon, { name: "clock", size: 13 })) : null, count, " ", labels.states[state]] }, state))) }), onTagsChange === undefined ? null : (_jsx(TagInput, { className: "od-post-detail-tag-input", label: labels.tags, onChange: onTagsChange, removeLabel: labels.removeTag, value: tags, ...(tagColors === undefined ? {} : { colors: tagColors }), ...(tagSuggestions === undefined
                                     ? {}
                                     : { suggestions: tagSuggestions }) })), onTagsChange !== undefined || tags.length === 0 ? null : (_jsx("div", { className: "od-post-detail-tags", children: tags.map((tag) => (_jsxs(TagChip, { color: tagColors?.[tag], children: ["#", tag] }, tag))) }))] })] })] }));
     return (_jsxs(Dialog, { bodyClassName: "od-post-detail-body", className: "od-post-detail", closeLabel: labels.close, description: onReschedule === undefined ? (when) : (_jsxs("button", { className: "od-post-detail-date", disabled: !targets.some((target) => target.canReschedule), onClick: () => {

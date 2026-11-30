@@ -130,6 +130,10 @@ export function AccountMenu({
     items[target]?.focus();
   }
 
+  // One item is in the tab order (a roving tab stop), so that a long list
+  // that scrolls can be reached with the keyboard.
+  const items = open ? sections.flatMap((section) => section.items) : [];
+  const stop = items.find((item) => item.current === true) ?? items[0];
   const counted = count > 0 && countLabel !== undefined;
   const accessibleName =
     label === undefined || !counted ? label : `${label} (${countLabel})`;
@@ -197,7 +201,7 @@ export function AccountMenu({
                   role={
                     item.current === undefined ? "menuitem" : "menuitemradio"
                   }
-                  tabIndex={-1}
+                  tabIndex={item === stop ? 0 : -1}
                   type="button"
                 >
                   {item.icon}

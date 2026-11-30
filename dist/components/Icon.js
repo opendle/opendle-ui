@@ -2,6 +2,7 @@ import { jsx as _jsx } from "react/jsx-runtime";
 import { createElement } from "react";
 import { classes } from "./classes.js";
 import { iconShapes, networkMarks } from "./iconData.js";
+import { isKnownNetwork, networkLabel } from "./networks.js";
 /** Icons drawn as one path. A generated icon of the same name replaces one. */
 const extraIconPaths = {
     home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -59,12 +60,16 @@ export function Icon({ className, name, size = 18, ...props }) {
             key: `${tag}:${Object.values(attributes).join(",")}`,
         }))) : (_jsx("path", { d: extraIconPaths[name] })) }));
 }
+/** The mark of a network without its own mark: a globe. */
+const genericNetworkPath = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3a13.5 13.5 0 0 1 0 18 M12 3a13.5 13.5 0 0 0 0 18";
 /**
  * The mark of a social network in its brand colour. The network name is its
- * accessible name and shows on hover.
+ * accessible name and shows on hover. A network without its own mark shows
+ * a generic mark.
  */
 export function NetworkIcon({ badge = false, className, network, ...props }) {
-    const mark = networkMarks[network];
-    return (_jsx("span", { ...props, className: classes("od-network", className), "data-badge": badge, "data-network": network, title: mark.label, children: _jsx("svg", { "aria-label": mark.label, role: "img", viewBox: "0 0 24 24", children: _jsx("path", { d: mark.path }) }) }));
+    const label = networkLabel(network);
+    const known = isKnownNetwork(network);
+    return (_jsx("span", { ...props, className: classes("od-network", className), "data-badge": badge, "data-generic": known ? undefined : true, "data-network": network, title: label, children: _jsx("svg", { "aria-label": label, role: "img", viewBox: "0 0 24 24", children: _jsx("path", { d: known ? networkMarks[network].path : genericNetworkPath }) }) }));
 }
 //# sourceMappingURL=Icon.js.map

@@ -42,11 +42,15 @@ export const postDetailLabels: PostDetailLabels = {
   removeTag: "Remove tag",
   states: {
     draft: "draft",
+    review: "in review",
+    rejected: "rejected",
     scheduled: "scheduled",
-    publishing: "publishing",
+    sending: "sending",
+    transferred: "with network",
     published: "published",
     failed: "failed",
     cancelled: "cancelled",
+    deleted: "deleted",
   },
 };
 

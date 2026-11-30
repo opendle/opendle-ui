@@ -27,11 +27,15 @@ function followUpMarks(item) {
 }
 const stateIcons = {
     draft: "edit",
+    review: "eye",
+    rejected: "blocked",
     scheduled: "clock",
-    publishing: "retry",
+    sending: "retry",
+    transferred: "send",
     published: "check",
     failed: "alert",
     cancelled: "close",
+    deleted: "trash",
 };
 /** One entry of a calendar or of a list of posts, with its network badges. */
 export function CalendarEntry({ className, date, drag, item, followUpLabels = calendarBoardLabels.followUps, layout = "card", onSelect, relative = false, stateLabels = calendarBoardLabels.states, time, unitStyle, }) {

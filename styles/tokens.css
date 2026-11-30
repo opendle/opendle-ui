@@ -233,6 +233,14 @@ a {
   fill: currentColor;
 }
 
+.od-network[data-generic="true"] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
 .od-network[data-network="facebook"] {
   --od-brand: #0866ff;
 }
@@ -11398,7 +11406,7 @@ button.od-tag[data-color][aria-pressed="true"] {
   color: var(--od-color-danger);
 }
 
-.od-calendar-item-network[data-state="cancelled"] {
+.od-calendar-item-network:is([data-state="cancelled"], [data-state="deleted"]) {
   opacity: 0.4;
 }
 
@@ -11492,12 +11500,24 @@ button.od-tag[data-color][aria-pressed="true"] {
   color: var(--od-color-danger);
 }
 
-.od-calendar-item:is([data-state="scheduled"], [data-state="publishing"]) {
+.od-calendar-item[data-state="rejected"] .od-calendar-item-state {
+  color: var(--od-color-danger);
+}
+
+.od-calendar-item:is(
+  [data-state="scheduled"],
+  [data-state="sending"],
+  [data-state="transferred"]
+) {
   border-style: dashed;
   background: transparent;
 }
 
-.od-calendar-item:is([data-state="scheduled"], [data-state="publishing"])
+.od-calendar-item:is(
+    [data-state="scheduled"],
+    [data-state="sending"],
+    [data-state="transferred"]
+  )
   .od-calendar-item-network {
   box-shadow:
     inset 0 0 0 1px
@@ -11505,11 +11525,12 @@ button.od-tag[data-color][aria-pressed="true"] {
     0 0 0 1.5px var(--od-color-background);
 }
 
-.od-calendar-item[data-state="cancelled"] {
+.od-calendar-item:is([data-state="cancelled"], [data-state="deleted"]) {
   opacity: 0.6;
 }
 
-.od-calendar-item[data-state="cancelled"] .od-calendar-item-title {
+.od-calendar-item:is([data-state="cancelled"], [data-state="deleted"])
+  .od-calendar-item-title {
   text-decoration: line-through;
 }
 

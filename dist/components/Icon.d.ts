@@ -1,6 +1,6 @@
 import { type HTMLAttributes, type SVGAttributes } from "react";
 import { iconShapes } from "./iconData.js";
-import type { NetworkName } from "./networks.js";
+import { type NetworkName } from "./networks.js";
 /** Icons drawn as one path. A generated icon of the same name replaces one. */
 declare const extraIconPaths: {
     readonly home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z";
@@ -62,7 +62,8 @@ export interface NetworkIconProps extends Omit<HTMLAttributes<HTMLSpanElement>, 
 }
 /**
  * The mark of a social network in its brand colour. The network name is its
- * accessible name and shows on hover.
+ * accessible name and shows on hover. A network without its own mark shows
+ * a generic mark.
  */
 export declare function NetworkIcon({ badge, className, network, ...props }: NetworkIconProps): import("react").JSX.Element;
 export {};

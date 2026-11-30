@@ -1,5 +1,11 @@
 import type { NetworkName } from "./networks.js";
-export type CalendarItemState = "draft" | "scheduled" | "publishing" | "published" | "failed" | "cancelled";
+/**
+ * The state of a post on one network. `draft`, `review` and `rejected` are
+ * the stages before the release; the others are the states of the send.
+ * `transferred`: the network or a delivery service holds the post for its
+ * time. `deleted`: the post was deleted on its network.
+ */
+export type CalendarItemState = "draft" | "review" | "rejected" | "scheduled" | "sending" | "transferred" | "published" | "failed" | "cancelled" | "deleted";
 export interface CalendarItemTarget {
     readonly id: string;
     readonly network: NetworkName;

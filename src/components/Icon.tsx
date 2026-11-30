@@ -2,7 +2,7 @@ import { createElement, type HTMLAttributes, type SVGAttributes } from "react";
 
 import { classes } from "./classes.js";
 import { iconShapes, networkMarks } from "./iconData.js";
-import type { NetworkName } from "./networks.js";
+import { isKnownNetwork, networkLabel, type NetworkName } from "./networks.js";
 
 /** Icons drawn as one path. A generated icon of the same name replaces one. */
 const extraIconPaths = {
@@ -110,9 +110,14 @@ export interface NetworkIconProps extends Omit<
   readonly badge?: boolean;
 }
 
+/** The mark of a network without its own mark: a globe. */
+const genericNetworkPath =
+  "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3a13.5 13.5 0 0 1 0 18 M12 3a13.5 13.5 0 0 0 0 18";
+
 /**
  * The mark of a social network in its brand colour. The network name is its
- * accessible name and shows on hover.
+ * accessible name and shows on hover. A network without its own mark shows
+ * a generic mark.
  */
 export function NetworkIcon({
   badge = false,
@@ -120,17 +125,19 @@ export function NetworkIcon({
   network,
   ...props
 }: NetworkIconProps) {
-  const mark = networkMarks[network];
+  const label = networkLabel(network);
+  const known = isKnownNetwork(network);
   return (
     <span
       {...props}
       className={classes("od-network", className)}
       data-badge={badge}
+      data-generic={known ? undefined : true}
       data-network={network}
-      title={mark.label}
+      title={label}
     >
-      <svg aria-label={mark.label} role="img" viewBox="0 0 24 24">
-        <path d={mark.path} />
+      <svg aria-label={label} role="img" viewBox="0 0 24 24">
+        <path d={known ? networkMarks[network].path : genericNetworkPath} />
       </svg>
     </span>
   );

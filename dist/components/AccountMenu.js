@@ -68,6 +68,10 @@ export function AccountMenu({ avatar, appearance = "account", className, count =
         event.preventDefault();
         items[target]?.focus();
     }
+    // One item is in the tab order (a roving tab stop), so that a long list
+    // that scrolls can be reached with the keyboard.
+    const items = open ? sections.flatMap((section) => section.items) : [];
+    const stop = items.find((item) => item.current === true) ?? items[0];
     const counted = count > 0 && countLabel !== undefined;
     const accessibleName = label === undefined || !counted ? label : `${label} (${countLabel})`;
     return (_jsxs("div", { className: classes("od-account", className), "data-appearance": appearance, ref: rootRef, children: [_jsxs("button", { "aria-label": accessibleName, "aria-controls": open ? menuId : undefined, "aria-expanded": open, "aria-haspopup": "menu", className: "od-account-menu", onClick: () => {
@@ -75,6 +79,6 @@ export function AccountMenu({ avatar, appearance = "account", className, count =
                 }, ref: buttonRef, title: name, type: "button", children: [avatar, _jsxs("span", { className: "od-navigation-label", children: [_jsx("strong", { children: name }), detail === undefined ? null : _jsx("small", { children: detail })] }), count > 0 ? (_jsx("span", { "aria-hidden": counted || undefined, className: "od-count", children: count })) : null, _jsx(Icon, { className: "od-account-chevron", name: "chevron-down", size: 15 })] }), open ? (_jsx("div", { "aria-label": name, className: "od-account-popup", id: menuId, onKeyDown: move, ref: focusFirst, role: "menu", tabIndex: -1, children: sections.map((section) => (_jsxs("fieldset", { "aria-label": section.label, className: "od-account-section", children: [section.label === undefined ? null : (_jsx("span", { "aria-hidden": "true", className: "od-account-section-label", children: section.label })), section.items.map((item) => (_jsxs("button", { "aria-checked": item.current, className: "od-account-item", onClick: () => {
                                 close(true);
                                 item.onSelect();
-                            }, role: item.current === undefined ? "menuitem" : "menuitemradio", tabIndex: -1, type: "button", children: [item.icon, item.detail === undefined ? (_jsx("span", { children: item.label })) : (_jsxs("span", { className: "od-account-item-text", children: [_jsx("span", { children: item.label }), _jsx("small", { children: item.detail })] })), item.current === true ? (_jsx(Icon, { className: "od-account-item-check", name: "check", size: 15 })) : null] }, item.id)))] }, section.id))) })) : null] }));
+                            }, role: item.current === undefined ? "menuitem" : "menuitemradio", tabIndex: item === stop ? 0 : -1, type: "button", children: [item.icon, item.detail === undefined ? (_jsx("span", { children: item.label })) : (_jsxs("span", { className: "od-account-item-text", children: [_jsx("span", { children: item.label }), _jsx("small", { children: item.detail })] })), item.current === true ? (_jsx(Icon, { className: "od-account-item-check", name: "check", size: 15 })) : null] }, item.id)))] }, section.id))) })) : null] }));
 }
 //# sourceMappingURL=AccountMenu.js.map

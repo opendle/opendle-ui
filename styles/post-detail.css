@@ -405,7 +405,8 @@
   color: var(--od-color-danger);
 }
 
-.od-post-detail-target[data-state="cancelled"] .od-post-detail-target-name {
+.od-post-detail-target:is([data-state="cancelled"], [data-state="deleted"])
+  .od-post-detail-target-name {
   color: var(--od-color-muted);
 }
 

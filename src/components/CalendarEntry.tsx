@@ -68,11 +68,15 @@ function followUpMarks(item: CalendarItem): readonly FollowUpMark[] {
 
 const stateIcons: Record<CalendarItemState, IconName> = {
   draft: "edit",
+  review: "eye",
+  rejected: "blocked",
   scheduled: "clock",
-  publishing: "retry",
+  sending: "retry",
+  transferred: "send",
   published: "check",
   failed: "alert",
   cancelled: "close",
+  deleted: "trash",
 };
 
 /** One entry of a calendar or of a list of posts, with its network badges. */

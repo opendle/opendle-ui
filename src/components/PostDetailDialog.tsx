@@ -123,20 +123,28 @@ const noMetrics: readonly PostDetailMetric[] = [];
 
 const stateOrder: readonly CalendarItemState[] = [
   "published",
-  "publishing",
+  "sending",
+  "transferred",
   "scheduled",
+  "review",
+  "rejected",
   "failed",
+  "deleted",
   "cancelled",
   "draft",
 ];
 
 const stateTones: Record<CalendarItemState, "ok" | "bad" | "neutral"> = {
   draft: "neutral",
+  review: "neutral",
+  rejected: "bad",
   published: "ok",
-  publishing: "neutral",
+  sending: "neutral",
+  transferred: "neutral",
   scheduled: "neutral",
   failed: "bad",
   cancelled: "neutral",
+  deleted: "neutral",
 };
 
 export interface PostDetailSectionProps {
@@ -627,7 +635,9 @@ export function PostDetailDialog({
               >
                 {state === "published" ? <Icon name="check" size={13} /> : null}
                 {state === "failed" ? <Icon name="alert" size={13} /> : null}
-                {state === "scheduled" ? <Icon name="clock" size={13} /> : null}
+                {state === "scheduled" || state === "transferred" ? (
+                  <Icon name="clock" size={13} />
+                ) : null}
                 {count} {labels.states[state]}
               </span>
             ))}
