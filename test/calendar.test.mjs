@@ -367,6 +367,24 @@ test("PostDetailDialog links each published network and shows a failure", () => 
   assert.doesNotMatch(markup, /role="tablist"/);
 });
 
+test("PostDetailDialog can name the progress of the send", () => {
+  const markup = render(PostDetailDialog, {
+    open: true,
+    onClose: () => undefined,
+    errorMessage: () => "Failed",
+    title: "Take Me With You",
+    progress: "1 of 3 sent",
+    targets: [
+      detailTarget("p1", "instagram", "published"),
+      detailTarget("p2", "pinterest", "failed"),
+      detailTarget("p3", "youtube", "scheduled"),
+    ],
+  });
+  assert.match(markup, />1 of 3 sent</);
+  assert.doesNotMatch(markup, /1 published/);
+  assert.match(markup, /1 failed/);
+});
+
 test("PostDetailDialog has one tab for each version of the text", () => {
   const markup = render(PostDetailDialog, {
     open: true,

@@ -14,10 +14,11 @@ import { ItemRow } from "./ItemRow.js";
 import { LoadingIndicator } from "./LoadingIndicator.js";
 import { RelativeTime } from "./RelativeTime.js";
 import { Section } from "./Section.js";
+import { tokenChoices } from "./apiTokenChoices.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 const dateFormat = { dateStyle: "medium" };
 const keyIcon = _jsx(Icon, { name: "key" });
-function TokenRow({ errorMessage, icon, item, labels, onError, onRename, onRevoke, permissions, }) {
+function TokenRow({ choices, errorMessage, icon, item, labels, onError, onRename, onRevoke, permissions, }) {
     const edit = useAsyncAction(errorMessage, onError);
     const roleLabel = labels.role ?? "Role";
     const meta = useMemo(() => (_jsxs(_Fragment, { children: [labels.created, " ", _jsx(DateTime, { format: dateFormat, value: item.createdAt }), item.expiresAt ? (_jsxs(_Fragment, { children: [" · ", labels.expires, " ", _jsx(DateTime, { format: dateFormat, value: item.expiresAt })] })) : null, item.lastUsedAt === undefined ? null : (_jsxs(_Fragment, { children: [" · ", item.lastUsedAt === null ? (labels.neverUsed) : (_jsxs(_Fragment, { children: [labels.lastUsed, " ", _jsx(RelativeTime, { value: item.lastUsedAt })] }))] })), item.roleDetail === undefined ? null : (_jsx("span", { className: "od-token-role-detail", children: item.roleDetail })), edit.failure === null ? null : (_jsx("span", { className: "od-token-error", role: "alert", children: edit.failure }))] })), [edit.failure, item, labels]);
@@ -32,10 +33,17 @@ function TokenRow({ errorMessage, icon, item, labels, onError, onRename, onRevok
     return (_jsx(ItemRow, { actions: _jsxs(_Fragment, { children: [permissions === undefined || item.role === undefined ? null : (_jsx("select", { "aria-label": `${roleLabel}: ${item.name}`, className: "od-role-select od-token-role-select", disabled: edit.pending, onChange: (event) => {
                         const role = event.currentTarget.value;
                         void edit.run(() => permissions.onChange(item.id, role));
-                    }, value: item.role, children: permissions.roles.map((role) => (_jsx("option", { disabled: role.disabled, value: role.value, children: role.label }, role.value))) })), actions] }), icon: icon, meta: meta, title: title }));
+                    }, value: item.role, children: permissions.roles.map((role) => (_jsx("option", { disabled: role.disabled, value: role.value, children: role.label }, role.value))) })), tokenChoices(choices, item.role).map((choice) => {
+                    const value = item.choices?.[choice.id];
+                    return value === undefined ? null : (_jsx("select", { "aria-label": `${choice.label}: ${item.name}`, className: "od-role-select od-token-choice-select", disabled: edit.pending, onChange: (event) => {
+                            const next = event.currentTarget.value;
+                            void edit.run(() => choice.onChange(item.id, next));
+                        }, value: value, children: choice.options.map((option) => (_jsx("option", { disabled: option.disabled, value: option.value, children: option.label }, option.value))) }, choice.id));
+                }), actions] }), icon: icon, meta: meta, title: title }));
 }
+const noChoices = [];
 /** The API tokens of one account, with create, reveal-once and revoke. */
-export function ApiTokenList({ errorMessage, itemIcon = keyIcon, items, labels = apiTokenListLabels, loading = false, onCreate, onError, onRename, onRevoke, permissions, }) {
+export function ApiTokenList({ choices = noChoices, errorMessage, itemIcon = keyIcon, items, labels = apiTokenListLabels, loading = false, onCreate, onError, onRename, onRevoke, permissions, }) {
     const createButton = useRef(null);
     const [creating, setCreating] = useState(false);
     const [revoking, setRevoking] = useState(null);
@@ -47,7 +55,7 @@ export function ApiTokenList({ errorMessage, itemIcon = keyIcon, items, labels =
     const create = onCreate === undefined ? undefined : (_jsx(Button, { icon: _jsx(Icon, { name: "plus", size: 15 }), onClick: () => {
             setCreating(true);
         }, ref: createButton, variant: "secondary", children: labels.create }));
-    return (_jsxs(Section, { actions: create, title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: loading ? (_jsx(LoadingIndicator, { block: true, label: labels.loading ?? labels.title })) : (_jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { errorMessage: errorMessage, icon: itemIcon, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), onRevoke: setRevoking, ...(permissions === undefined ? {} : { permissions }) }, item.id))) })) }), onCreate === undefined ? null : (_jsx(CreateTokenDialog, { errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
+    return (_jsxs(Section, { actions: create, title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: loading ? (_jsx(LoadingIndicator, { block: true, label: labels.loading ?? labels.title })) : (_jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { choices: choices, errorMessage: errorMessage, icon: itemIcon, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), onRevoke: setRevoking, ...(permissions === undefined ? {} : { permissions }) }, item.id))) })) }), onCreate === undefined ? null : (_jsx(CreateTokenDialog, { choices: choices, errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
                     setCreating(false);
                 }, onCreate: onCreate, open: creating, returnFocusRef: createButton, ...(permissions === undefined ? {} : { permissions }) })), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
                     if (revoking === null)

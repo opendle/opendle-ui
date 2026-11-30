@@ -11431,6 +11431,23 @@ button.od-tag[data-color][aria-pressed="true"] {
   color: var(--od-color-danger);
 }
 
+/* The progress of the send: the sent posts, then the failures in red. */
+.od-calendar-item-progress {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  white-space: nowrap;
+}
+
+.od-calendar-item-failed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--od-color-danger);
+  font-weight: 600;
+}
+
 .od-calendar-item-title {
   display: -webkit-box;
   overflow: hidden;

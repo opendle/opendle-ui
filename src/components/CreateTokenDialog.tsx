@@ -1,12 +1,14 @@
 import {
   useCallback,
   useId,
+  useMemo,
   useState,
   type RefObject,
   type SyntheticEvent,
 } from "react";
 
 import type { ApiTokenPermissions } from "./ApiTokenList.js";
+import { tokenChoices, type ApiTokenChoice } from "./apiTokenChoices.js";
 import { Button } from "./Button.js";
 import { Dialog } from "./Dialog.js";
 import { TextControl } from "./FormControls.js";
@@ -18,6 +20,8 @@ import { SecretRevealDialog } from "./SecretRevealDialog.js";
 interface CreateState {
   readonly name: string;
   readonly role?: string;
+  /** The values that the user chose, by choice ID. */
+  readonly values: Readonly<Record<string, string>>;
   readonly pending: boolean;
   readonly failure: string | null;
   readonly secret: string | null;
@@ -25,6 +29,7 @@ interface CreateState {
 
 const initialState: CreateState = {
   name: "",
+  values: {},
   pending: false,
   failure: null,
   secret: null,
@@ -34,8 +39,13 @@ export interface CreateTokenDialogProps {
   readonly open: boolean;
   readonly returnFocusRef: RefObject<HTMLElement | null>;
   readonly onClose: () => void;
-  readonly onCreate: (name: string, role?: string) => Promise<string>;
+  readonly onCreate: (
+    name: string,
+    role?: string,
+    choices?: Readonly<Record<string, string>>,
+  ) => Promise<string>;
   readonly permissions?: ApiTokenPermissions;
+  readonly choices?: readonly ApiTokenChoice[];
   readonly errorMessage: (error: unknown) => string;
   /**
    * Show a failure outside the component, for example in a toast. With it,
@@ -45,8 +55,11 @@ export interface CreateTokenDialogProps {
   readonly labels: ApiTokenListLabels;
 }
 
+const noChoices: readonly ApiTokenChoice[] = [];
+
 /** Ask for a token name, create the token, then show its secret one time. */
 export function CreateTokenDialog({
+  choices = noChoices,
   errorMessage,
   labels,
   onClose,
@@ -60,6 +73,17 @@ export function CreateTokenDialog({
   const [state, setState] = useState(initialState);
   const { failure, name, pending, secret } = state;
   const role = state.role ?? permissions?.defaultRole;
+  const shown = useMemo(() => tokenChoices(choices, role), [choices, role]);
+  const values = useMemo(
+    () =>
+      Object.fromEntries(
+        shown.map((choice) => [
+          choice.id,
+          state.values[choice.id] ?? choice.defaultValue,
+        ]),
+      ),
+    [shown, state.values],
+  );
 
   const close = useCallback(() => {
     setState(initialState);
@@ -74,9 +98,11 @@ export function CreateTokenDialog({
       setState((current) => ({ ...current, pending: true, failure: null }));
       try {
         const created =
-          role === undefined
-            ? await onCreate(trimmed)
-            : await onCreate(trimmed, role);
+          shown.length > 0
+            ? await onCreate(trimmed, role, values)
+            : role === undefined
+              ? await onCreate(trimmed)
+              : await onCreate(trimmed, role);
         setState((current) => ({
           ...current,
           pending: false,
@@ -92,7 +118,7 @@ export function CreateTokenDialog({
         }));
       }
     },
-    [errorMessage, name, onCreate, onError, pending, role],
+    [errorMessage, name, onCreate, onError, pending, role, shown, values],
   );
 
   if (open && secret !== null) {
@@ -164,6 +190,21 @@ export function CreateTokenDialog({
             value={role}
           />
         )}
+        {shown.map((choice) => (
+          <RadioGroup
+            disabled={pending}
+            key={choice.id}
+            label={choice.label}
+            onChange={(value) => {
+              setState((current) => ({
+                ...current,
+                values: { ...current.values, [choice.id]: value },
+              }));
+            }}
+            options={choice.options}
+            value={values[choice.id] ?? choice.defaultValue}
+          />
+        ))}
       </form>
       {failure === null ? null : (
         <InlineAlert tone="error">{failure}</InlineAlert>

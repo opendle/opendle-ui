@@ -24,6 +24,11 @@ export interface CalendarItemTarget {
   readonly state: CalendarItemState;
 }
 
+export interface CalendarItemProgress {
+  readonly sent?: string;
+  readonly failed?: string;
+}
+
 /** A comment or a like that follows the post on one network. */
 export interface CalendarFollowUp {
   readonly id: string;
@@ -46,6 +51,12 @@ export interface CalendarItem {
   readonly color?: string;
   /** A short line of facts, for example "18.4K views · 37 comments". */
   readonly summary?: string;
+  /**
+   * The progress of the send, already formatted: `sent`, for example
+   * "3 of 5 sent", and `failed`, for example "1 failed". The failure shows
+   * in the danger tone.
+   */
+  readonly progress?: CalendarItemProgress;
   readonly targets: readonly CalendarItemTarget[];
   /** The comments and likes after the publication, on all networks. */
   readonly followUps?: readonly CalendarFollowUp[];

@@ -15,8 +15,8 @@
   --od-calendar-preview: 40px;
 
   display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
-  grid-template-areas: "bar state time title networks marks preview";
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas: "bar state time title progress networks marks preview";
   align-items: center;
   column-gap: 10px;
   min-height: 44px;
@@ -87,9 +87,15 @@
   padding-right: 6px;
 }
 
+.od-calendar-item[data-layout="row"] .od-calendar-item-progress {
+  grid-area: progress;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A list of posts shares its columns: each time has the same width. */
 .od-entry-list {
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto auto;
   column-gap: 10px;
 }
 
@@ -113,6 +119,17 @@
     row-gap: 4px;
     column-gap: 8px;
     padding-block: 8px;
+  }
+
+  .od-calendar-item[data-layout="row"]:has(.od-calendar-item-progress) {
+    grid-template-areas:
+      "bar state time networks marks preview"
+      "bar title title title title preview"
+      "bar progress progress progress progress preview";
+  }
+
+  .od-calendar-item[data-layout="row"] .od-calendar-item-progress {
+    justify-self: start;
   }
 
   .od-calendar-item[data-layout="row"]:has(> .od-calendar-item-preview) {

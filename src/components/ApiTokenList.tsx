@@ -18,6 +18,7 @@ import { LoadingIndicator } from "./LoadingIndicator.js";
 import type { RadioGroupOption } from "./RadioGroup.js";
 import { RelativeTime } from "./RelativeTime.js";
 import { Section } from "./Section.js";
+import { tokenChoices, type ApiTokenChoice } from "./apiTokenChoices.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 
 export interface ApiTokenItem {
@@ -27,6 +28,8 @@ export interface ApiTokenItem {
   readonly expiresAt?: string | null;
   readonly role?: string;
   readonly roleDetail?: string;
+  /** The value of each `ApiTokenChoice`, by its ID. */
+  readonly choices?: Readonly<Record<string, string>>;
   /** The last use: `null` before the first use. Omit it to hide the use. */
   readonly lastUsedAt?: string | null;
 }
@@ -43,9 +46,15 @@ export interface ApiTokenListProps {
    * Create a token and resolve with its secret. The secret shows one time.
    * Without it, the list has no create button.
    */
-  readonly onCreate?: (name: string, role?: string) => Promise<string>;
+  readonly onCreate?: (
+    name: string,
+    role?: string,
+    choices?: Readonly<Record<string, string>>,
+  ) => Promise<string>;
   readonly onRename?: (id: string, name: string) => Promise<void>;
   readonly permissions?: ApiTokenPermissions;
+  /** More settings of each token, after the role. */
+  readonly choices?: readonly ApiTokenChoice[];
   readonly onRevoke: (id: string) => Promise<void>;
   readonly errorMessage: (error: unknown) => string;
   /**
@@ -67,6 +76,7 @@ interface TokenRowProps extends Pick<
   ApiTokenListProps,
   "errorMessage" | "onError" | "onRename" | "permissions"
 > {
+  readonly choices: readonly ApiTokenChoice[];
   readonly icon: ReactNode;
   readonly item: ApiTokenItem;
   readonly labels: ApiTokenListLabels;
@@ -74,6 +84,7 @@ interface TokenRowProps extends Pick<
 }
 
 function TokenRow({
+  choices,
   errorMessage,
   icon,
   item,
@@ -173,6 +184,32 @@ function TokenRow({
               ))}
             </select>
           )}
+          {tokenChoices(choices, item.role).map((choice) => {
+            const value = item.choices?.[choice.id];
+            return value === undefined ? null : (
+              <select
+                aria-label={`${choice.label}: ${item.name}`}
+                className="od-role-select od-token-choice-select"
+                disabled={edit.pending}
+                key={choice.id}
+                onChange={(event) => {
+                  const next = event.currentTarget.value;
+                  void edit.run(() => choice.onChange(item.id, next));
+                }}
+                value={value}
+              >
+                {choice.options.map((option) => (
+                  <option
+                    disabled={option.disabled}
+                    key={option.value}
+                    value={option.value}
+                  >
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            );
+          })}
           {actions}
         </>
       }
@@ -183,8 +220,11 @@ function TokenRow({
   );
 }
 
+const noChoices: readonly ApiTokenChoice[] = [];
+
 /** The API tokens of one account, with create, reveal-once and revoke. */
 export function ApiTokenList({
+  choices = noChoices,
   errorMessage,
   itemIcon = keyIcon,
   items,
@@ -228,6 +268,7 @@ export function ApiTokenList({
           <ItemList empty={labels.empty}>
             {items.map((item) => (
               <TokenRow
+                choices={choices}
                 errorMessage={errorMessage}
                 icon={itemIcon}
                 item={item}
@@ -244,6 +285,7 @@ export function ApiTokenList({
       </Card>
       {onCreate === undefined ? null : (
         <CreateTokenDialog
+          choices={choices}
           errorMessage={errorMessage}
           {...(onError === undefined ? {} : { onError })}
           labels={labels}

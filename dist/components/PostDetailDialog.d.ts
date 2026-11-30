@@ -83,6 +83,11 @@ export interface PostDetailDialogProps {
     /** Key numbers of the post, already formatted. */
     readonly metrics?: readonly PostDetailMetric[];
     /**
+     * The progress of the send, for example "3 of 5 sent". It replaces the
+     * count of the published networks.
+     */
+    readonly progress?: string;
+    /**
      * More content at the end, for example the comments of the post. Use
      * `PostDetailSection` for each part so that all parts look the same.
      */
@@ -105,5 +110,5 @@ export declare function PostDetailSection({ actions, children, className, title,
  * per channel with its state, its link, its error and its actions. When the
  * text or the media differs between channels, a tab shows each version.
  */
-export declare function PostDetailDialog({ actions, children, errorMessage, labels, media, metrics, onClose, onError, onResetSchedule, onRetry, onReschedule, onScheduleDismiss, onTagsChange, rescheduleLabel, resetScheduleLabel, scheduleEditor, scheduleTargetId, open, tagColors, tagSuggestions, tags, targets, title, }: PostDetailDialogProps): import("react").JSX.Element;
+export declare function PostDetailDialog({ actions, children, errorMessage, labels, media, metrics, onClose, onError, onResetSchedule, onRetry, onReschedule, onScheduleDismiss, onTagsChange, progress, rescheduleLabel, resetScheduleLabel, scheduleEditor, scheduleTargetId, open, tagColors, tagSuggestions, tags, targets, title, }: PostDetailDialogProps): import("react").JSX.Element;
 //# sourceMappingURL=PostDetailDialog.d.ts.map

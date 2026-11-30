@@ -109,6 +109,11 @@ export interface PostDetailDialogProps {
   /** Key numbers of the post, already formatted. */
   readonly metrics?: readonly PostDetailMetric[];
   /**
+   * The progress of the send, for example "3 of 5 sent". It replaces the
+   * count of the published networks.
+   */
+  readonly progress?: string;
+  /**
    * More content at the end, for example the comments of the post. Use
    * `PostDetailSection` for each part so that all parts look the same.
    */
@@ -574,6 +579,7 @@ export function PostDetailDialog({
   onReschedule,
   onScheduleDismiss,
   onTagsChange,
+  progress,
   rescheduleLabel = "Change date and time",
   resetScheduleLabel = "Use the time of the post",
   scheduleEditor,
@@ -638,7 +644,9 @@ export function PostDetailDialog({
                 {state === "scheduled" || state === "transferred" ? (
                   <Icon name="clock" size={13} />
                 ) : null}
-                {count} {labels.states[state]}
+                {state === "published" && progress !== undefined
+                  ? progress
+                  : `${String(count)} ${labels.states[state]}`}
               </span>
             ))}
           </p>

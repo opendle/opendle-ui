@@ -57,3 +57,42 @@ test("ApiTokenList keeps the token name as text by default", () => {
   assert.match(markup, /class="od-list-title">Agent<\/span>/);
   assert.doesNotMatch(markup, /<select|aria-label="Rename:/);
 });
+
+test("ApiTokenList shows a choice only for the roles that use it", () => {
+  const choice = {
+    id: "mode",
+    label: "Publishing",
+    options: [
+      { label: "Review first", value: "review" },
+      { label: "Publish directly", value: "direct" },
+    ],
+    defaultValue: "review",
+    roles: ["writer", "admin"],
+    onChange: async () => undefined,
+  };
+  const markup = renderToStaticMarkup(
+    React.createElement(ApiTokenList, {
+      ...props,
+      choices: [choice],
+      items: [
+        {
+          ...props.items[0],
+          id: "a",
+          name: "Writer agent",
+          role: "writer",
+          choices: { mode: "direct" },
+        },
+        {
+          ...props.items[0],
+          id: "b",
+          name: "Reader agent",
+          role: "reader",
+          choices: { mode: "review" },
+        },
+      ],
+    }),
+  );
+  assert.match(markup, /aria-label="Publishing: Writer agent"/);
+  assert.match(markup, /<option value="direct" selected="">Publish directly/);
+  assert.doesNotMatch(markup, /aria-label="Publishing: Reader agent"/);
+});

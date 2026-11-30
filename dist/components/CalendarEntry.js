@@ -43,6 +43,9 @@ export function CalendarEntry({ className, date, drag, item, followUpLabels = ca
     const when = date === undefined ? time : `${date}, ${time}`;
     const state = calendarItemState(item);
     const marks = followUpMarks(item);
+    const progress = item.progress?.sent === undefined && item.progress?.failed === undefined
+        ? undefined
+        : item.progress;
     const style = item.color === undefined
         ? undefined
         : { "--od-calendar-item-color": item.color };
@@ -51,6 +54,8 @@ export function CalendarEntry({ className, date, drag, item, followUpLabels = ca
             time,
             item.title,
             stateLabels[state],
+            item.progress?.sent,
+            item.progress?.failed,
             ...marks.map((mark) => `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`),
         ]
             .filter(Boolean)
@@ -67,6 +72,6 @@ export function CalendarEntry({ className, date, drag, item, followUpLabels = ca
         }, onClick: () => {
             if (!dragged.current)
                 onSelect(item);
-        }, style: style, title: relative ? when : undefined, type: "button", children: [_jsx("span", { className: "od-calendar-item-bar" }), _jsxs("span", { className: "od-calendar-item-main", children: [_jsxs("span", { className: "od-calendar-item-top", children: [_jsx("span", { className: "od-calendar-item-state", title: stateLabels[state], children: _jsx(Icon, { name: stateIcons[state], size: 13 }) }), relative ? (_jsx(RelativeTime, { title: when, unitStyle: unitStyle, value: item.start })) : (_jsx("time", { dateTime: item.start, children: when })), _jsx("span", { className: "od-calendar-item-networks", children: item.targets.map((target) => (_jsx(NetworkIcon, { badge: true, className: "od-calendar-item-network", "data-state": target.state, network: target.network }, target.id))) }), _jsx("span", { className: "od-calendar-item-follow-ups", children: marks.map((mark) => (_jsxs("span", { className: "od-calendar-item-follow-up", "data-state": mark.state, title: `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`, children: [_jsx(Icon, { name: mark.kind === "comment" ? "message" : "heart", size: 12 }), mark.count > 1 ? mark.count : null] }, mark.kind))) })] }), _jsxs("span", { className: "od-calendar-item-title", children: [item.title, item.summary ? (_jsx("span", { className: "od-calendar-item-summary", children: item.summary })) : null] })] }), item.preview ? (_jsx("span", { className: "od-calendar-item-preview", "data-video": item.preview.video === true, children: _jsx("img", { alt: "", loading: "lazy", src: item.preview.src }) })) : null] }));
+        }, style: style, title: relative ? when : undefined, type: "button", children: [_jsx("span", { className: "od-calendar-item-bar" }), _jsxs("span", { className: "od-calendar-item-main", children: [_jsxs("span", { className: "od-calendar-item-top", children: [_jsx("span", { className: "od-calendar-item-state", title: stateLabels[state], children: _jsx(Icon, { name: stateIcons[state], size: 13 }) }), relative ? (_jsx(RelativeTime, { title: when, unitStyle: unitStyle, value: item.start })) : (_jsx("time", { dateTime: item.start, children: when })), _jsx("span", { className: "od-calendar-item-networks", children: item.targets.map((target) => (_jsx(NetworkIcon, { badge: true, className: "od-calendar-item-network", "data-state": target.state, network: target.network }, target.id))) }), _jsx("span", { className: "od-calendar-item-follow-ups", children: marks.map((mark) => (_jsxs("span", { className: "od-calendar-item-follow-up", "data-state": mark.state, title: `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`, children: [_jsx(Icon, { name: mark.kind === "comment" ? "message" : "heart", size: 12 }), mark.count > 1 ? mark.count : null] }, mark.kind))) }), progress === undefined ? null : (_jsxs("span", { className: "od-calendar-item-progress", children: [progress.sent === undefined ? null : (_jsx("span", { className: "od-calendar-item-sent", children: progress.sent })), progress.failed === undefined ? null : (_jsxs("span", { className: "od-calendar-item-failed", children: [_jsx(Icon, { name: "alert", size: 12 }), progress.failed] }))] }))] }), _jsxs("span", { className: "od-calendar-item-title", children: [item.title, item.summary ? (_jsx("span", { className: "od-calendar-item-summary", children: item.summary })) : null] })] }), item.preview ? (_jsx("span", { className: "od-calendar-item-preview", "data-video": item.preview.video === true, children: _jsx("img", { alt: "", loading: "lazy", src: item.preview.src }) })) : null] }));
 }
 //# sourceMappingURL=CalendarEntry.js.map

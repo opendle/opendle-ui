@@ -211,6 +211,7 @@ export {
   ApplicationShell,
   type ApplicationShellProps,
 } from "./components/ApplicationShell.js";
+export type { ApiTokenChoice } from "./components/apiTokenChoices.js";
 export {
   ApiTokenList,
   type ApiTokenItem,
@@ -516,6 +517,7 @@ export {
   type CalendarFollowUp,
   type CalendarFollowUpLabels,
   type CalendarItem,
+  type CalendarItemProgress,
   type CalendarItemState,
   type CalendarItemTarget,
 } from "./components/calendarItems.js";

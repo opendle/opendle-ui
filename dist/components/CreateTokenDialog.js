@@ -1,5 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useCallback, useId, useState, } from "react";
+import { useCallback, useId, useMemo, useState, } from "react";
+import { tokenChoices } from "./apiTokenChoices.js";
 import { Button } from "./Button.js";
 import { Dialog } from "./Dialog.js";
 import { TextControl } from "./FormControls.js";
@@ -8,16 +9,23 @@ import { RadioGroup } from "./RadioGroup.js";
 import { SecretRevealDialog } from "./SecretRevealDialog.js";
 const initialState = {
     name: "",
+    values: {},
     pending: false,
     failure: null,
     secret: null,
 };
+const noChoices = [];
 /** Ask for a token name, create the token, then show its secret one time. */
-export function CreateTokenDialog({ errorMessage, labels, onClose, onCreate, onError, open, permissions, returnFocusRef, }) {
+export function CreateTokenDialog({ choices = noChoices, errorMessage, labels, onClose, onCreate, onError, open, permissions, returnFocusRef, }) {
     const formId = useId();
     const [state, setState] = useState(initialState);
     const { failure, name, pending, secret } = state;
     const role = state.role ?? permissions?.defaultRole;
+    const shown = useMemo(() => tokenChoices(choices, role), [choices, role]);
+    const values = useMemo(() => Object.fromEntries(shown.map((choice) => [
+        choice.id,
+        state.values[choice.id] ?? choice.defaultValue,
+    ])), [shown, state.values]);
     const close = useCallback(() => {
         setState(initialState);
         onClose();
@@ -29,9 +37,11 @@ export function CreateTokenDialog({ errorMessage, labels, onClose, onCreate, onE
             return;
         setState((current) => ({ ...current, pending: true, failure: null }));
         try {
-            const created = role === undefined
-                ? await onCreate(trimmed)
-                : await onCreate(trimmed, role);
+            const created = shown.length > 0
+                ? await onCreate(trimmed, role, values)
+                : role === undefined
+                    ? await onCreate(trimmed)
+                    : await onCreate(trimmed, role);
             setState((current) => ({
                 ...current,
                 pending: false,
@@ -47,7 +57,7 @@ export function CreateTokenDialog({ errorMessage, labels, onClose, onCreate, onE
                 failure: onError === undefined ? message : null,
             }));
         }
-    }, [errorMessage, name, onCreate, onError, pending, role]);
+    }, [errorMessage, name, onCreate, onError, pending, role, shown, values]);
     if (open && secret !== null) {
         return (_jsx(SecretRevealDialog, { copiedLabel: labels.copied, copyLabel: labels.copy, doneLabel: labels.done, onClose: close, returnFocusRef: returnFocusRef, secret: secret, secretLabel: labels.secret, title: labels.createdTitle }));
     }
@@ -56,6 +66,11 @@ export function CreateTokenDialog({ errorMessage, labels, onClose, onCreate, onE
                             setState((current) => ({ ...current, name: next }));
                         }, value: name }), permissions === undefined || role === undefined ? null : (_jsx(RadioGroup, { disabled: pending, label: labels.role ?? "Role", onChange: (value) => {
                             setState((current) => ({ ...current, role: value }));
-                        }, options: permissions.roles.filter((option) => !option.disabled), value: role }))] }), failure === null ? null : (_jsx(InlineAlert, { tone: "error", children: failure }))] }));
+                        }, options: permissions.roles.filter((option) => !option.disabled), value: role })), shown.map((choice) => (_jsx(RadioGroup, { disabled: pending, label: choice.label, onChange: (value) => {
+                            setState((current) => ({
+                                ...current,
+                                values: { ...current.values, [choice.id]: value },
+                            }));
+                        }, options: choice.options, value: values[choice.id] ?? choice.defaultValue }, choice.id)))] }), failure === null ? null : (_jsx(InlineAlert, { tone: "error", children: failure }))] }));
 }
 //# sourceMappingURL=CreateTokenDialog.js.map

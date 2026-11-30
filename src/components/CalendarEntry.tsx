@@ -97,6 +97,10 @@ export function CalendarEntry({
   const when = date === undefined ? time : `${date}, ${time}`;
   const state = calendarItemState(item);
   const marks = followUpMarks(item);
+  const progress =
+    item.progress?.sent === undefined && item.progress?.failed === undefined
+      ? undefined
+      : item.progress;
   const style =
     item.color === undefined
       ? undefined
@@ -108,6 +112,8 @@ export function CalendarEntry({
         time,
         item.title,
         stateLabels[state],
+        item.progress?.sent,
+        item.progress?.failed,
         ...marks.map(
           (mark) => `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`,
         ),
@@ -178,6 +184,19 @@ export function CalendarEntry({
               </span>
             ))}
           </span>
+          {progress === undefined ? null : (
+            <span className="od-calendar-item-progress">
+              {progress.sent === undefined ? null : (
+                <span className="od-calendar-item-sent">{progress.sent}</span>
+              )}
+              {progress.failed === undefined ? null : (
+                <span className="od-calendar-item-failed">
+                  <Icon name="alert" size={12} />
+                  {progress.failed}
+                </span>
+              )}
+            </span>
+          )}
         </span>
         <span className="od-calendar-item-title">
           {item.title}

@@ -123,3 +123,37 @@ test("CalendarEntry can show a relative time", () => {
   );
   assert.match(narrow, /title="Thu 2 Jan, 08:00">\d+y ago<\/time>/);
 });
+
+test("CalendarEntry shows the progress of the send and names it", () => {
+  const item = {
+    id: "g1",
+    start: "2020-01-02T08:00:00Z",
+    title: "Low Tide",
+    progress: { sent: "1 of 2 sent", failed: "1 failed" },
+    targets: [
+      { id: "p1", network: "youtube", state: "published" },
+      { id: "p2", network: "x", state: "failed" },
+    ],
+  };
+  const markup = renderToStaticMarkup(
+    React.createElement(CalendarEntry, {
+      item,
+      onSelect: () => {},
+      time: "08:00",
+    }),
+  );
+  assert.match(
+    markup,
+    /aria-label="08:00, Low Tide, Failed, 1 of 2 sent, 1 failed"/,
+  );
+  assert.match(markup, /class="od-calendar-item-sent">1 of 2 sent</);
+  assert.match(markup, /class="od-calendar-item-failed">.*1 failed</);
+  const plain = renderToStaticMarkup(
+    React.createElement(CalendarEntry, {
+      item: { ...item, progress: {} },
+      onSelect: () => {},
+      time: "08:00",
+    }),
+  );
+  assert.doesNotMatch(plain, /od-calendar-item-progress/);
+});

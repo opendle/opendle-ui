@@ -90,6 +90,7 @@ export { YamlEditor, type YamlEditorCompletionSource, type YamlEditorDiagnostic,
 export { SecretRevealDialog, type SecretRevealDialogProps, } from "./components/SecretRevealDialog.js";
 export { SecretRevealPanel, type SecretRevealPanelProps, } from "./components/SecretRevealPanel.js";
 export { ApplicationShell, type ApplicationShellProps, } from "./components/ApplicationShell.js";
+export type { ApiTokenChoice } from "./components/apiTokenChoices.js";
 export { ApiTokenList, type ApiTokenItem, type ApiTokenListProps, type ApiTokenPermissions, } from "./components/ApiTokenList.js";
 export { Avatar, type AvatarProps, type AvatarShape, } from "./components/Avatar.js";
 export { AvatarUpload, type AvatarUploadProps, } from "./components/AvatarUpload.js";
@@ -154,7 +155,7 @@ export { RankedPostList, type RankedPost, type RankedPostListProps, type RankedP
 export { DonutChart, type DonutChartItem, type DonutChartProps, } from "./components/DonutChart.js";
 export { UsageMeter, type UsageMeterItem, type UsageMeterLabels, type UsageMeterProps, } from "./components/UsageMeter.js";
 export { formatBytes } from "./components/formatBytes.js";
-export { calendarBoardLabels, calendarItemState, type CalendarBoardLabels, type CalendarFollowUp, type CalendarFollowUpLabels, type CalendarItem, type CalendarItemState, type CalendarItemTarget, } from "./components/calendarItems.js";
+export { calendarBoardLabels, calendarItemState, type CalendarBoardLabels, type CalendarFollowUp, type CalendarFollowUpLabels, type CalendarItem, type CalendarItemProgress, type CalendarItemState, type CalendarItemTarget, } from "./components/calendarItems.js";
 export { calendarDayDate, calendarDayKey, calendarGridDays, calendarPeriod, calendarTitle, shiftCalendarAnchor, type CalendarMode, type CalendarPeriod, } from "./components/calendarDates.js";
 export { CalendarHeader, type CalendarHeaderProps, } from "./components/CalendarHeader.js";
 export { CalendarViewTabs, type CalendarViewTabsProps, } from "./components/CalendarViewTabs.js";
