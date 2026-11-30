@@ -179,6 +179,7 @@ export { OperationPlayground, type FixedOperationPlaygroundProps, type Operation
 export { clampGraphPosition, clampGraphViewport, fitGraphViewport, graphPositionAtViewportCenter, graphViewportCenter, layoutLayeredDirectedGraph, layoutTree, moveGraphPosition, treeEdgePath, zoomGraphViewportAtPoint, type FitGraphViewportOptions, type GraphPoint, type GraphPositionBounds, type GraphRect, type GraphSize, type GraphViewportLimits, type GraphViewportValue, type LayeredGraphLayoutEdge, type LayeredGraphLayoutItem, type LayeredGraphLayoutNode, type LayeredGraphLayoutOptions, type LayeredGraphLayoutResult, type TreeEdgePathOptions, type TreeLayoutEdge, type TreeLayoutItem, type TreeLayoutNode, type TreeLayoutOptions, type TreeLayoutResult, } from "./GraphLayout.js";
 export { IconButton, type IconButtonProps } from "./components/IconButton.js";
 export { InheritedSwitchControl, type InheritedSwitchControlProps, } from "./components/InheritedSwitchControl.js";
+export { OverrideField, type OverrideFieldProps, } from "./components/OverrideField.js";
 export { NavigationItem, type NavigationItemProps, } from "./components/NavigationItem.js";
 export { NavigationGroup, type NavigationGroupProps, NavigationLink, type NavigationLinkProps, } from "./components/NavigationLink.js";
 export { MediaLightbox, type MediaLightboxKind, type MediaLightboxProps, } from "./components/MediaLightbox.js";

@@ -718,6 +718,10 @@ export {
   type InheritedSwitchControlProps,
 } from "./components/InheritedSwitchControl.js";
 export {
+  OverrideField,
+  type OverrideFieldProps,
+} from "./components/OverrideField.js";
+export {
   NavigationItem,
   type NavigationItemProps,
 } from "./components/NavigationItem.js";

@@ -19,6 +19,7 @@ import {
   InheritedSwitchControl,
   InlineAlert,
   NumberControl,
+  OverrideField,
   SearchableSelect,
   SelectControl,
   SecretRevealPanel,
@@ -591,4 +592,38 @@ test("InheritedSwitchControl shows the inherited value or the own value", () => 
   assert.match(own, /data-inherited="false"/);
   assert.doesNotMatch(own, /<input[^>]*(checked|disabled)=""/);
   assert.match(own, /<button[^>]*aria-label="Inherit"/);
+});
+
+test("OverrideField marks an own value and offers the inherited value", () => {
+  const render = (overridden, label) =>
+    renderToStaticMarkup(
+      React.createElement(
+        OverrideField,
+        {
+          label,
+          aside: React.createElement("span", null, "12 / 100"),
+          onReset: () => undefined,
+          overridden,
+          resetLabel: "Use shared text",
+          resetText: "Use shared",
+        },
+        React.createElement("textarea", { "aria-label": "Text" }),
+      ),
+    );
+  const inherited = render(false, "Text");
+  assert.match(inherited, /data-overridden="false"/);
+  assert.doesNotMatch(inherited, /<button/);
+  assert.match(inherited, /12 \/ 100/);
+
+  const own = render(true, "Text");
+  assert.match(own, /od-override-field-mark/);
+  assert.match(
+    own,
+    /<button(?=[^>]*aria-label="Use shared text")(?=[^>]*type="button")/,
+  );
+  assert.match(own, /<span>Use shared<\/span>/);
+
+  const inline = render(true, undefined);
+  assert.match(inline, /data-layout="inline"/);
+  assert.doesNotMatch(inline, /od-override-field-heading/);
 });

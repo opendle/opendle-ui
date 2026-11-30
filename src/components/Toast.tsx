@@ -374,7 +374,11 @@ export function useToastQueue(
       );
       const leave = setTimeout(() => {
         leaves.current.delete(leave);
-        commit(list.current.filter((toast) => toast.id !== id));
+        const next = list.current.filter((toast) => toast.id !== id);
+        // An empty stack leaves the page without a pointer or focus event:
+        // the next toast must not start paused.
+        if (next.length === 0) paused.current = false;
+        commit(next);
       }, leaveTime);
       leaves.current.add(leave);
     },
