@@ -804,6 +804,7 @@ export {
   ToastStack,
   useToastQueue,
   type ToastMessage,
+  type ToastOptions,
   type ToastProps,
   type ToastStackProps,
   type ToastQueue,

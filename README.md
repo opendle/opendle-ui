@@ -205,6 +205,12 @@ stack stops the time of all its toasts. When a toast comes and `limit`
 (default 3) toasts show, the oldest message closes, or the oldest error when
 all are errors. The same message with the same tone does not show two times:
 its time starts again.
+`showToast(message, tone, options)` gives the ID of the toast. With
+`options.content`, the toast is a card with that content, and the message only
+identifies it. With `options.dismissLabel`, the toast has a close button with
+that name; `onDismiss` gets only the presses of a close button.
+`ToastStack placement="end"` puts the stack at the bottom end corner, and at
+the top of a narrow screen.
 
 ```tsx
 const { toasts, showToast, dismissToast, pauseToasts } = useToastQueue();

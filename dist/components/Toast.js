@@ -127,8 +127,8 @@ function ToastLayer({ children }) {
         return children;
     return (_jsxs(_Fragment, { children: [_jsx("span", { "data-od-toast-inline-host": "", ref: inlineHostRef }), createPortal(children, portalContainer)] }));
 }
-function ToastContent({ children, dismissLabel, onDismiss, tone, }) {
-    return (_jsxs(_Fragment, { children: [tone === "neutral" ? null : (_jsx(Icon, { name: tone === "error" ? "alert" : "check", size: 16 })), _jsx("span", { children: children }), onDismiss ? (_jsx("button", { type: "button", "aria-label": dismissLabel, onClick: onDismiss, children: "\u00D7" })) : null] }));
+function ToastContent({ card = false, children, dismissLabel, onDismiss, tone, }) {
+    return (_jsxs(_Fragment, { children: [tone === "neutral" ? null : (_jsx(Icon, { name: tone === "error" ? "alert" : "check", size: 16 })), card ? (_jsx("div", { className: "od-toast-content", children: children })) : (_jsx("span", { children: children })), onDismiss ? (_jsx("button", { type: "button", "aria-label": dismissLabel, onClick: onDismiss, title: card ? dismissLabel : undefined, children: card ? _jsx(Icon, { name: "close", size: 16 }) : "×" })) : null] }));
 }
 /** One message above all content, also above an open dialog. */
 export function Toast({ children, className, onDismiss, tone = "neutral", ...props }) {
@@ -139,18 +139,18 @@ export function Toast({ children, className, onDismiss, tone = "neutral", ...pro
  * The toasts of a `useToastQueue`, one above the other. A pointer or the
  * focus on the stack stops the time of all its toasts.
  */
-export function ToastStack({ className, dismissLabel = "Dismiss message", onDismiss, onPause, toasts, }) {
+export function ToastStack({ className, dismissLabel = "Dismiss message", onDismiss, onPause, placement = "center", toasts, }) {
     const hasHydrated = useHasHydrated();
     if (toasts.length === 0)
         return null;
     return (_jsx(ToastLayer, { children: _jsx("div", { className: classes("od-toast-stack", className), onBlur: (event) => {
                 if (!event.currentTarget.contains(event.relatedTarget))
                     onPause?.(false);
-            }, onFocus: () => onPause?.(true), onPointerEnter: () => onPause?.(true), onPointerLeave: () => onPause?.(false), popover: hasHydrated ? "manual" : undefined, children: toasts.map((toast) => (_jsx("div", { className: "od-toast-slot", "data-leaving": toast.leaving === true || undefined, children: _jsx("output", { className: "od-toast", "data-tone": toast.tone, children: _jsx(ToastContent, { dismissLabel: dismissLabel, onDismiss: toast.tone === "error"
+            }, onFocus: () => onPause?.(true), onPointerEnter: () => onPause?.(true), onPointerLeave: () => onPause?.(false), "data-placement": placement === "end" ? placement : undefined, popover: hasHydrated ? "manual" : undefined, children: toasts.map((toast) => (_jsx("div", { className: "od-toast-slot", "data-leaving": toast.leaving === true || undefined, children: _jsx("output", { className: "od-toast", "data-layout": toast.content === undefined ? undefined : "card", "data-tone": toast.tone, children: _jsx(ToastContent, { card: toast.content !== undefined, dismissLabel: toast.dismissLabel ?? dismissLabel, onDismiss: toast.tone === "error" || toast.dismissLabel !== undefined
                             ? () => {
                                 onDismiss(toast.id);
                             }
-                            : undefined, tone: toast.tone, children: toast.message }) }) }, toast.id))) }) }));
+                            : undefined, tone: toast.tone, children: toast.content ?? toast.message }) }) }, toast.id))) }) }));
 }
 /** The time of the leave animation, in milliseconds. */
 const leaveTime = 200;
@@ -206,13 +206,13 @@ export function useToastQueue(duration = 4000, errorDuration = duration * 2, lim
                 }, left),
         });
     }, [dismissToast]);
-    const showToast = useCallback((message, tone = "success") => {
+    const showToast = useCallback((message, tone = "success", options = {}) => {
         const time = tone === "error" ? errorDuration : duration;
         const shown = list.current.filter((toast) => !toast.leaving);
         const same = shown.find((toast) => toast.message === message && toast.tone === tone);
         if (same !== undefined) {
             run(same.id, time);
-            return;
+            return same.id;
         }
         if (shown.length >= limit) {
             const oldest = shown.find((toast) => toast.tone !== "error") ?? shown[0];
@@ -220,8 +220,9 @@ export function useToastQueue(duration = 4000, errorDuration = duration * 2, lim
                 dismissToast(oldest.id);
         }
         const id = nextId.current++;
-        commit([...list.current, { id, message, tone }]);
+        commit([...list.current, { ...options, id, message, tone }]);
         run(id, time);
+        return id;
     }, [commit, dismissToast, duration, errorDuration, limit, run]);
     const pauseToasts = useCallback((pause) => {
         if (paused.current === pause)

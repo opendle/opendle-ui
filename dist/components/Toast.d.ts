@@ -8,7 +8,16 @@ export interface ToastProps extends HTMLAttributes<HTMLOutputElement> {
 }
 /** One message above all content, also above an open dialog. */
 export declare function Toast({ children, className, onDismiss, tone, ...props }: ToastProps): import("react").JSX.Element;
-export interface ToastMessage {
+export interface ToastOptions {
+    /**
+     * A card in place of the text, for example a link to a new alert. The
+     * message then only identifies the toast for the same-message rule.
+     */
+    readonly content?: ReactNode;
+    /** Give the toast a close button with this name. An error always has one. */
+    readonly dismissLabel?: string;
+}
+export interface ToastMessage extends ToastOptions {
     readonly id: number;
     readonly message: string;
     readonly tone: ToastTone;
@@ -18,23 +27,32 @@ export interface ToastMessage {
 export interface ToastStackProps {
     /** The toasts, the oldest first. The newest is nearest the screen edge. */
     readonly toasts: readonly ToastMessage[];
-    /** Close one toast. An error has a close button. */
+    /**
+     * The close button of a toast. An error has one, and each toast with a
+     * `dismissLabel`. The time of a toast does not call it.
+     */
     readonly onDismiss: (id: number) => void;
     /** Stop (`true`) or continue the time of the toasts. */
     readonly onPause?: (paused: boolean) => void;
     /** The accessible name of the close button. */
     readonly dismissLabel?: string;
+    /**
+     * `center` (default) puts the stack at the bottom center. `end` puts it
+     * at the bottom end corner, and at the top on a narrow screen.
+     */
+    readonly placement?: "center" | "end";
     readonly className?: string;
 }
 /**
  * The toasts of a `useToastQueue`, one above the other. A pointer or the
  * focus on the stack stops the time of all its toasts.
  */
-export declare function ToastStack({ className, dismissLabel, onDismiss, onPause, toasts, }: ToastStackProps): import("react").JSX.Element | null;
+export declare function ToastStack({ className, dismissLabel, onDismiss, onPause, placement, toasts, }: ToastStackProps): import("react").JSX.Element | null;
 export interface ToastQueue {
     /** The toasts, the oldest first. Render them with `ToastStack`. */
     readonly toasts: readonly ToastMessage[];
-    readonly showToast: (message: string, tone?: ToastTone) => void;
+    /** Show a toast and give its ID. */
+    readonly showToast: (message: string, tone?: ToastTone, options?: ToastOptions) => number;
     readonly dismissToast: (id: number) => void;
     /** Stop (`true`) or continue the time of all toasts. */
     readonly pauseToasts: (paused: boolean) => void;

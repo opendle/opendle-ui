@@ -189,9 +189,12 @@ interface ToastContentProps {
   readonly tone: ToastTone;
   readonly onDismiss: (() => void) | undefined;
   readonly dismissLabel: string;
+  /** A card: the children fill it and the close button is an icon. */
+  readonly card?: boolean;
 }
 
 function ToastContent({
+  card = false,
   children,
   dismissLabel,
   onDismiss,
@@ -202,10 +205,19 @@ function ToastContent({
       {tone === "neutral" ? null : (
         <Icon name={tone === "error" ? "alert" : "check"} size={16} />
       )}
-      <span>{children}</span>
+      {card ? (
+        <div className="od-toast-content">{children}</div>
+      ) : (
+        <span>{children}</span>
+      )}
       {onDismiss ? (
-        <button type="button" aria-label={dismissLabel} onClick={onDismiss}>
-          ×
+        <button
+          type="button"
+          aria-label={dismissLabel}
+          onClick={onDismiss}
+          title={card ? dismissLabel : undefined}
+        >
+          {card ? <Icon name="close" size={16} /> : "×"}
         </button>
       ) : null}
     </>
@@ -241,7 +253,17 @@ export function Toast({
   );
 }
 
-export interface ToastMessage {
+export interface ToastOptions {
+  /**
+   * A card in place of the text, for example a link to a new alert. The
+   * message then only identifies the toast for the same-message rule.
+   */
+  readonly content?: ReactNode;
+  /** Give the toast a close button with this name. An error always has one. */
+  readonly dismissLabel?: string;
+}
+
+export interface ToastMessage extends ToastOptions {
   readonly id: number;
   readonly message: string;
   readonly tone: ToastTone;
@@ -252,12 +274,20 @@ export interface ToastMessage {
 export interface ToastStackProps {
   /** The toasts, the oldest first. The newest is nearest the screen edge. */
   readonly toasts: readonly ToastMessage[];
-  /** Close one toast. An error has a close button. */
+  /**
+   * The close button of a toast. An error has one, and each toast with a
+   * `dismissLabel`. The time of a toast does not call it.
+   */
   readonly onDismiss: (id: number) => void;
   /** Stop (`true`) or continue the time of the toasts. */
   readonly onPause?: (paused: boolean) => void;
   /** The accessible name of the close button. */
   readonly dismissLabel?: string;
+  /**
+   * `center` (default) puts the stack at the bottom center. `end` puts it
+   * at the bottom end corner, and at the top on a narrow screen.
+   */
+  readonly placement?: "center" | "end";
   readonly className?: string;
 }
 
@@ -270,6 +300,7 @@ export function ToastStack({
   dismissLabel = "Dismiss message",
   onDismiss,
   onPause,
+  placement = "center",
   toasts,
 }: ToastStackProps) {
   const hasHydrated = useHasHydrated();
@@ -286,6 +317,7 @@ export function ToastStack({
         onFocus={() => onPause?.(true)}
         onPointerEnter={() => onPause?.(true)}
         onPointerLeave={() => onPause?.(false)}
+        data-placement={placement === "end" ? placement : undefined}
         popover={hasHydrated ? "manual" : undefined}
       >
         {toasts.map((toast) => (
@@ -294,11 +326,16 @@ export function ToastStack({
             data-leaving={toast.leaving === true || undefined}
             key={toast.id}
           >
-            <output className="od-toast" data-tone={toast.tone}>
+            <output
+              className="od-toast"
+              data-layout={toast.content === undefined ? undefined : "card"}
+              data-tone={toast.tone}
+            >
               <ToastContent
-                dismissLabel={dismissLabel}
+                card={toast.content !== undefined}
+                dismissLabel={toast.dismissLabel ?? dismissLabel}
                 onDismiss={
-                  toast.tone === "error"
+                  toast.tone === "error" || toast.dismissLabel !== undefined
                     ? () => {
                         onDismiss(toast.id);
                       }
@@ -306,7 +343,7 @@ export function ToastStack({
                 }
                 tone={toast.tone}
               >
-                {toast.message}
+                {toast.content ?? toast.message}
               </ToastContent>
             </output>
           </div>
@@ -319,7 +356,12 @@ export function ToastStack({
 export interface ToastQueue {
   /** The toasts, the oldest first. Render them with `ToastStack`. */
   readonly toasts: readonly ToastMessage[];
-  readonly showToast: (message: string, tone?: ToastTone) => void;
+  /** Show a toast and give its ID. */
+  readonly showToast: (
+    message: string,
+    tone?: ToastTone,
+    options?: ToastOptions,
+  ) => number;
   readonly dismissToast: (id: number) => void;
   /** Stop (`true`) or continue the time of all toasts. */
   readonly pauseToasts: (paused: boolean) => void;
@@ -403,7 +445,11 @@ export function useToastQueue(
   );
 
   const showToast = useCallback(
-    (message: string, tone: ToastTone = "success") => {
+    (
+      message: string,
+      tone: ToastTone = "success",
+      options: ToastOptions = {},
+    ) => {
       const time = tone === "error" ? errorDuration : duration;
       const shown = list.current.filter((toast) => !toast.leaving);
       const same = shown.find(
@@ -411,7 +457,7 @@ export function useToastQueue(
       );
       if (same !== undefined) {
         run(same.id, time);
-        return;
+        return same.id;
       }
       if (shown.length >= limit) {
         const oldest =
@@ -419,8 +465,9 @@ export function useToastQueue(
         if (oldest !== undefined) dismissToast(oldest.id);
       }
       const id = nextId.current++;
-      commit([...list.current, { id, message, tone }]);
+      commit([...list.current, { ...options, id, message, tone }]);
       run(id, time);
+      return id;
     },
     [commit, dismissToast, duration, errorDuration, limit, run],
   );

@@ -8450,14 +8450,81 @@ html:has(.od-dialog:modal) {
 .od-toast-slot[data-leaving] {
   grid-template-rows: 0fr;
   overflow: hidden;
-  padding-top: 0;
+  padding-block: 0;
   opacity: 0;
+}
+
+/* A card: a light surface with rich content and an icon close button. */
+.od-toast[data-layout="card"] {
+  width: 22.5rem;
+  align-items: flex-start;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--od-color-border);
+  border-radius: var(--od-radius-lg);
+  background: var(--od-color-surface);
+  color: var(--od-color-foreground);
+  font-weight: 400;
+}
+
+.od-toast-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.od-toast[data-layout="card"] button {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  margin: 10px 10px 0 0;
+  border-radius: var(--od-radius-md);
+  color: var(--od-color-muted);
+}
+
+.od-toast[data-layout="card"] button:hover {
+  background: var(--od-color-hover);
+  color: var(--od-color-foreground);
+}
+
+/* The stack at the bottom end corner. */
+.od-toast-stack[data-placement="end"] {
+  inset: auto 24px 24px auto;
+  align-items: flex-end;
+  margin: 0;
+}
+
+.od-toast-stack[data-placement="end"] .od-toast-slot {
+  justify-items: end;
 }
 
 @media (max-width: 720px) {
   .od-toast,
   .od-toast-stack {
     bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+
+  /* On a narrow screen the stack is at the top, the newest at the top. */
+  .od-toast-stack[data-placement="end"] {
+    inset: calc(12px + env(safe-area-inset-top)) 16px auto;
+    width: auto;
+    max-width: none;
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .od-toast-stack[data-placement="end"] .od-toast-slot {
+    justify-items: stretch;
+  }
+
+  .od-toast-stack[data-placement="end"] .od-toast-slot + .od-toast-slot {
+    padding-top: 0;
+    padding-bottom: 8px;
+  }
+
+  .od-toast-stack[data-placement="end"] .od-toast[data-layout="card"] {
+    width: auto;
+    margin: 0;
   }
 }
 
@@ -8470,7 +8537,7 @@ html:has(.od-dialog:modal) {
     transition:
       grid-template-rows 0.2s ease,
       opacity 0.15s ease,
-      padding-top 0.2s ease;
+      padding-block 0.2s ease;
   }
 
   @keyframes od-toast-in {

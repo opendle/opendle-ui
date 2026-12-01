@@ -1716,6 +1716,30 @@ test("ToastStack shows the toasts in order, each an output", () => {
   );
 });
 
+test("ToastStack shows a card with its own close button at the end", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(ToastStack, {
+      placement: "end",
+      toasts: [
+        {
+          id: 1,
+          message: "alert-1",
+          tone: "neutral",
+          content: React.createElement("a", { href: "/alert" }, "Song is live"),
+          dismissLabel: "Mark as read",
+        },
+      ],
+      onDismiss: () => undefined,
+    }),
+  );
+  assert.match(markup, /<div class="od-toast-stack" data-placement="end">/);
+  assert.match(
+    markup,
+    /<output class="od-toast" data-layout="card" data-tone="neutral"><div class="od-toast-content"><a href="\/alert">Song is live<\/a><\/div><button type="button" aria-label="Mark as read" title="Mark as read">/,
+  );
+  assert.doesNotMatch(markup, /alert-1/);
+});
+
 test("SessionFormCard puts its fields and submit button in one form", () => {
   const markup = renderToStaticMarkup(
     React.createElement(
