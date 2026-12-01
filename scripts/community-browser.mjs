@@ -155,438 +155,469 @@ async function audit(page, name) {
 }
 
 try {
-  for (const colorScheme of ["light", "dark"]) {
-    for (const width of [1440, 768, 390]) {
-      const context = await browser.newContext({
-        colorScheme,
-        reducedMotion: "reduce",
-        viewport: { width, height: 900 },
-      });
-      const page = await context.newPage();
-      const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(pageUrl);
-      await page.evaluate(() => document.fonts.ready);
-      const name = `${colorScheme}-${String(width)}`;
-
-      // The selected message has the open reply box, with the mention.
-      const box = page.getByRole("textbox", { name: "Reply to Mara Keys" });
-      await box.waitFor();
-      assert.equal(await box.inputValue(), "@mara.keys ");
-      assert.equal(
-        await box.evaluate((area) => area === document.activeElement),
-        true,
-      );
-      assert.equal(
-        await page
-          .getByRole("link", { name: /Mara Keys/ })
-          .getAttribute("aria-current"),
-        "true",
-      );
-      await page.getByText("11 / 60").waitFor();
-      const send = page.locator(".od-reply-send");
-      assert.equal(
-        await send.isDisabled(),
-        true,
-        "the mention alone is no reply",
-      );
-      await audit(page, `${name}-conversation`);
-
-      // A saved reply keeps the mention and returns focus without sending.
-      await page.getByRole("button", { name: "Saved replies" }).click();
-      await page
-        .getByRole("menu", { name: "Saved replies" })
-        .getByRole("menuitem", { name: /Thank you/ })
-        .click();
-      assert.equal(
-        await page.getByRole("menu", { name: "Saved replies" }).count(),
-        0,
-        "the list closes after a choice",
-      );
-      assert.equal(await box.inputValue(), "@mara.keys Thanks for listening");
-      assert.equal(
-        await box.evaluate((area) => area === document.activeElement),
-        true,
-      );
-      assert.equal(await page.evaluate(() => window.sent.length), 0);
-      await box.fill("@mara.keys ");
-
-      // A suggestion goes after the mention. The user can edit it.
-      await page.getByRole("button", { name: "So happy you like it" }).click();
-      assert.equal(await box.inputValue(), "@mara.keys So happy you like it");
-      // Shift+Enter adds a line and the textarea grows.
-      const before = (await box.boundingBox()).height;
-      await box.press("Shift+Enter");
-      await box
-        .pressSequentially("Second line\nx", { delay: 0 })
-        .catch(() => {});
-      assert.equal(await page.evaluate(() => window.sent.length), 1);
-      assert.match(
-        await page.evaluate(() => window.sent[0][1]),
-        /^@mara\.keys So happy you like it\nSecond line$/,
-      );
-      assert.ok(before > 0);
-      await box.waitFor({ state: "detached" });
-
-      // Another comment has a reply link that opens a box there.
-      await page.getByRole("button", { name: "Reply" }).nth(2).click();
-      const second = page.getByRole("textbox", {
-        name: "Reply to Léa Fontaine",
-      });
-      assert.equal(await second.inputValue(), "@lea.fontaine ");
-      assert.equal(
-        await page.getByRole("group", { name: "Suggestions" }).count(),
-        0,
-        "only the selected message has suggestions",
-      );
-      await second.fill("x".repeat(61));
-      await page.getByText("61 / 60").waitFor();
-      await second.press("Enter");
-      assert.equal(await page.evaluate(() => window.sent.length), 1);
-      // The picture of the post keeps its 16:9 proportions.
-      const media = await page
-        .locator(".od-conversation-post-media")
-        .boundingBox();
-      assert.ok(
-        Math.abs(media.width / media.height - 16 / 9) < 0.02,
-        `${name}: the post picture is cut (${String(media.width)} × ${String(media.height)})`,
-      );
-      // A long post shows its first lines; More shows all of them.
-      const postText = page.locator(".od-conversation-post-text");
-      const short = (await postText.boundingBox()).height;
-      await page.getByRole("button", { name: "More" }).click();
-      assert.equal(
-        await page
-          .locator(".od-conversation-post-more")
-          .getAttribute("aria-expanded"),
-        "true",
-      );
-      assert.ok((await postText.boundingBox()).height > short + 20);
-      await page.getByRole("button", { name: "Less" }).click();
-      assert.ok(Math.abs((await postText.boundingBox()).height - short) <= 1);
-      // The emoji button adds an emoji at the caret.
-      await second.fill("@lea.fontaine Soon ");
-      await page.getByRole("button", { name: "Emoji" }).click();
-      const grid = page.getByRole("group", { name: "Emoji" });
-      // The search field finds an emoji by its words; Enter takes the first.
-      const search = page.getByRole("searchbox", { name: "Search emoji" });
-      assert.equal(
-        await search.evaluate((element) => element === document.activeElement),
-        true,
-      );
-      await search.fill("guitar");
-      assert.deepEqual(await grid.getByRole("button").allTextContents(), [
-        "🎸",
-      ]);
-      await search.fill("flag france");
-      assert.deepEqual(await grid.getByRole("button").allTextContents(), [
-        "🇫🇷",
-      ]);
-      await search.fill("no-such-emoji");
-      await page.getByText("No emoji").waitFor();
-      await search.fill("");
-      // The grid is fixed to the window: no container cuts it.
-      const gridBox = await grid.boundingBox();
-      const viewport = page.viewportSize();
-      assert.ok(
-        gridBox.y >= 0 &&
-          gridBox.y + gridBox.height <= viewport.height &&
-          gridBox.x >= 0 &&
-          gridBox.x + gridBox.width <= viewport.width,
-        `the emoji grid is in the window: ${JSON.stringify(gridBox)}`,
-      );
-      assert.equal(
-        await grid.evaluate((element) => {
-          const box = element.getBoundingClientRect();
-          return element.contains(
-            document.elementFromPoint(box.left + 10, box.bottom - 10),
-          );
-        }),
-        true,
-        "the last row of the grid is on top",
-      );
-      await audit(page, `${name}-emoji`);
-      await grid.getByRole("button").first().click();
-      assert.equal(await second.inputValue(), "@lea.fontaine Soon 🧡");
-      // The reply box grows with all its lines and never scrolls.
-      await second.fill(
-        Array.from({ length: 30 }, (_, line) => `Line ${String(line)}`).join(
-          "\n",
-        ),
-      );
-      assert.equal(
-        await second.evaluate(
-          (element) => element.scrollHeight <= element.clientHeight + 1,
-        ),
-        true,
-        "the reply box shows all lines",
-      );
-      // A failed send keeps the text.
-      await second.fill("fail");
-      await second.press("Enter");
-      await page.getByRole("alert").waitFor();
-      assert.equal(await second.inputValue(), "fail");
-
-      // Like where the network permits it, ignore and restore.
-      const likes = page.getByRole("button", { name: "Like", exact: true });
-      assert.equal(await likes.count(), 3);
-      await likes.nth(1).click();
-      assert.equal(await likes.nth(1).getAttribute("aria-pressed"), "true");
-      // A message with a reply box has its ignore button in the open box,
-      // next to the send button.
-      const ignore = page.getByRole("button", { name: "Ignore" });
-      assert.equal(await ignore.count(), 1);
-      assert.equal(
-        await ignore.evaluate(
-          (button) =>
-            button.nextElementSibling?.classList.contains("od-reply-send") ??
-            false,
-        ),
-        true,
-      );
-      await page.getByRole("button", { name: "Move to the inbox" }).click();
-      assert.equal(await ignore.count(), 1);
-      await ignore.click();
-      assert.equal(await page.locator(".od-reply").count(), 0);
-      assert.equal(await ignore.count(), 0);
-      assert.equal(
-        await page.getByRole("button", { name: "Move to the inbox" }).count(),
-        1,
-      );
-
-      // The chart: a pointer or the arrow keys give the values of one day.
-      const chart = page.getByRole("img", { name: "Views by channel" });
-      const figure = page.locator("figure.od-chart").first();
-      await chart.scrollIntoViewIfNeeded();
-      assert.equal(
-        await figure.locator(".od-chart-legend > span").count(),
-        10,
-        "the tenth and later series are one Other series",
-      );
-      await figure.locator(".od-chart-legend").getByText("Other").waitFor();
-      assert.equal(
-        await page
-          .getByRole("list", { name: "Channels" })
-          .getByRole("listitem")
-          .count(),
-        9,
-      );
-      // Nine different colours and one neutral colour.
-      const fills = await figure
-        .locator(".od-chart-swatch")
-        .evaluateAll((marks) =>
-          marks.map((mark) => getComputedStyle(mark).backgroundColor),
-        );
-      assert.equal(new Set(fills).size, 10);
-      // Each day has one top segment. Only it is round.
-      assert.equal(
-        await figure.locator('.od-chart-bar[data-top="true"]').count(),
-        30,
-      );
-      const plot = await chart.boundingBox();
-      assert.ok(
-        Math.abs(
-          plot.width -
-            (await figure.locator(".od-chart-plot").boundingBox()).width,
-        ) <= 1,
-      );
-      await page.mouse.move(plot.x + plot.width / 3, plot.y + plot.height / 2);
-      const tip = figure.locator(".od-chart-tooltip");
-      await tip.waitFor();
-      assert.equal(await tip.locator(".od-chart-tooltip-row").count(), 10);
-      const tipBox = await tip.boundingBox();
-      assert.ok(tipBox.x >= 0 && tipBox.x + tipBox.width <= width);
-      // The series under the pointer is marked in the values of the day.
-      const under = (x, y) =>
-        page.evaluate(
-          ([pointX, pointY]) =>
-            document
-              .elementFromPoint(pointX, pointY)
-              ?.closest("[data-slot]")
-              ?.getAttribute("data-slot") ?? null,
-          [x, y],
-        );
-      const marked = async (scope) =>
-        scope
-          .locator('.od-chart-tooltip-row[data-active="true"] .od-chart-key')
-          .evaluateAll((keys) => keys.map((key) => key.dataset.slot));
-      const barSlot = await under(
-        plot.x + plot.width / 3,
-        plot.y + plot.height / 2,
-      );
-      assert.notEqual(barSlot, null);
-      assert.deepEqual(await marked(figure), [barSlot]);
-      await audit(page, `${name}-chart`);
-      await page.mouse.move(0, 0);
-      await chart.focus();
-      await page.keyboard.press("Home");
-      await tip.getByText("16 Oct 2026").waitFor();
-      assert.equal(
-        await tip.locator(".od-chart-tooltip-row").count(),
-        9,
-        "a series without a value for the day is not in the tooltip",
-      );
-      await page.keyboard.press("Escape");
-      await tip.waitFor({ state: "detached" });
-      assert.equal(await figure.locator("table tbody tr").count(), 30);
-
-      // A level that continues is a stacked area, with the same marks.
-      const followers = page.getByRole("img", { name: "Followers by channel" });
-      const followersFigure = page.locator("figure.od-chart", {
-        has: followers,
-      });
-      await followers.scrollIntoViewIfNeeded();
-      assert.equal(await followers.locator(".od-chart-bar").count(), 0);
-      assert.equal(await followers.locator(".od-chart-area").count(), 4);
-      const areaBox = await followers.boundingBox();
-      // The lowest area at the right half of the chart, near the axis.
-      const areaX = areaBox.x + areaBox.width * 0.75;
-      const areaY = areaBox.y + areaBox.height - 40;
-      await page.mouse.move(areaX, areaY);
-      await followersFigure.locator(".od-chart-tooltip").waitFor();
-      assert.equal(await followers.locator(".od-chart-point").count(), 4);
-      const areaSlot = await under(areaX, areaY);
-      assert.equal(areaSlot, "0");
-      assert.deepEqual(await marked(followersFigure), ["0"]);
-      // The top of the stack is the first value of the day.
-      assert.equal(
-        await followersFigure
-          .locator(".od-chart-tooltip-row .od-chart-key")
-          .first()
-          .getAttribute("data-slot"),
-        "3",
-      );
-      await audit(page, `${name}-area-chart`);
-      await page.mouse.move(0, 0);
-
-      // A chart without values keeps its axis and its day labels.
-      for (const emptyName of ["Comments by channel", "Likes by channel"]) {
-        const empty = page.getByRole("img", { name: emptyName });
-        assert.equal(await empty.locator(".od-chart-bar").count(), 0);
-        assert.equal(await empty.locator(".od-chart-axis").count(), 1);
-        assert.ok((await empty.locator(".od-chart-tick").count()) >= 4);
-        assert.ok((await empty.boundingBox()).height >= 190);
-      }
-
-      // The period: a preset and the date inputs.
-      await page.getByRole("button", { name: "7 days" }).click();
-      assert.equal(
-        await page.locator("#range").textContent(),
-        "2026-11-08 2026-11-14",
-      );
-      await page.getByLabel("From").fill("2026-11-01");
-      assert.equal(
-        await page.locator("#range").textContent(),
-        "2026-11-01 2026-11-14",
-      );
-
-      // The donut chart: one slice for each item with a value. A pointer on a
-      // legend row or the arrow keys on the ring mark one item.
-      const donut = page.locator("figure.od-donut:not([data-legend])");
-      const ring = page.getByRole("img", {
-        name: "Follower share: 12,362",
-      });
-      assert.equal(await ring.locator(".od-donut-slice").count(), 4);
-      assert.equal(await donut.locator(".od-donut-legend li").count(), 4);
-      const center = donut.locator(".od-donut-value");
-      assert.equal(await center.textContent(), "12,362");
-      await donut.locator(".od-donut-legend li", { hasText: "TikTok" }).hover();
-      assert.equal(await center.textContent(), "2,050");
-      assert.equal(
-        await ring.locator('[data-item="tiktok"]').getAttribute("data-active"),
-        "true",
-      );
-      assert.equal(
-        await ring
-          .locator('[data-item="youtube"]')
-          .evaluate((node) => getComputedStyle(node).opacity),
-        "0.3",
-      );
-      await page.mouse.move(0, 0);
-      assert.equal(await center.textContent(), "12,362");
-      await ring.focus();
-      await page.keyboard.press("ArrowRight");
-      assert.equal(await center.textContent(), "6,200");
-      await page.keyboard.press("Escape");
-      // A small share stays visible.
-      const small = await ring.locator('[data-item="threads"]').boundingBox();
-      assert.ok(small.width >= 2 && small.height >= 2, `${name}: small slice`);
-      const ringBox = await donut.locator(".od-donut-ring").boundingBox();
-      const legendBox = await donut.locator(".od-donut-legend").boundingBox();
-      const tiles = await page
-        .locator(".home-sample .od-metrics")
-        .boundingBox();
-      if ((await donut.boundingBox()).width > 416) {
-        // Next to the tiles, the ring fills the height of two rows.
-        assert.ok(ringBox.height >= tiles.height - 40, `${name}: ring height`);
-        assert.ok(legendBox.x >= ringBox.x + ringBox.width, `${name}: beside`);
-      } else {
-        assert.ok(legendBox.y >= ringBox.y + ringBox.height, `${name}: below`);
-      }
-      // Without a visible legend, the ring fills the width of its card.
-      const compact = page.locator(".compact-donut");
-      const compactRing = await compact.locator(".od-donut-ring").boundingBox();
-      const compactWidth = await compact.evaluate(
-        (node) => node.clientWidth - 32,
-      );
-      assert.ok(
-        Math.abs(compactRing.width - compactWidth) < 1,
-        `${name}: compact ring ${String(compactRing.width)} ${String(compactWidth)}`,
-      );
-      assert.equal(
-        await compact.getByRole("list", { name: "Compact share" }).count(),
-        1,
-      );
-
-      // The ranked posts: one button for each row, the metrics in columns.
-      const ranked = page.getByRole("list", { name: "Top posts" });
-      const rows = ranked.getByRole("button");
-      assert.equal(await rows.count(), 2);
-      const firstMetric = async (index) =>
-        await rows
-          .nth(index)
-          .locator(".od-ranked-post-metric")
-          .first()
-          .boundingBox();
-      const [one, two] = [await firstMetric(0), await firstMetric(1)];
-      // The values align at the end of the columns, or at the start of the
-      // line below the text in a narrow list.
-      const narrow = width < 768;
-      assert.ok(
-        narrow
-          ? Math.abs(one.x - two.x) < 1
-          : Math.abs(one.x + one.width - (two.x + two.width)) < 1,
-        `${name}: columns`,
-      );
-      const text = await rows
-        .nth(0)
-        .locator(".od-ranked-post-text")
-        .boundingBox();
-      if (width < 768)
-        assert.ok(one.y >= text.y + text.height - 1, `${name}: wrap`);
-      else assert.ok(one.x >= text.x + text.width, `${name}: metrics right`);
-      if (screenshots !== null) {
-        await page
-          .locator(".home-sample")
-          .screenshot({ path: join(screenshots, `${name}-donut.png`) });
-        await ranked.screenshot({
-          path: join(screenshots, `${name}-ranked.png`),
+  // Each color scheme and width has its own context: they run at the same
+  // time.
+  await Promise.all(
+    ["light", "dark"].flatMap((colorScheme) =>
+      [1440, 768, 390].map(async (width) => {
+        const context = await browser.newContext({
+          colorScheme,
+          reducedMotion: "reduce",
+          viewport: { width, height: 900 },
         });
-      }
-      await rows.nth(1).click();
-      assert.equal(await page.locator("#opened").textContent(), "r2");
-      await rows.nth(0).focus();
-      await page.keyboard.press("Enter");
-      assert.equal(await page.locator("#opened").textContent(), "r1");
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        await page.goto(pageUrl);
+        await page.evaluate(() => document.fonts.ready);
+        const name = `${colorScheme}-${String(width)}`;
 
-      // The first cell of a table row opens the record.
-      await page.getByRole("button", { name: "Paper Lanterns" }).click();
-      assert.equal(await page.locator("#opened").textContent(), "p2");
+        // The selected message has the open reply box, with the mention.
+        const box = page.getByRole("textbox", { name: "Reply to Mara Keys" });
+        await box.waitFor();
+        assert.equal(await box.inputValue(), "@mara.keys ");
+        assert.equal(
+          await box.evaluate((area) => area === document.activeElement),
+          true,
+        );
+        assert.equal(
+          await page
+            .getByRole("link", { name: /Mara Keys/ })
+            .getAttribute("aria-current"),
+          "true",
+        );
+        await page.getByText("11 / 60").waitFor();
+        const send = page.locator(".od-reply-send");
+        assert.equal(
+          await send.isDisabled(),
+          true,
+          "the mention alone is no reply",
+        );
+        await audit(page, `${name}-conversation`);
 
-      assert.deepEqual(errors, []);
-      await context.close();
-    }
-  }
+        // A saved reply keeps the mention and returns focus without sending.
+        await page.getByRole("button", { name: "Saved replies" }).click();
+        await page
+          .getByRole("menu", { name: "Saved replies" })
+          .getByRole("menuitem", { name: /Thank you/ })
+          .click();
+        assert.equal(
+          await page.getByRole("menu", { name: "Saved replies" }).count(),
+          0,
+          "the list closes after a choice",
+        );
+        assert.equal(await box.inputValue(), "@mara.keys Thanks for listening");
+        assert.equal(
+          await box.evaluate((area) => area === document.activeElement),
+          true,
+        );
+        assert.equal(await page.evaluate(() => window.sent.length), 0);
+        await box.fill("@mara.keys ");
+
+        // A suggestion goes after the mention. The user can edit it.
+        await page
+          .getByRole("button", { name: "So happy you like it" })
+          .click();
+        assert.equal(await box.inputValue(), "@mara.keys So happy you like it");
+        // Shift+Enter adds a line and the textarea grows.
+        const before = (await box.boundingBox()).height;
+        await box.press("Shift+Enter");
+        await box
+          .pressSequentially("Second line\nx", { delay: 0 })
+          .catch(() => {});
+        assert.equal(await page.evaluate(() => window.sent.length), 1);
+        assert.match(
+          await page.evaluate(() => window.sent[0][1]),
+          /^@mara\.keys So happy you like it\nSecond line$/,
+        );
+        assert.ok(before > 0);
+        await box.waitFor({ state: "detached" });
+
+        // Another comment has a reply link that opens a box there.
+        await page.getByRole("button", { name: "Reply" }).nth(2).click();
+        const second = page.getByRole("textbox", {
+          name: "Reply to Léa Fontaine",
+        });
+        assert.equal(await second.inputValue(), "@lea.fontaine ");
+        assert.equal(
+          await page.getByRole("group", { name: "Suggestions" }).count(),
+          0,
+          "only the selected message has suggestions",
+        );
+        await second.fill("x".repeat(61));
+        await page.getByText("61 / 60").waitFor();
+        await second.press("Enter");
+        assert.equal(await page.evaluate(() => window.sent.length), 1);
+        // The picture of the post keeps its 16:9 proportions.
+        const media = await page
+          .locator(".od-conversation-post-media")
+          .boundingBox();
+        assert.ok(
+          Math.abs(media.width / media.height - 16 / 9) < 0.02,
+          `${name}: the post picture is cut (${String(media.width)} × ${String(media.height)})`,
+        );
+        // A long post shows its first lines; More shows all of them.
+        const postText = page.locator(".od-conversation-post-text");
+        const short = (await postText.boundingBox()).height;
+        await page.getByRole("button", { name: "More" }).click();
+        assert.equal(
+          await page
+            .locator(".od-conversation-post-more")
+            .getAttribute("aria-expanded"),
+          "true",
+        );
+        assert.ok((await postText.boundingBox()).height > short + 20);
+        await page.getByRole("button", { name: "Less" }).click();
+        assert.ok(Math.abs((await postText.boundingBox()).height - short) <= 1);
+        // The emoji button adds an emoji at the caret.
+        await second.fill("@lea.fontaine Soon ");
+        await page.getByRole("button", { name: "Emoji" }).click();
+        const grid = page.getByRole("group", { name: "Emoji" });
+        // The search field finds an emoji by its words; Enter takes the first.
+        const search = page.getByRole("searchbox", { name: "Search emoji" });
+        assert.equal(
+          await search.evaluate(
+            (element) => element === document.activeElement,
+          ),
+          true,
+        );
+        await search.fill("guitar");
+        assert.deepEqual(await grid.getByRole("button").allTextContents(), [
+          "🎸",
+        ]);
+        await search.fill("flag france");
+        assert.deepEqual(await grid.getByRole("button").allTextContents(), [
+          "🇫🇷",
+        ]);
+        await search.fill("no-such-emoji");
+        await page.getByText("No emoji").waitFor();
+        await search.fill("");
+        // The grid is fixed to the window: no container cuts it.
+        const gridBox = await grid.boundingBox();
+        const viewport = page.viewportSize();
+        assert.ok(
+          gridBox.y >= 0 &&
+            gridBox.y + gridBox.height <= viewport.height &&
+            gridBox.x >= 0 &&
+            gridBox.x + gridBox.width <= viewport.width,
+          `the emoji grid is in the window: ${JSON.stringify(gridBox)}`,
+        );
+        assert.equal(
+          await grid.evaluate((element) => {
+            const box = element.getBoundingClientRect();
+            return element.contains(
+              document.elementFromPoint(box.left + 10, box.bottom - 10),
+            );
+          }),
+          true,
+          "the last row of the grid is on top",
+        );
+        await audit(page, `${name}-emoji`);
+        await grid.getByRole("button").first().click();
+        assert.equal(await second.inputValue(), "@lea.fontaine Soon 🧡");
+        // The reply box grows with all its lines and never scrolls.
+        await second.fill(
+          Array.from({ length: 30 }, (_, line) => `Line ${String(line)}`).join(
+            "\n",
+          ),
+        );
+        assert.equal(
+          await second.evaluate(
+            (element) => element.scrollHeight <= element.clientHeight + 1,
+          ),
+          true,
+          "the reply box shows all lines",
+        );
+        // A failed send keeps the text.
+        await second.fill("fail");
+        await second.press("Enter");
+        await page.getByRole("alert").waitFor();
+        assert.equal(await second.inputValue(), "fail");
+
+        // Like where the network permits it, ignore and restore.
+        const likes = page.getByRole("button", { name: "Like", exact: true });
+        assert.equal(await likes.count(), 3);
+        await likes.nth(1).click();
+        assert.equal(await likes.nth(1).getAttribute("aria-pressed"), "true");
+        // A message with a reply box has its ignore button in the open box,
+        // next to the send button.
+        const ignore = page.getByRole("button", { name: "Ignore" });
+        assert.equal(await ignore.count(), 1);
+        assert.equal(
+          await ignore.evaluate(
+            (button) =>
+              button.nextElementSibling?.classList.contains("od-reply-send") ??
+              false,
+          ),
+          true,
+        );
+        await page.getByRole("button", { name: "Move to the inbox" }).click();
+        assert.equal(await ignore.count(), 1);
+        await ignore.click();
+        assert.equal(await page.locator(".od-reply").count(), 0);
+        assert.equal(await ignore.count(), 0);
+        assert.equal(
+          await page.getByRole("button", { name: "Move to the inbox" }).count(),
+          1,
+        );
+
+        // The chart: a pointer or the arrow keys give the values of one day.
+        const chart = page.getByRole("img", { name: "Views by channel" });
+        const figure = page.locator("figure.od-chart").first();
+        await chart.scrollIntoViewIfNeeded();
+        assert.equal(
+          await figure.locator(".od-chart-legend > span").count(),
+          10,
+          "the tenth and later series are one Other series",
+        );
+        await figure.locator(".od-chart-legend").getByText("Other").waitFor();
+        assert.equal(
+          await page
+            .getByRole("list", { name: "Channels" })
+            .getByRole("listitem")
+            .count(),
+          9,
+        );
+        // Nine different colours and one neutral colour.
+        const fills = await figure
+          .locator(".od-chart-swatch")
+          .evaluateAll((marks) =>
+            marks.map((mark) => getComputedStyle(mark).backgroundColor),
+          );
+        assert.equal(new Set(fills).size, 10);
+        // Each day has one top segment. Only it is round.
+        assert.equal(
+          await figure.locator('.od-chart-bar[data-top="true"]').count(),
+          30,
+        );
+        const plot = await chart.boundingBox();
+        assert.ok(
+          Math.abs(
+            plot.width -
+              (await figure.locator(".od-chart-plot").boundingBox()).width,
+          ) <= 1,
+        );
+        await page.mouse.move(
+          plot.x + plot.width / 3,
+          plot.y + plot.height / 2,
+        );
+        const tip = figure.locator(".od-chart-tooltip");
+        await tip.waitFor();
+        assert.equal(await tip.locator(".od-chart-tooltip-row").count(), 10);
+        const tipBox = await tip.boundingBox();
+        assert.ok(tipBox.x >= 0 && tipBox.x + tipBox.width <= width);
+        // The series under the pointer is marked in the values of the day.
+        const under = (x, y) =>
+          page.evaluate(
+            ([pointX, pointY]) =>
+              document
+                .elementFromPoint(pointX, pointY)
+                ?.closest("[data-slot]")
+                ?.getAttribute("data-slot") ?? null,
+            [x, y],
+          );
+        const marked = async (scope) =>
+          scope
+            .locator('.od-chart-tooltip-row[data-active="true"] .od-chart-key')
+            .evaluateAll((keys) => keys.map((key) => key.dataset.slot));
+        const barSlot = await under(
+          plot.x + plot.width / 3,
+          plot.y + plot.height / 2,
+        );
+        assert.notEqual(barSlot, null);
+        assert.deepEqual(await marked(figure), [barSlot]);
+        await audit(page, `${name}-chart`);
+        await page.mouse.move(0, 0);
+        await chart.focus();
+        await page.keyboard.press("Home");
+        await tip.getByText("16 Oct 2026").waitFor();
+        assert.equal(
+          await tip.locator(".od-chart-tooltip-row").count(),
+          9,
+          "a series without a value for the day is not in the tooltip",
+        );
+        await page.keyboard.press("Escape");
+        await tip.waitFor({ state: "detached" });
+        assert.equal(await figure.locator("table tbody tr").count(), 30);
+
+        // A level that continues is a stacked area, with the same marks.
+        const followers = page.getByRole("img", {
+          name: "Followers by channel",
+        });
+        const followersFigure = page.locator("figure.od-chart", {
+          has: followers,
+        });
+        await followers.scrollIntoViewIfNeeded();
+        assert.equal(await followers.locator(".od-chart-bar").count(), 0);
+        assert.equal(await followers.locator(".od-chart-area").count(), 4);
+        const areaBox = await followers.boundingBox();
+        // The lowest area at the right half of the chart, near the axis.
+        const areaX = areaBox.x + areaBox.width * 0.75;
+        const areaY = areaBox.y + areaBox.height - 40;
+        await page.mouse.move(areaX, areaY);
+        await followersFigure.locator(".od-chart-tooltip").waitFor();
+        assert.equal(await followers.locator(".od-chart-point").count(), 4);
+        const areaSlot = await under(areaX, areaY);
+        assert.equal(areaSlot, "0");
+        assert.deepEqual(await marked(followersFigure), ["0"]);
+        // The top of the stack is the first value of the day.
+        assert.equal(
+          await followersFigure
+            .locator(".od-chart-tooltip-row .od-chart-key")
+            .first()
+            .getAttribute("data-slot"),
+          "3",
+        );
+        await audit(page, `${name}-area-chart`);
+        await page.mouse.move(0, 0);
+
+        // A chart without values keeps its axis and its day labels.
+        for (const emptyName of ["Comments by channel", "Likes by channel"]) {
+          const empty = page.getByRole("img", { name: emptyName });
+          assert.equal(await empty.locator(".od-chart-bar").count(), 0);
+          assert.equal(await empty.locator(".od-chart-axis").count(), 1);
+          assert.ok((await empty.locator(".od-chart-tick").count()) >= 4);
+          assert.ok((await empty.boundingBox()).height >= 190);
+        }
+
+        // The period: a preset and the date inputs.
+        await page.getByRole("button", { name: "7 days" }).click();
+        assert.equal(
+          await page.locator("#range").textContent(),
+          "2026-11-08 2026-11-14",
+        );
+        await page.getByLabel("From").fill("2026-11-01");
+        assert.equal(
+          await page.locator("#range").textContent(),
+          "2026-11-01 2026-11-14",
+        );
+
+        // The donut chart: one slice for each item with a value. A pointer on a
+        // legend row or the arrow keys on the ring mark one item.
+        const donut = page.locator("figure.od-donut:not([data-legend])");
+        const ring = page.getByRole("img", {
+          name: "Follower share: 12,362",
+        });
+        assert.equal(await ring.locator(".od-donut-slice").count(), 4);
+        assert.equal(await donut.locator(".od-donut-legend li").count(), 4);
+        const center = donut.locator(".od-donut-value");
+        assert.equal(await center.textContent(), "12,362");
+        await donut
+          .locator(".od-donut-legend li", { hasText: "TikTok" })
+          .hover();
+        assert.equal(await center.textContent(), "2,050");
+        assert.equal(
+          await ring
+            .locator('[data-item="tiktok"]')
+            .getAttribute("data-active"),
+          "true",
+        );
+        assert.equal(
+          await ring
+            .locator('[data-item="youtube"]')
+            .evaluate((node) => getComputedStyle(node).opacity),
+          "0.3",
+        );
+        await page.mouse.move(0, 0);
+        assert.equal(await center.textContent(), "12,362");
+        await ring.focus();
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await center.textContent(), "6,200");
+        await page.keyboard.press("Escape");
+        // A small share stays visible.
+        const small = await ring.locator('[data-item="threads"]').boundingBox();
+        assert.ok(
+          small.width >= 2 && small.height >= 2,
+          `${name}: small slice`,
+        );
+        const ringBox = await donut.locator(".od-donut-ring").boundingBox();
+        const legendBox = await donut.locator(".od-donut-legend").boundingBox();
+        const tiles = await page
+          .locator(".home-sample .od-metrics")
+          .boundingBox();
+        if ((await donut.boundingBox()).width > 416) {
+          // Next to the tiles, the ring fills the height of two rows.
+          assert.ok(
+            ringBox.height >= tiles.height - 40,
+            `${name}: ring height`,
+          );
+          assert.ok(
+            legendBox.x >= ringBox.x + ringBox.width,
+            `${name}: beside`,
+          );
+        } else {
+          assert.ok(
+            legendBox.y >= ringBox.y + ringBox.height,
+            `${name}: below`,
+          );
+        }
+        // Without a visible legend, the ring fills the width of its card.
+        const compact = page.locator(".compact-donut");
+        const compactRing = await compact
+          .locator(".od-donut-ring")
+          .boundingBox();
+        const compactWidth = await compact.evaluate(
+          (node) => node.clientWidth - 32,
+        );
+        assert.ok(
+          Math.abs(compactRing.width - compactWidth) < 1,
+          `${name}: compact ring ${String(compactRing.width)} ${String(compactWidth)}`,
+        );
+        assert.equal(
+          await compact.getByRole("list", { name: "Compact share" }).count(),
+          1,
+        );
+
+        // The ranked posts: one button for each row, the metrics in columns.
+        const ranked = page.getByRole("list", { name: "Top posts" });
+        const rows = ranked.getByRole("button");
+        assert.equal(await rows.count(), 2);
+        const firstMetric = async (index) =>
+          await rows
+            .nth(index)
+            .locator(".od-ranked-post-metric")
+            .first()
+            .boundingBox();
+        const [one, two] = [await firstMetric(0), await firstMetric(1)];
+        // The values align at the end of the columns, or at the start of the
+        // line below the text in a narrow list.
+        const narrow = width < 768;
+        assert.ok(
+          narrow
+            ? Math.abs(one.x - two.x) < 1
+            : Math.abs(one.x + one.width - (two.x + two.width)) < 1,
+          `${name}: columns`,
+        );
+        const text = await rows
+          .nth(0)
+          .locator(".od-ranked-post-text")
+          .boundingBox();
+        if (width < 768)
+          assert.ok(one.y >= text.y + text.height - 1, `${name}: wrap`);
+        else assert.ok(one.x >= text.x + text.width, `${name}: metrics right`);
+        if (screenshots !== null) {
+          await page
+            .locator(".home-sample")
+            .screenshot({ path: join(screenshots, `${name}-donut.png`) });
+          await ranked.screenshot({
+            path: join(screenshots, `${name}-ranked.png`),
+          });
+        }
+        await rows.nth(1).click();
+        assert.equal(await page.locator("#opened").textContent(), "r2");
+        await rows.nth(0).focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await page.locator("#opened").textContent(), "r1");
+
+        // The first cell of a table row opens the record.
+        await page.getByRole("button", { name: "Paper Lanterns" }).click();
+        assert.equal(await page.locator("#opened").textContent(), "p2");
+
+        assert.deepEqual(errors, []);
+        await context.close();
+      }),
+    ),
+  );
 } finally {
   await browser.close();
   rmSync(directory, { recursive: true, force: true });

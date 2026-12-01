@@ -911,8 +911,16 @@ npm test
 ./scripts/check-repository.sh
 ```
 
-The repository check also runs the 14-day dependency policy, dependency audit,
-and React Doctor. React Doctor must report score 100 with zero diagnostics.
+The repository check builds the package one time, then runs the other checks
+at the same time through `scripts/run-parallel.mjs`, the slowest first. It
+also runs the 14-day dependency policy, dependency audit, and React Doctor.
+React Doctor must report score 100 with zero diagnostics.
+
+`scripts/audit-gate.mjs` fails on each high or critical npm advisory. An entry
+in `audit-exceptions.json` accepts one advisory until its `until` date, when
+the fixed release is younger than the 14-day release age. An expired entry
+fails. Host projects run `node_modules/@opendle/ui/scripts/audit-gate.mjs`
+with their own exception file.
 
 The CLI uses React Doctor `0.2.2` to avoid the vulnerable `deslop-js`
 dependency in `0.2.3`. The overrides keep the existing `oxlint` `1.76.0`
@@ -920,7 +928,8 @@ engine and `oxlint-plugin-react-doctor` `0.2.3` rules. The exact `oxc-parser`
 and `oxc-resolver` dependencies supply the native bindings omitted by the
 CLI package. The gate checks these tools and rejects skipped checks.
 
-The `minimatch` override uses `11.0.4` to fix `GHSA-g3hv-75wg-m249`. Remove it
+The `minimatch` override uses `11.0.9` to fix `GHSA-g3hv-75wg-m249` and
+`GHSA-cf2h-pxjq-68xw`. Remove it
 when `eslint`, `@eslint/config-array`, and `typescript-eslint` releases that
 require `minimatch` 11 are 14 days old.
 

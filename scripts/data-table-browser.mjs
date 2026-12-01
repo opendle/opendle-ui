@@ -118,6 +118,16 @@ function ContrastFixture() {
   );
 }
 
+// The test holds the next pending action, checks its pending state, then
+// releases it. Other actions wait 120 ms.
+function pause() {
+  if (!window.holdNext) return new Promise((resolve) => setTimeout(resolve, 120));
+  window.holdNext = false;
+  return new Promise((resolve) => {
+    window.releaseHeld = resolve;
+  });
+}
+
 function Fixture() {
   const [rows, setRows] = useState(initialRows);
   const [selected, setSelected] = useState(["off-page", "record-1"]);
@@ -150,7 +160,7 @@ function Fixture() {
             pendingLabel: (row) => "Running " + row.name + "…",
             onAction: async () => {
               setActionCount((count) => count + 1);
-              await new Promise((resolve) => setTimeout(resolve, 120));
+              await pause();
             },
           },
           {
@@ -165,8 +175,8 @@ function Fixture() {
             onAction: () => {
               setFailureCount((count) => count + 1);
               if (failureCount === 0) throw new Error("Expected contained action failure");
-              return new Promise((resolve, reject) => {
-                setTimeout(() => reject(new Error("Expected contained action rejection")), 120);
+              return pause().then(() => {
+                throw new Error("Expected contained action rejection");
               });
             },
           },
@@ -227,7 +237,7 @@ function Fixture() {
           onRetry: () => {
             setRetryCount((count) => count + 1);
             if (retryCount === 0) throw new Error("Expected synchronous retry failure");
-            return new Promise((resolve) => setTimeout(resolve, 120));
+            return pause();
           },
         }}
       />
@@ -939,9 +949,7 @@ async function checkCardReadability() {
   );
 }
 
-try {
-  await checkCardReadability();
-  await checkStateContrast();
+async function checkInteraction() {
   const desktopContext = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
@@ -1035,12 +1043,16 @@ try {
     true,
     "A synchronous throw must release the load lock.",
   );
+  await desktop.evaluate(() => {
+    window.holdNext = true;
+  });
   await retry.click();
   assert.equal(
     await desktop.getByRole("button", { name: "Retrying…" }).isDisabled(),
     true,
     "An asynchronous retry must use controlled pending state.",
   );
+  await desktop.evaluate(() => window.releaseHeld());
   await desktop.getByRole("button", { name: "Retry test" }).waitFor();
   assert.equal(
     await desktop.getByRole("status", { name: "Retry count" }).textContent(),
@@ -1060,6 +1072,9 @@ try {
     true,
     "A synchronous action throw must stay contained and release its lock.",
   );
+  await desktop.evaluate(() => {
+    window.holdNext = true;
+  });
   await failFirst.click();
   assert.equal(
     await tableRegion
@@ -1068,6 +1083,7 @@ try {
     true,
     "A rejected row action must stay locked until it settles.",
   );
+  await desktop.evaluate(() => window.releaseHeld());
   await tableRegion
     .getByRole("button", { name: "Fail First record" })
     .waitFor();
@@ -1146,6 +1162,9 @@ try {
   const runSecond = tableRegion.getByRole("button", {
     name: "Run Second record",
   });
+  await desktop.evaluate(() => {
+    window.holdNext = true;
+  });
   await runSecond.evaluate((button) => {
     button.click();
     button.click();
@@ -1160,6 +1179,7 @@ try {
       .isDisabled(),
     true,
   );
+  await desktop.evaluate(() => window.releaseHeld());
 
   const removeFirst = tableRegion.getByRole("button", {
     name: "Remove First record",
@@ -1349,6 +1369,15 @@ try {
 
   await desktopContext.close();
   await phoneContext.close();
+}
+
+try {
+  // Each check has its own contexts: the checks run at the same time.
+  await Promise.all([
+    checkCardReadability(),
+    checkStateContrast(),
+    checkInteraction(),
+  ]);
 } finally {
   await browser.close();
 }

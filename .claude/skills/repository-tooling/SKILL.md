@@ -18,6 +18,11 @@ Turn repeated friction into a repository capability.
    all future changes.
 5. Keep detailed procedures in this skill or a linked reference. Keep root
    instructions concise and durable.
+6. Keep `scripts/check-repository.sh` fast. Run independent checks through
+   `scripts/run-parallel.mjs`, and run the independent browser contexts of a
+   browser script at the same time. A browser script must not depend on a
+   fixed time: hold a pending fixture action until the test releases it, and
+   wait for an asynchronous focus change to end before the next step.
 
 Run focused checks, then `./scripts/check-repository.sh`. Report any limit on
 verification.

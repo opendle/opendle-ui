@@ -51,6 +51,9 @@ required_files=(
   "scripts/modal-form-controls-browser.mjs"
   "scripts/panel-content-browser.mjs"
   "scripts/build-consumer.mjs"
+  "scripts/run-parallel.mjs"
+  "scripts/audit-gate.mjs"
+  "audit-exceptions.json"
   "scripts/check-react-doctor-report.mjs"
   "scripts/dependency-age-gate.sh"
   "scripts/react-doctor-gate.sh"
@@ -77,6 +80,16 @@ grep -Fq '"license": "FSL-1.1-ALv2"' package.json
 grep -Fq 'FSL-1.1-ALv2' README.md
 grep -Fq 'export const OPENDLE_UI_VERSION' src/index.tsx
 node --check scripts/build-consumer.mjs
+node --check scripts/run-parallel.mjs
+node --check scripts/audit-gate.mjs
+if node scripts/run-parallel.mjs --jobs 0 true >/dev/null 2>&1; then
+  echo "The parallel runner accepted an unsafe job count." >&2
+  exit 1
+fi
+if node scripts/run-parallel.mjs true false >/dev/null 2>&1; then
+  echo "The parallel runner passed with a failed command." >&2
+  exit 1
+fi
 node --check scripts/check-react-doctor-report.mjs
 node --check scripts/ontology-explorer-browser.mjs
 node --check scripts/form-controls-browser.mjs
@@ -129,32 +142,35 @@ if node scripts/check-react-doctor-runtime.mjs unsafe-action >/dev/null 2>&1; th
   exit 1
 fi
 
-npm run format:check
-npm run lint
-npm run typecheck
-npm test
-npm run test:browser
-node scripts/ordered-choice-list-browser.mjs
-node scripts/modal-form-controls-browser.mjs
-node scripts/action-button-browser.mjs
-node scripts/panel-content-browser.mjs
-node scripts/compact-checkbox-group-browser.mjs
-node scripts/radio-group-browser.mjs
-node scripts/sign-in-card-browser.mjs
-node scripts/graph-native-overlay-browser.mjs
-node scripts/graph-viewport-content-browser.mjs
-node scripts/relationship-column-header-browser.mjs
-node scripts/core-browser.mjs
-node scripts/channel-connections-browser.mjs
-node scripts/calendar-browser.mjs
-node scripts/community-browser.mjs
-node scripts/tag-input-browser.mjs
-node scripts/on-error-browser.mjs
-node scripts/channel-grid-browser.mjs
-node scripts/toast-browser.mjs
-node scripts/member-list-browser.mjs
-npm run security
-./scripts/react-doctor-gate.sh
+# Build the package one time. Then run the checks at the same time, the
+# slowest first, so that the slowest check sets the total time.
+npm run build
+slowest_first=(
+  "node --test"
+  "node scripts/graph-edge-browser.mjs"
+  "node scripts/community-browser.mjs"
+  "npm run lint -- --cache --cache-strategy content --cache-location node_modules/.cache/eslint/"
+  "node scripts/calendar-browser.mjs"
+  "node scripts/data-table-browser.mjs"
+  "node scripts/form-controls-browser.mjs"
+  "node scripts/graph-viewport-content-browser.mjs"
+  "node scripts/relationship-column-header-browser.mjs"
+  "node scripts/relationship-graph-browser.mjs"
+)
+checks=("${slowest_first[@]}")
+# The node tests run the GraphInspector browser scripts.
+for script in scripts/*-browser.mjs; do
+  [[ "${script}" == scripts/graph-inspector-* ]] && continue
+  [[ " ${slowest_first[*]} " == *" ${script}"* ]] && continue
+  checks+=("node ${script}")
+done
+checks+=(
+  "npm run format:check"
+  "npm run typecheck"
+  "npm run security"
+  "./scripts/react-doctor-gate.sh"
+)
+node scripts/run-parallel.mjs "${checks[@]}"
 
 git diff --check
 git diff --cached --check

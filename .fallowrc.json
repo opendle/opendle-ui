@@ -2,6 +2,7 @@
   "supportEntry": [
     "scripts/*-browser.mjs",
     "scripts/check-react-doctor-report.mjs",
-    "scripts/check-react-doctor-runtime.mjs"
+    "scripts/check-react-doctor-runtime.mjs",
+    "scripts/run-parallel.mjs"
   ]
 }

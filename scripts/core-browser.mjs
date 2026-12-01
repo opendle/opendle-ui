@@ -165,525 +165,559 @@ async function audit(page, name) {
 }
 
 try {
-  for (const colorScheme of ["light", "dark"]) {
-    for (const width of [1440, 1000, 390]) {
-      const context = await browser.newContext({
-        colorScheme,
-        reducedMotion: "reduce",
-        viewport: { width, height: 900 },
-      });
-      const page = await context.newPage();
-      const errors = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      await page.goto(pageUrl);
-      await page.evaluate(() => document.fonts.ready);
-      const name = `${colorScheme}-${String(width)}`;
-
-      // The sidebar is a column, then a rail, then a bottom bar.
-      const sidebar = await page
-        .locator(".od-application-sidebar")
-        .boundingBox();
-      const current = page.getByRole("link", { name: "vincent.music" });
-      if (width !== 390) {
-        assert.equal(await current.getAttribute("aria-current"), "page");
-      }
-      if (width === 1440) assert.equal(sidebar.width, 216);
-      if (width === 1000) assert.equal(sidebar.width, 64);
-      if (width === 390) {
-        assert.equal(Math.round(sidebar.y + sidebar.height), 900);
-        assert.equal(sidebar.width, 390);
-      }
-      assert.equal(
-        await page.getByRole("link", { name: "Community" }).count(),
-        1,
-        "the rail keeps the accessible name",
-      );
-      // A long channel name stays in its row, with the full name as a title.
-      if (width !== 390) {
-        const long = page.getByRole("link", {
-          name: "Studio Tubededentifrice Official Long Channel Name",
+  // Each color scheme and width has its own context: they run at the same
+  // time.
+  await Promise.all(
+    ["light", "dark"].flatMap((colorScheme) =>
+      [1440, 1000, 390].map(async (width) => {
+        const context = await browser.newContext({
+          colorScheme,
+          reducedMotion: "reduce",
+          viewport: { width, height: 900 },
         });
-        assert.equal(
-          await long.getAttribute("title"),
-          "Studio Tubededentifrice Official Long Channel Name",
-        );
-        const longBox = await long.boundingBox();
-        assert.ok(
-          longBox.x + longBox.width <= sidebar.x + sidebar.width,
-          "a long name does not go out of the sidebar",
-        );
-        if (width === 1440) {
-          assert.equal(
-            await long
-              .locator(".od-navigation-label")
-              .evaluate((label) => label.scrollWidth > label.clientWidth),
-            true,
-            "a long name ends with an ellipsis",
-          );
+        const page = await context.newPage();
+        const errors = [];
+        page.on("pageerror", (error) => errors.push(error.message));
+        await page.goto(pageUrl);
+        await page.evaluate(() => document.fonts.ready);
+        const name = `${colorScheme}-${String(width)}`;
+
+        // The sidebar is a column, then a rail, then a bottom bar.
+        const sidebar = await page
+          .locator(".od-application-sidebar")
+          .boundingBox();
+        const current = page.getByRole("link", { name: "vincent.music" });
+        if (width !== 390) {
+          assert.equal(await current.getAttribute("aria-current"), "page");
         }
-      }
-      await audit(page, `${name}-page`);
-
-      const workspace = page.getByRole("button", {
-        name: "Switch workspace: Music",
-      });
-      await workspace.click();
-      const workspaceMenu = page.getByRole("menu", {
-        name: "Music",
-        exact: true,
-      });
-      assert.equal(
-        await workspaceMenu
-          .getByRole("menuitemradio", { name: "Music", exact: true })
-          .getAttribute("aria-checked"),
-        "true",
-      );
-      await page.keyboard.press("End");
-      assert.equal(
-        await workspaceMenu
-          .getByRole("menuitem", { name: "Create workspace" })
-          .evaluate((item) => item === document.activeElement),
-        true,
-      );
-      await audit(page, `${name}-workspace-menu`);
-      const workspaceBounds = await workspace.boundingBox();
-      const menuBounds = await workspaceMenu.boundingBox();
-      assert.ok(menuBounds.y >= workspaceBounds.y + workspaceBounds.height);
-      await page.keyboard.press("Escape");
-      assert.equal(
-        await workspace.evaluate((item) => item === document.activeElement),
-        true,
-      );
-      await workspace.click();
-      await workspaceMenu
-        .getByRole("menuitemradio", { name: "Studio", exact: true })
-        .click();
-      assert.equal(await page.evaluate(() => window.workspaceChoice), "studio");
-      assert.equal(await workspace.getAttribute("aria-expanded"), "false");
-
-      // All avatar placeholders use the same frame and colours.
-      const avatars = await page.locator(".od-avatar").evaluateAll((items) =>
-        items.map((item) => {
-          const style = getComputedStyle(item);
-          return [
-            style.borderRadius,
-            style.backgroundColor,
-            style.backgroundImage,
-            style.color,
-          ];
-        }),
-      );
-      assert.ok(avatars.length > 2);
-      for (const style of avatars) assert.deepEqual(style, avatars[0]);
-      assert.equal(avatars[0][2], "none");
-      assert.notEqual(avatars[0][0], "50%");
-
-      // The account menu: arrow keys move, Escape closes, a choice runs.
-      const account = page.getByRole("button", {
-        name: "Vincent",
-        exact: true,
-      });
-      await account.click();
-      const menu = page.getByRole("menu", { name: "Vincent" });
-      await menu.waitFor();
-      const settingsItem = menu.getByRole("menuitem", { name: "Settings" });
-      assert.equal(
-        await settingsItem.evaluate((item) => item === document.activeElement),
-        true,
-        "the first entry has the focus",
-      );
-      assert.equal(
-        await menu
-          .getByRole("menuitemradio", { name: "Vincent Music" })
-          .getAttribute("aria-checked"),
-        "true",
-      );
-      const menuBox = await menu.boundingBox();
-      assert.ok(
-        menuBox.x >= 0 && menuBox.x + menuBox.width <= width && menuBox.y >= 0,
-        "the menu stays in the window",
-      );
-      await audit(page, `${name}-menu`);
-      await page.keyboard.press("Escape");
-      await menu.waitFor({ state: "detached" });
-      assert.equal(
-        await account.evaluate((button) => button === document.activeElement),
-        true,
-        "Escape returns the focus to the account button",
-      );
-      await account.click();
-      await page.keyboard.press("ArrowDown");
-      await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => window.menuChoice), "sign-out");
-      await menu.waitFor({ state: "detached" });
-      await account.click();
-      await page.mouse.click(width - 5, 5);
-      await menu.waitFor({ state: "detached" });
-
-      // The collapse button changes the sidebar to icons on a wide window.
-      const collapse = page.getByRole("button", {
-        name: "Collapse the sidebar",
-      });
-      if (width === 1440) {
-        await collapse.click();
+        if (width === 1440) assert.equal(sidebar.width, 216);
+        if (width === 1000) assert.equal(sidebar.width, 64);
+        if (width === 390) {
+          assert.equal(Math.round(sidebar.y + sidebar.height), 900);
+          assert.equal(sidebar.width, 390);
+        }
         assert.equal(
-          (await page.locator(".od-application-sidebar").boundingBox()).width,
-          64,
+          await page.getByRole("link", { name: "Community" }).count(),
+          1,
+          "the rail keeps the accessible name",
         );
-        await audit(page, `${name}-collapsed`);
-        // A saved desktop collapse must not remove the line in a phone sheet.
-        await page.setViewportSize({ width: 390, height: 900 });
-        await page.getByRole("button", { name: "Channels" }).click();
-        const phoneSheet = page.getByRole("dialog", { name: "Channels" });
-        await phoneSheet.waitFor();
+        // A long channel name stays in its row, with the full name as a title.
+        if (width !== 390) {
+          const long = page.getByRole("link", {
+            name: "Studio Tubededentifrice Official Long Channel Name",
+          });
+          assert.equal(
+            await long.getAttribute("title"),
+            "Studio Tubededentifrice Official Long Channel Name",
+          );
+          const longBox = await long.boundingBox();
+          assert.ok(
+            longBox.x + longBox.width <= sidebar.x + sidebar.width,
+            "a long name does not go out of the sidebar",
+          );
+          if (width === 1440) {
+            assert.equal(
+              await long
+                .locator(".od-navigation-label")
+                .evaluate((label) => label.scrollWidth > label.clientWidth),
+              true,
+              "a long name ends with an ellipsis",
+            );
+          }
+        }
+        await audit(page, `${name}-page`);
+
+        const workspace = page.getByRole("button", {
+          name: "Switch workspace: Music",
+        });
+        await workspace.click();
+        const workspaceMenu = page.getByRole("menu", {
+          name: "Music",
+          exact: true,
+        });
         assert.equal(
-          await phoneSheet
-            .locator(".od-navigation-group-children")
-            .evaluate((group) => getComputedStyle(group).borderLeftStyle),
-          "solid",
+          await workspaceMenu
+            .getByRole("menuitemradio", { name: "Music", exact: true })
+            .getAttribute("aria-checked"),
+          "true",
         );
+        await page.keyboard.press("End");
+        assert.equal(
+          await workspaceMenu
+            .getByRole("menuitem", { name: "Create workspace" })
+            .evaluate((item) => item === document.activeElement),
+          true,
+        );
+        await audit(page, `${name}-workspace-menu`);
+        const workspaceBounds = await workspace.boundingBox();
+        const menuBounds = await workspaceMenu.boundingBox();
+        assert.ok(menuBounds.y >= workspaceBounds.y + workspaceBounds.height);
         await page.keyboard.press("Escape");
-        await phoneSheet.waitFor({ state: "hidden" });
-        await page.setViewportSize({ width, height: 900 });
-        await page.getByRole("button", { name: "Expand the sidebar" }).click();
         assert.equal(
-          (await page.locator(".od-application-sidebar").boundingBox()).width,
-          216,
+          await workspace.evaluate((item) => item === document.activeElement),
+          true,
         );
-      } else {
-        assert.equal(await collapse.isVisible(), false);
-      }
-
-      // On a phone, one button opens the second list in a sheet.
-      if (width === 390) {
-        await page.getByRole("button", { name: "Channels" }).click();
-        const sheet = page.getByRole("dialog", { name: "Channels" });
-        await sheet
-          .getByRole("link", { name: "YouTube tubededentifrice", exact: true })
-          .waitFor();
-        await audit(page, `${name}-channels`);
-        await sheet
-          .getByRole("link", { name: "YouTube tubededentifrice", exact: true })
+        await workspace.click();
+        await workspaceMenu
+          .getByRole("menuitemradio", { name: "Studio", exact: true })
           .click();
-        await sheet.waitFor({ state: "hidden" });
-      }
-
-      // One passkey has no remove button. A second passkey shows it.
-      assert.equal(
-        await page.getByRole("button", { name: /^Remove:/ }).count(),
-        0,
-      );
-      await page.getByRole("button", { name: "Add passkey" }).click();
-      await page.getByText("Passkey added").waitFor();
-      assert.equal(
-        await page.getByRole("button", { name: /^Remove:/ }).count(),
-        2,
-      );
-      await page.getByRole("button", { name: "Remove: Passkey" }).click();
-      const confirm = page.getByRole("dialog", {
-        name: "Remove this passkey?",
-      });
-      await confirm.waitFor();
-      await audit(page, `${name}-confirm`);
-      await page.keyboard.press("Escape");
-      await confirm.waitFor({ state: "hidden" });
-      assert.equal(
-        await page.getByRole("button", { name: /^Remove:/ }).count(),
-        2,
-      );
-      await page.getByRole("button", { name: "Remove: Passkey" }).click();
-      await confirm.getByRole("button", { name: "Remove" }).click();
-      await confirm.waitFor({ state: "hidden" });
-      assert.equal(
-        await page.getByRole("button", { name: /^Remove:/ }).count(),
-        0,
-      );
-      // The toasts stack: the newest is the last.
-      await page.getByText("Passkey removed").waitFor();
-      assert.equal(
-        await page.locator(".od-toast").last().textContent(),
-        "Passkey removed",
-      );
-
-      // A double click edits the name. Enter saves and Escape cancels.
-      await page.getByRole("button", { name: "Rename: MacBook" }).dblclick();
-      const nameInput = page.getByRole("textbox", { name: "Rename: MacBook" });
-      await nameInput.fill("Office laptop");
-      await page.keyboard.press("Enter");
-      const renamed = page.getByRole("button", {
-        name: "Rename: Office laptop",
-      });
-      await renamed.waitFor();
-      assert.equal(
-        await renamed.evaluate((element) => element === document.activeElement),
-        true,
-        "focus returns to the name after a save",
-      );
-      await page.keyboard.press("Enter");
-      const again = page.getByRole("textbox", {
-        name: "Rename: Office laptop",
-      });
-      await again.fill("Other");
-      await page.keyboard.press("Escape");
-      await renamed.waitFor();
-      await renamed.dblclick();
-      await again.fill("fail");
-      await page.keyboard.press("Enter");
-      await page
-        .getByRole("region", { name: "Passkeys" })
-        .getByRole("alert")
-        .waitFor();
-      assert.equal(await again.isVisible(), true, "a failed save stays open");
-      await page.keyboard.press("Escape");
-      await audit(page, `${name}-renamed`);
-
-      // Channels: rename in place, tags, switches, connect, disconnect.
-      const channelsRegion = page.getByRole("region", { name: "Channels" });
-      await channelsRegion
-        .getByRole("button", { name: "Rename: tubededentifrice" })
-        .dblclick();
-      await page
-        .getByRole("textbox", { name: "Rename: tubededentifrice" })
-        .fill("Main channel");
-      await page.keyboard.press("Enter");
-      await channelsRegion
-        .getByRole("button", { name: "Rename: Main channel" })
-        .waitFor();
-      const tagField = channelsRegion.getByRole("combobox", {
-        name: "Tags: Main channel",
-      });
-      assert.equal(await tagField.getAttribute("placeholder"), "add tag");
-      await tagField.fill("#Short Form");
-      await page.keyboard.press("Enter");
-      await channelsRegion.getByText("#short-form").waitFor();
-      // The channel list gives the known tags to each tag input.
-      await tagField.fill("re");
-      await page
-        .getByRole("listbox", { name: "Tags: Main channel" })
-        .getByRole("option", { name: "#reel" })
-        .click();
-      await channelsRegion.getByText("#reel").waitFor();
-      await channelsRegion
-        .getByRole("button", { name: "Remove tag: long" })
-        .click();
-      assert.equal(await channelsRegion.getByText("#long").count(), 0);
-      const analytics = channelsRegion
-        .getByRole("button", { name: "Analytics" })
-        .first();
-      await analytics.click();
-      assert.equal(await analytics.getAttribute("aria-pressed"), "true");
-      const unsupported = channelsRegion
-        .getByRole("button", { name: "Community", exact: true })
-        .last();
-      assert.equal(await unsupported.isDisabled(), true);
-      assert.equal(
-        await unsupported.getAttribute("title"),
-        "Community is not supported",
-      );
-      await unsupported.dispatchEvent("click");
-      assert.equal(await unsupported.getAttribute("aria-pressed"), "false");
-      // On, off and unavailable switches look different: off has a solid
-      // outline and normal text; unavailable is flat, with a blocked mark.
-      const look = (chip) =>
-        chip.evaluate((node) => {
-          const style = getComputedStyle(node);
-          return {
-            border: `${style.borderTopStyle} ${style.borderTopColor}`,
-            background: style.backgroundColor,
-            color: style.color,
-            opacity: style.opacity,
-            cursor: style.cursor,
-          };
-        });
-      const off = channelsRegion
-        .getByRole("button", { name: "Analytics" })
-        .last();
-      assert.equal(await off.getAttribute("aria-pressed"), "false");
-      const on = channelsRegion.getByRole("button", { name: "Publish" }).last();
-      const [onLook, offLook, unavailableLook] = await Promise.all(
-        [on, off, unsupported].map(look),
-      );
-      assert.equal(offLook.border.startsWith("solid"), true);
-      assert.equal(offLook.opacity, "1");
-      assert.notEqual(offLook.color, unavailableLook.color);
-      assert.notEqual(offLook.background, unavailableLook.background);
-      assert.notEqual(onLook.background, unavailableLook.background);
-      assert.equal(unavailableLook.border.endsWith("rgba(0, 0, 0, 0)"), true);
-      assert.equal(unavailableLook.cursor, "not-allowed");
-      assert.equal(await unsupported.locator("svg").count(), 1);
-      assert.equal(await off.locator("svg").count(), 0);
-      if (screenshots !== null) {
-        await channelsRegion.screenshot({
-          path: join(screenshots, `${name}-switches.png`),
-        });
-      }
-      await channelsRegion.getByText("Authorization ended").waitFor();
-      assert.equal(
-        await channelsRegion
-          .getByRole("link", { name: "Reconnect" })
-          .getAttribute("href"),
-        "#oauth-pinterest",
-      );
-      await audit(page, `${name}-channels-list`);
-      await channelsRegion
-        .getByRole("button", { name: "Connect", exact: true })
-        .click();
-      const connect = page.getByRole("dialog", { name: "Connect a channel" });
-      await connect.getByRole("option", { name: "YouTube" }).waitFor();
-      const mark = await connect.locator(".od-network").first().boundingBox();
-      assert.equal(mark.width, mark.height, "a network mark is round");
-      await audit(page, `${name}-connect`);
-      await connect.getByRole("option", { name: "Bluesky" }).click();
-      const form = page.getByRole("dialog", { name: "Bluesky" });
-      await form.getByLabel("Handle").fill("bad");
-      await form.getByLabel("App password").fill("abcd-efgh");
-      await page.keyboard.press("Enter");
-      await form.getByRole("alert").waitFor();
-      await form.getByLabel("Handle").fill("vincent.bsky.social");
-      await page.keyboard.press("Enter");
-      await form.waitFor({ state: "hidden" });
-      await channelsRegion.getByText("vincent.bsky.social").first().waitFor();
-      await channelsRegion
-        .getByRole("button", { name: "More actions: vincent.bsky.social" })
-        .click();
-      await page.getByRole("menuitem", { name: "Disconnect" }).click();
-      await page
-        .getByRole("dialog", { name: "Disconnect this channel?" })
-        .getByRole("button", { name: "Disconnect" })
-        .click();
-      await channelsRegion
-        .getByRole("button", { name: "More actions: vincent.bsky.social" })
-        .waitFor({ state: "detached" });
-
-      // A token shows its secret one time.
-      await page.getByText("No tokens").waitFor();
-      await page.getByRole("button", { name: "New token" }).click();
-      const create = page.getByRole("dialog", { name: "New API token" });
-      await create.waitFor();
-      const submit = create.getByRole("button", { name: "Create token" });
-      assert.equal(await submit.isDisabled(), true);
-      await create.getByLabel("Name").fill("songs agent");
-      await page.keyboard.press("Enter");
-      const reveal = page.getByRole("dialog", { name: "API token created" });
-      await reveal.waitFor();
-      const value = reveal
-        .getByRole("figure", { name: "API token" })
-        .locator("code");
-      assert.equal(
-        await value.textContent(),
-        "pst_3f9a7c2e41b85d06c9e1f4a7b2d8",
-      );
-      const bounds = await reveal.boundingBox();
-      assert.ok(bounds.width < width);
-      await audit(page, `${name}-token`);
-      await reveal.getByRole("button", { name: "I saved it" }).click();
-      await reveal.waitFor({ state: "detached" });
-      await page.getByText("songs agent").waitFor();
-      assert.equal(await page.getByText("pst_3f9a").count(), 0);
-      await page.getByRole("button", { name: "Revoke: songs agent" }).click();
-      await page
-        .getByRole("dialog", { name: "Revoke this token?" })
-        .getByRole("button", { name: "Revoke" })
-        .click();
-      await page.getByText("No tokens").waitFor();
-
-      // Tabs move with the arrow keys.
-      await page.getByRole("tab", { name: /Inbox/ }).focus();
-      await page.keyboard.press("ArrowRight");
-      assert.equal(await page.locator("#panel-text").textContent(), "replied");
-      await page.keyboard.press("End");
-      assert.equal(await page.locator("#panel-text").textContent(), "ignored");
-      await page.keyboard.press("ArrowRight");
-      assert.equal(await page.locator("#panel-text").textContent(), "inbox");
-
-      // Twelve tag colours, each different. The loading sign fades and does
-      // not turn with reduced motion.
-      const tagFills = await page
-        .locator("#tag-colors .od-tag")
-        .evaluateAll((tags) =>
-          tags.map((tag) => getComputedStyle(tag).backgroundColor),
+        assert.equal(
+          await page.evaluate(() => window.workspaceChoice),
+          "studio",
         );
-      assert.equal(new Set(tagFills).size, 12);
-      assert.equal(
+        assert.equal(await workspace.getAttribute("aria-expanded"), "false");
+
+        // All avatar placeholders use the same frame and colours.
+        const avatars = await page.locator(".od-avatar").evaluateAll((items) =>
+          items.map((item) => {
+            const style = getComputedStyle(item);
+            return [
+              style.borderRadius,
+              style.backgroundColor,
+              style.backgroundImage,
+              style.color,
+            ];
+          }),
+        );
+        assert.ok(avatars.length > 2);
+        for (const style of avatars) assert.deepEqual(style, avatars[0]);
+        assert.equal(avatars[0][2], "none");
+        assert.notEqual(avatars[0][0], "50%");
+
+        // The account menu: arrow keys move, Escape closes, a choice runs.
+        const account = page.getByRole("button", {
+          name: "Vincent",
+          exact: true,
+        });
+        await account.click();
+        const menu = page.getByRole("menu", { name: "Vincent" });
+        await menu.waitFor();
+        const settingsItem = menu.getByRole("menuitem", { name: "Settings" });
+        assert.equal(
+          await settingsItem.evaluate(
+            (item) => item === document.activeElement,
+          ),
+          true,
+          "the first entry has the focus",
+        );
+        assert.equal(
+          await menu
+            .getByRole("menuitemradio", { name: "Vincent Music" })
+            .getAttribute("aria-checked"),
+          "true",
+        );
+        const menuBox = await menu.boundingBox();
+        assert.ok(
+          menuBox.x >= 0 &&
+            menuBox.x + menuBox.width <= width &&
+            menuBox.y >= 0,
+          "the menu stays in the window",
+        );
+        await audit(page, `${name}-menu`);
+        await page.keyboard.press("Escape");
+        await menu.waitFor({ state: "detached" });
+        assert.equal(
+          await account.evaluate((button) => button === document.activeElement),
+          true,
+          "Escape returns the focus to the account button",
+        );
+        await account.click();
+        await page.keyboard.press("ArrowDown");
+        await page.keyboard.press("Enter");
+        assert.equal(await page.evaluate(() => window.menuChoice), "sign-out");
+        await menu.waitFor({ state: "detached" });
+        await account.click();
+        await page.mouse.click(width - 5, 5);
+        await menu.waitFor({ state: "detached" });
+
+        // The collapse button changes the sidebar to icons on a wide window.
+        const collapse = page.getByRole("button", {
+          name: "Collapse the sidebar",
+        });
+        if (width === 1440) {
+          await collapse.click();
+          assert.equal(
+            (await page.locator(".od-application-sidebar").boundingBox()).width,
+            64,
+          );
+          await audit(page, `${name}-collapsed`);
+          // A saved desktop collapse must not remove the line in a phone sheet.
+          await page.setViewportSize({ width: 390, height: 900 });
+          await page.getByRole("button", { name: "Channels" }).click();
+          const phoneSheet = page.getByRole("dialog", { name: "Channels" });
+          await phoneSheet.waitFor();
+          assert.equal(
+            await phoneSheet
+              .locator(".od-navigation-group-children")
+              .evaluate((group) => getComputedStyle(group).borderLeftStyle),
+            "solid",
+          );
+          await page.keyboard.press("Escape");
+          await phoneSheet.waitFor({ state: "hidden" });
+          await page.setViewportSize({ width, height: 900 });
+          await page
+            .getByRole("button", { name: "Expand the sidebar" })
+            .click();
+          assert.equal(
+            (await page.locator(".od-application-sidebar").boundingBox()).width,
+            216,
+          );
+        } else {
+          assert.equal(await collapse.isVisible(), false);
+        }
+
+        // On a phone, one button opens the second list in a sheet.
+        if (width === 390) {
+          await page.getByRole("button", { name: "Channels" }).click();
+          const sheet = page.getByRole("dialog", { name: "Channels" });
+          await sheet
+            .getByRole("link", {
+              name: "YouTube tubededentifrice",
+              exact: true,
+            })
+            .waitFor();
+          await audit(page, `${name}-channels`);
+          await sheet
+            .getByRole("link", {
+              name: "YouTube tubededentifrice",
+              exact: true,
+            })
+            .click();
+          await sheet.waitFor({ state: "hidden" });
+        }
+
+        // One passkey has no remove button. A second passkey shows it.
+        assert.equal(
+          await page.getByRole("button", { name: /^Remove:/ }).count(),
+          0,
+        );
+        await page.getByRole("button", { name: "Add passkey" }).click();
+        await page.getByText("Passkey added").waitFor();
+        assert.equal(
+          await page.getByRole("button", { name: /^Remove:/ }).count(),
+          2,
+        );
+        await page.getByRole("button", { name: "Remove: Passkey" }).click();
+        const confirm = page.getByRole("dialog", {
+          name: "Remove this passkey?",
+        });
+        await confirm.waitFor();
+        await audit(page, `${name}-confirm`);
+        await page.keyboard.press("Escape");
+        await confirm.waitFor({ state: "hidden" });
+        assert.equal(
+          await page.getByRole("button", { name: /^Remove:/ }).count(),
+          2,
+        );
+        await page.getByRole("button", { name: "Remove: Passkey" }).click();
+        await confirm.getByRole("button", { name: "Remove" }).click();
+        await confirm.waitFor({ state: "hidden" });
+        assert.equal(
+          await page.getByRole("button", { name: /^Remove:/ }).count(),
+          0,
+        );
+        // The toasts stack: the newest is the last.
+        await page.getByText("Passkey removed").waitFor();
+        assert.equal(
+          await page.locator(".od-toast").last().textContent(),
+          "Passkey removed",
+        );
+
+        // A double click edits the name. Enter saves and Escape cancels.
+        await page.getByRole("button", { name: "Rename: MacBook" }).dblclick();
+        const nameInput = page.getByRole("textbox", {
+          name: "Rename: MacBook",
+        });
+        await nameInput.fill("Office laptop");
+        await page.keyboard.press("Enter");
+        const renamed = page.getByRole("button", {
+          name: "Rename: Office laptop",
+        });
+        await renamed.waitFor();
+        assert.equal(
+          await renamed.evaluate(
+            (element) => element === document.activeElement,
+          ),
+          true,
+          "focus returns to the name after a save",
+        );
+        await page.keyboard.press("Enter");
+        const again = page.getByRole("textbox", {
+          name: "Rename: Office laptop",
+        });
+        await again.fill("Other");
+        await page.keyboard.press("Escape");
+        await renamed.waitFor();
+        await renamed.dblclick();
+        await again.fill("fail");
+        await page.keyboard.press("Enter");
         await page
-          .getByRole("status", { name: "Loading" })
-          .locator(".od-loading-ring")
-          .evaluate((ring) => getComputedStyle(ring).animationName),
-        "od-loading-fade",
-      );
-      assert.equal(
-        await page.getByRole("button", { name: "Saving" }).first().isDisabled(),
-        true,
-      );
-      // Each network mark has the network name as a tooltip.
-      assert.equal(
+          .getByRole("region", { name: "Passkeys" })
+          .getByRole("alert")
+          .waitFor();
+        assert.equal(await again.isVisible(), true, "a failed save stays open");
+        await page.keyboard.press("Escape");
+        await audit(page, `${name}-renamed`);
+
+        // Channels: rename in place, tags, switches, connect, disconnect.
+        const channelsRegion = page.getByRole("region", { name: "Channels" });
+        await channelsRegion
+          .getByRole("button", { name: "Rename: tubededentifrice" })
+          .dblclick();
         await page
-          .locator(".od-network")
-          .evaluateAll((marks) => marks.every((mark) => mark.title !== "")),
-        true,
-      );
+          .getByRole("textbox", { name: "Rename: tubededentifrice" })
+          .fill("Main channel");
+        await page.keyboard.press("Enter");
+        await channelsRegion
+          .getByRole("button", { name: "Rename: Main channel" })
+          .waitFor();
+        const tagField = channelsRegion.getByRole("combobox", {
+          name: "Tags: Main channel",
+        });
+        assert.equal(await tagField.getAttribute("placeholder"), "add tag");
+        await tagField.fill("#Short Form");
+        await page.keyboard.press("Enter");
+        await channelsRegion.getByText("#short-form").waitFor();
+        // The channel list gives the known tags to each tag input.
+        await tagField.fill("re");
+        await page
+          .getByRole("listbox", { name: "Tags: Main channel" })
+          .getByRole("option", { name: "#reel" })
+          .click();
+        await channelsRegion.getByText("#reel").waitFor();
+        await channelsRegion
+          .getByRole("button", { name: "Remove tag: long" })
+          .click();
+        assert.equal(await channelsRegion.getByText("#long").count(), 0);
+        const analytics = channelsRegion
+          .getByRole("button", { name: "Analytics" })
+          .first();
+        await analytics.click();
+        assert.equal(await analytics.getAttribute("aria-pressed"), "true");
+        const unsupported = channelsRegion
+          .getByRole("button", { name: "Community", exact: true })
+          .last();
+        assert.equal(await unsupported.isDisabled(), true);
+        assert.equal(
+          await unsupported.getAttribute("title"),
+          "Community is not supported",
+        );
+        await unsupported.dispatchEvent("click");
+        assert.equal(await unsupported.getAttribute("aria-pressed"), "false");
+        // On, off and unavailable switches look different: off has a solid
+        // outline and normal text; unavailable is flat, with a blocked mark.
+        const look = (chip) =>
+          chip.evaluate((node) => {
+            const style = getComputedStyle(node);
+            return {
+              border: `${style.borderTopStyle} ${style.borderTopColor}`,
+              background: style.backgroundColor,
+              color: style.color,
+              opacity: style.opacity,
+              cursor: style.cursor,
+            };
+          });
+        const off = channelsRegion
+          .getByRole("button", { name: "Analytics" })
+          .last();
+        assert.equal(await off.getAttribute("aria-pressed"), "false");
+        const on = channelsRegion
+          .getByRole("button", { name: "Publish" })
+          .last();
+        const [onLook, offLook, unavailableLook] = await Promise.all(
+          [on, off, unsupported].map(look),
+        );
+        assert.equal(offLook.border.startsWith("solid"), true);
+        assert.equal(offLook.opacity, "1");
+        assert.notEqual(offLook.color, unavailableLook.color);
+        assert.notEqual(offLook.background, unavailableLook.background);
+        assert.notEqual(onLook.background, unavailableLook.background);
+        assert.equal(unavailableLook.border.endsWith("rgba(0, 0, 0, 0)"), true);
+        assert.equal(unavailableLook.cursor, "not-allowed");
+        assert.equal(await unsupported.locator("svg").count(), 1);
+        assert.equal(await off.locator("svg").count(), 0);
+        if (screenshots !== null) {
+          await channelsRegion.screenshot({
+            path: join(screenshots, `${name}-switches.png`),
+          });
+        }
+        await channelsRegion.getByText("Authorization ended").waitFor();
+        assert.equal(
+          await channelsRegion
+            .getByRole("link", { name: "Reconnect" })
+            .getAttribute("href"),
+          "#oauth-pinterest",
+        );
+        await audit(page, `${name}-channels-list`);
+        await channelsRegion
+          .getByRole("button", { name: "Connect", exact: true })
+          .click();
+        const connect = page.getByRole("dialog", { name: "Connect a channel" });
+        await connect.getByRole("option", { name: "YouTube" }).waitFor();
+        const mark = await connect.locator(".od-network").first().boundingBox();
+        assert.equal(mark.width, mark.height, "a network mark is round");
+        await audit(page, `${name}-connect`);
+        await connect.getByRole("option", { name: "Bluesky" }).click();
+        const form = page.getByRole("dialog", { name: "Bluesky" });
+        await form.getByLabel("Handle").fill("bad");
+        await form.getByLabel("App password").fill("abcd-efgh");
+        await page.keyboard.press("Enter");
+        await form.getByRole("alert").waitFor();
+        await form.getByLabel("Handle").fill("vincent.bsky.social");
+        await page.keyboard.press("Enter");
+        await form.waitFor({ state: "hidden" });
+        await channelsRegion.getByText("vincent.bsky.social").first().waitFor();
+        await channelsRegion
+          .getByRole("button", { name: "More actions: vincent.bsky.social" })
+          .click();
+        await page.getByRole("menuitem", { name: "Disconnect" }).click();
+        await page
+          .getByRole("dialog", { name: "Disconnect this channel?" })
+          .getByRole("button", { name: "Disconnect" })
+          .click();
+        await channelsRegion
+          .getByRole("button", { name: "More actions: vincent.bsky.social" })
+          .waitFor({ state: "detached" });
 
-      // Unselected chips fade as a whole, and the host can change that value.
-      const opacityOf = (chip) =>
-        chip.evaluate((element) => getComputedStyle(element).opacity);
-      const unselectedTag = page.getByRole("button", {
-        name: "#filter-2",
-        exact: true,
-      });
-      const selectedTag = page.getByRole("button", {
-        name: "#filter-1",
-        exact: true,
-      });
-      assert.equal(await opacityOf(unselectedTag), "0.6");
-      assert.equal(await opacityOf(selectedTag), "1");
-      assert.equal(
-        await unselectedTag.evaluate(
-          (element) => getComputedStyle(element).borderStyle,
-        ),
-        "dashed",
-      );
-      await page.evaluate(() =>
-        document.documentElement.style.setProperty(
-          "--od-tag-unselected-opacity",
-          "0.75",
-        ),
-      );
-      assert.equal(await opacityOf(unselectedTag), "0.75");
-      assert.equal(await opacityOf(selectedTag), "1");
-      await page.evaluate(() =>
-        document.documentElement.style.removeProperty(
-          "--od-tag-unselected-opacity",
-        ),
-      );
+        // A token shows its secret one time.
+        await page.getByText("No tokens").waitFor();
+        await page.getByRole("button", { name: "New token" }).click();
+        const create = page.getByRole("dialog", { name: "New API token" });
+        await create.waitFor();
+        const submit = create.getByRole("button", { name: "Create token" });
+        assert.equal(await submit.isDisabled(), true);
+        await create.getByLabel("Name").fill("songs agent");
+        await page.keyboard.press("Enter");
+        const reveal = page.getByRole("dialog", { name: "API token created" });
+        await reveal.waitFor();
+        const value = reveal
+          .getByRole("figure", { name: "API token" })
+          .locator("code");
+        assert.equal(
+          await value.textContent(),
+          "pst_3f9a7c2e41b85d06c9e1f4a7b2d8",
+        );
+        const bounds = await reveal.boundingBox();
+        assert.ok(bounds.width < width);
+        await audit(page, `${name}-token`);
+        await reveal.getByRole("button", { name: "I saved it" }).click();
+        await reveal.waitFor({ state: "detached" });
+        await page.getByText("songs agent").waitFor();
+        assert.equal(await page.getByText("pst_3f9a").count(), 0);
+        await page.getByRole("button", { name: "Revoke: songs agent" }).click();
+        await page
+          .getByRole("dialog", { name: "Revoke this token?" })
+          .getByRole("button", { name: "Revoke" })
+          .click();
+        await page.getByText("No tokens").waitFor();
 
-      // A tag chip with a handler is a toggle.
-      const chip = page.getByRole("button", { name: "#short" });
-      assert.equal(await opacityOf(chip), "0.6");
-      await chip.click();
-      assert.equal(await chip.getAttribute("aria-pressed"), "true");
-      assert.equal(await opacityOf(chip), "1");
+        // Tabs move with the arrow keys.
+        await page.getByRole("tab", { name: /Inbox/ }).focus();
+        await page.keyboard.press("ArrowRight");
+        assert.equal(
+          await page.locator("#panel-text").textContent(),
+          "replied",
+        );
+        await page.keyboard.press("End");
+        assert.equal(
+          await page.locator("#panel-text").textContent(),
+          "ignored",
+        );
+        await page.keyboard.press("ArrowRight");
+        assert.equal(await page.locator("#panel-text").textContent(), "inbox");
 
-      // The textarea grows with its content.
-      const reply = page.getByLabel("Reply");
-      const before = (await reply.boundingBox()).height;
-      await reply.fill("one\ntwo\nthree\nfour\nfive");
-      assert.ok((await reply.boundingBox()).height > before);
+        // Twelve tag colours, each different. The loading sign fades and does
+        // not turn with reduced motion.
+        const tagFills = await page
+          .locator("#tag-colors .od-tag")
+          .evaluateAll((tags) =>
+            tags.map((tag) => getComputedStyle(tag).backgroundColor),
+          );
+        assert.equal(new Set(tagFills).size, 12);
+        assert.equal(
+          await page
+            .getByRole("status", { name: "Loading" })
+            .locator(".od-loading-ring")
+            .evaluate((ring) => getComputedStyle(ring).animationName),
+          "od-loading-fade",
+        );
+        assert.equal(
+          await page
+            .getByRole("button", { name: "Saving" })
+            .first()
+            .isDisabled(),
+          true,
+        );
+        // Each network mark has the network name as a tooltip.
+        assert.equal(
+          await page
+            .locator(".od-network")
+            .evaluateAll((marks) => marks.every((mark) => mark.title !== "")),
+          true,
+        );
 
-      // Sign-in shows the failure and permits a retry.
-      await page.goto(`${pageUrl}#sign-in`);
-      await page.reload();
-      const action = page.getByRole("button", {
-        name: "Sign in with a passkey",
-      });
-      await action.click();
-      await page.getByRole("alert").waitFor();
-      assert.equal(await action.isEnabled(), true);
-      await audit(page, `${name}-sign-in`);
+        // Unselected chips fade as a whole, and the host can change that value.
+        const opacityOf = (chip) =>
+          chip.evaluate((element) => getComputedStyle(element).opacity);
+        const unselectedTag = page.getByRole("button", {
+          name: "#filter-2",
+          exact: true,
+        });
+        const selectedTag = page.getByRole("button", {
+          name: "#filter-1",
+          exact: true,
+        });
+        assert.equal(await opacityOf(unselectedTag), "0.6");
+        assert.equal(await opacityOf(selectedTag), "1");
+        assert.equal(
+          await unselectedTag.evaluate(
+            (element) => getComputedStyle(element).borderStyle,
+          ),
+          "dashed",
+        );
+        await page.evaluate(() =>
+          document.documentElement.style.setProperty(
+            "--od-tag-unselected-opacity",
+            "0.75",
+          ),
+        );
+        assert.equal(await opacityOf(unselectedTag), "0.75");
+        assert.equal(await opacityOf(selectedTag), "1");
+        await page.evaluate(() =>
+          document.documentElement.style.removeProperty(
+            "--od-tag-unselected-opacity",
+          ),
+        );
 
-      assert.deepEqual(errors, []);
-      await context.close();
-    }
-  }
+        // A tag chip with a handler is a toggle.
+        const chip = page.getByRole("button", { name: "#short" });
+        assert.equal(await opacityOf(chip), "0.6");
+        await chip.click();
+        assert.equal(await chip.getAttribute("aria-pressed"), "true");
+        assert.equal(await opacityOf(chip), "1");
+
+        // The textarea grows with its content.
+        const reply = page.getByLabel("Reply");
+        const before = (await reply.boundingBox()).height;
+        await reply.fill("one\ntwo\nthree\nfour\nfive");
+        assert.ok((await reply.boundingBox()).height > before);
+
+        // Sign-in shows the failure and permits a retry.
+        await page.goto(`${pageUrl}#sign-in`);
+        await page.reload();
+        const action = page.getByRole("button", {
+          name: "Sign in with a passkey",
+        });
+        await action.click();
+        await page.getByRole("alert").waitFor();
+        assert.equal(await action.isEnabled(), true);
+        await audit(page, `${name}-sign-in`);
+
+        assert.deepEqual(errors, []);
+        await context.close();
+      }),
+    ),
+  );
 } finally {
   await browser.close();
   rmSync(directory, { recursive: true, force: true });

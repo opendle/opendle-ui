@@ -1,0 +1,25 @@
+{
+  "vulnerabilities": {
+    "cross-spawn": {
+      "severity": "critical",
+      "via": [
+        {
+          "title": "Command injection",
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+          "severity": "critical"
+        }
+      ]
+    },
+    "eslint": { "severity": "critical", "via": ["cross-spawn"] },
+    "glob": {
+      "severity": "moderate",
+      "via": [
+        {
+          "title": "Slow pattern",
+          "url": "https://github.com/advisories/GHSA-aaaa-bbbb-cccc",
+          "severity": "moderate"
+        }
+      ]
+    }
+  }
+}

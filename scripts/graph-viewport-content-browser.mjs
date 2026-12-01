@@ -158,99 +158,356 @@ async function noOverflow(page) {
   return m;
 }
 try {
-  for (const size of [
-    { width: 1440, height: 1000 },
-    { width: 1100, height: 800 },
-    { width: 390, height: 844 },
-  ]) {
-    for (const textScale of [1, 2]) {
-      const context = await browser.newContext({
-        viewport: size,
-        deviceScaleFactor: 1,
-      });
-      const page = await context.newPage();
-      page.on("pageerror", (error) => errors.push(error.message));
-      page.on("console", (message) => {
-        if (message.type() === "error") errors.push(message.text());
-      });
-      // CSS environment substitution supplies deterministic unequal physical safe areas.
-      const safeCss = css
-        .replaceAll(
-          "env(safe-area-inset-left)",
-          "var(--fixture-safe-left, 0px)",
-        )
-        .replaceAll(
-          "env(safe-area-inset-right)",
-          "var(--fixture-safe-right, 0px)",
+  // Each size and text scale has its own context: they run at the same time.
+  await Promise.all(
+    [
+      { width: 1440, height: 1000 },
+      { width: 1100, height: 800 },
+      { width: 390, height: 844 },
+    ].flatMap((size) =>
+      [1, 2].map(async (textScale) => {
+        const context = await browser.newContext({
+          viewport: size,
+          deviceScaleFactor: 1,
+        });
+        const page = await context.newPage();
+        page.on("pageerror", (error) => errors.push(error.message));
+        page.on("console", (message) => {
+          if (message.type() === "error") errors.push(message.text());
+        });
+        // CSS environment substitution supplies deterministic unequal physical safe areas.
+        const safeCss = css
+          .replaceAll(
+            "env(safe-area-inset-left)",
+            "var(--fixture-safe-left, 0px)",
+          )
+          .replaceAll(
+            "env(safe-area-inset-right)",
+            "var(--fixture-safe-right, 0px)",
+          );
+        await page.setContent(
+          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Graph viewport content</title><style>${safeCss}html{font-size:${textScale * 100}%}body{margin:0;background:#182023;color:#e5ebe7}#root,main{height:100dvh}main{min-width:0}.fixture-oversized .od-relationship-graph-board{min-width:1800px}input{max-width:100%}</style></head><body><div id="root"></div></body></html>`,
         );
-      await page.setContent(
-        `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Graph viewport content</title><style>${safeCss}html{font-size:${textScale * 100}%}body{margin:0;background:#182023;color:#e5ebe7}#root,main{height:100dvh}main{min-width:0}.fixture-oversized .od-relationship-graph-board{min-width:1800px}input{max-width:100%}</style></head><body><div id="root"></div></body></html>`,
-      );
-      await page.addScriptTag({ content: bundle.outputFiles[0].text });
-      await page.waitForFunction(() => typeof window.configure === "function");
-      for (const kind of ["tree", "relations"]) {
-        await configure(page, {
-          kind,
-          state: "stale",
-          edge: true,
-          oversized: true,
-        });
-        const viewport = page.getByRole("region", {
-          name:
-            kind === "tree" ? "Exact tree viewport" : "Exact records viewport",
-          exact: true,
-        });
-        await viewport.waitFor();
-        for (const state of ["loading", "stale", "error", "empty"]) {
-          await configure(page, { state });
-          await viewport.evaluate((element) => {
-            element.scrollTop = 0;
-            element.scrollLeft = 0;
+        await page.addScriptTag({ content: bundle.outputFiles[0].text });
+        await page.waitForFunction(
+          () => typeof window.configure === "function",
+        );
+        for (const kind of ["tree", "relations"]) {
+          await configure(page, {
+            kind,
+            state: "stale",
+            edge: true,
+            oversized: true,
           });
-          const m = await noOverflow(page);
-          near(
-            m.content.width,
-            m.viewport.width,
-            "Content uses viewport width",
-          );
-          near(m.content.x, m.viewport.x, "Content starts at viewport edge");
-          assert.ok(
-            m.canvas.y >= m.content.bottom - 1,
-            "Board follows state content",
-          );
-          near(m.padding[0], m.gutter, "Left shared inset");
-          near(m.padding[1], m.gutter, "Right shared inset");
-          assert.deepEqual(
-            m.emptyPadding,
-            ["0px", "0px"],
-            "Nested state has no second inset",
-          );
-          if (state !== "empty")
-            assert.equal(
-              await viewport
-                .locator(kind === "tree" ? ".od-graph-node" : "[data-node-id]")
-                .count(),
-              kind === "tree" ? 1 : 72,
+          const viewport = page.getByRole("region", {
+            name:
+              kind === "tree"
+                ? "Exact tree viewport"
+                : "Exact records viewport",
+            exact: true,
+          });
+          await viewport.waitFor();
+          for (const state of ["loading", "stale", "error", "empty"]) {
+            await configure(page, { state });
+            await viewport.evaluate((element) => {
+              element.scrollTop = 0;
+              element.scrollLeft = 0;
+            });
+            const m = await noOverflow(page);
+            near(
+              m.content.width,
+              m.viewport.width,
+              "Content uses viewport width",
             );
-          const axe = await new AxeBuilder({ page }).analyze();
+            near(m.content.x, m.viewport.x, "Content starts at viewport edge");
+            assert.ok(
+              m.canvas.y >= m.content.bottom - 1,
+              "Board follows state content",
+            );
+            near(m.padding[0], m.gutter, "Left shared inset");
+            near(m.padding[1], m.gutter, "Right shared inset");
+            assert.deepEqual(
+              m.emptyPadding,
+              ["0px", "0px"],
+              "Nested state has no second inset",
+            );
+            if (state !== "empty")
+              assert.equal(
+                await viewport
+                  .locator(
+                    kind === "tree" ? ".od-graph-node" : "[data-node-id]",
+                  )
+                  .count(),
+                kind === "tree" ? 1 : 72,
+              );
+            const axe = await new AxeBuilder({ page }).analyze();
+            assert.deepEqual(
+              axe.violations,
+              [],
+              `${kind} ${size.width} ${textScale} ${state}`,
+            );
+            await page.screenshot({
+              path: join(
+                screenshotDirectory,
+                `${kind}-${size.width}-${textScale}-${state}.png`,
+              ),
+            });
+            if (state === "error" || state === "empty") {
+              const before = Number(
+                await page
+                  .locator("output[data-retries]")
+                  .getAttribute("data-retries"),
+              );
+              await page.getByRole("button", { name: "Retry records" }).focus();
+              await page.keyboard.press("Enter");
+              await settle(page);
+              assert.equal(
+                Number(
+                  await page
+                    .locator("output[data-retries]")
+                    .getAttribute("data-retries"),
+                ),
+                before + 1,
+              );
+              await page
+                .getByRole("heading", { name: "Loading records" })
+                .waitFor();
+            }
+          }
+          await configure(page, { state: "stale" });
+          await page.evaluate(() => {
+            document.documentElement.style.setProperty(
+              "--fixture-safe-left",
+              "137px",
+            );
+            document.documentElement.style.setProperty(
+              "--fixture-safe-right",
+              "9px",
+            );
+          });
+          let m = await noOverflow(page);
+          near(m.padding[0], Math.max(m.gutter, 137), "Physical left maximum");
+          near(m.padding[1], Math.max(m.gutter, 9), "Physical right maximum");
+          assert.deepEqual(m.emptyPadding, ["0px", "0px"]);
+          await page.screenshot({
+            path: join(
+              screenshotDirectory,
+              `${kind}-${size.width}-${textScale}-safe.png`,
+            ),
+          });
+          await page.evaluate(() => {
+            document.documentElement.style.setProperty(
+              "--fixture-safe-left",
+              "9px",
+            );
+            document.documentElement.style.setProperty(
+              "--fixture-safe-right",
+              "137px",
+            );
+          });
+          m = await noOverflow(page);
+          near(
+            m.padding[0],
+            Math.max(m.gutter, 9),
+            "Swapped physical left maximum",
+          );
+          near(
+            m.padding[1],
+            Math.max(m.gutter, 137),
+            "Swapped physical right maximum",
+          );
+          assert.ok(
+            await page.locator(".od-graph-toolbar").evaluate((toolbar) =>
+              [...toolbar.querySelectorAll("input,button")].every((control) => {
+                const r = control.getBoundingClientRect();
+                return r.left >= 0 && r.right <= innerWidth;
+              }),
+            ),
+            "Safe areas do not clip toolbar controls",
+          );
+          const before = m.toolbar;
+          await viewport.evaluate((element) => {
+            element.scrollLeft = 180;
+            element.scrollTop = 240;
+          });
+          assert.ok(
+            await viewport.evaluate(
+              (element) => element.scrollLeft > 0 && element.scrollTop > 0,
+            ),
+            "Both local axes scroll",
+          );
+          m = await noOverflow(page);
+          near(m.toolbar.x, before.x, "Toolbar x stays fixed");
+          near(m.toolbar.y, before.y, "Toolbar y stays fixed");
+          await viewport.evaluate((element) => {
+            element.scrollLeft = 0;
+            element.scrollTop = 0;
+          });
+          await page.evaluate(() => {
+            document.documentElement.style.removeProperty(
+              "--fixture-safe-left",
+            );
+            document.documentElement.style.removeProperty(
+              "--fixture-safe-right",
+            );
+          });
+          const node = viewport.locator(
+            kind === "tree" ? ".od-graph-node" : '[data-node-id="Sources0"]',
+          );
+          await node.click();
+          const dialog = page.getByRole("dialog", { name: "Selected record" });
+          await dialog.waitFor();
+          await dialog.getByLabel("Record name").fill("Unsaved name");
+          const original = await node.elementHandle();
+          const originalDialog = await dialog.elementHandle();
+          for (const state of ["loading", "stale", "error"]) {
+            await configure(page, { state });
+            assert.equal(
+              await node.evaluate((element, old) => element === old, original),
+              true,
+              "Selected control stays mounted",
+            );
+            assert.equal(
+              await dialog.evaluate(
+                (element, old) => element === old,
+                originalDialog,
+              ),
+              true,
+              "Inspector stays mounted",
+            );
+            assert.equal(
+              await dialog.getByLabel("Record name").inputValue(),
+              "Unsaved name",
+            );
+            assert.equal(
+              await page
+                .locator("output[data-retries]")
+                .getAttribute("data-selected"),
+              kind === "tree" ? "tree" : "Sources0",
+            );
+          }
+          await noOverflow(page);
           assert.deepEqual(
-            axe.violations,
+            (await new AxeBuilder({ page }).analyze()).violations,
             [],
-            `${kind} ${size.width} ${textScale} ${state}`,
           );
           await page.screenshot({
             path: join(
               screenshotDirectory,
-              `${kind}-${size.width}-${textScale}-${state}.png`,
+              `${kind}-${size.width}-${textScale}-inspector.png`,
             ),
           });
-          if (state === "error" || state === "empty") {
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "detached" });
+          await settle(page);
+          assert.equal(
+            await node.evaluate(
+              (element) => element === document.activeElement,
+            ),
+            true,
+            "Escape returns to retained opener",
+          );
+        }
+        // Omitted content keeps default labels and small-tree geometry in all page modes.
+        for (const edge of [true, false, undefined]) {
+          await configure(page, {
+            kind: "tree",
+            state: "omitted",
+            oversized: false,
+            edge,
+          });
+          const before = await metrics(page);
+          for (const state of ["false", "fragment"]) {
+            await configure(page, { state });
+            assert.equal(
+              await page.locator(".od-graph-viewport-content").count(),
+              0,
+            );
+            assert.deepEqual((await metrics(page)).canvas, before.canvas);
+          }
+          await configure(page, { state: "stale" });
+          const after = await noOverflow(page);
+          near(
+            after.canvas.x + after.canvas.width / 2,
+            after.viewport.x + after.viewport.width / 2,
+            "Small tree centered horizontally",
+          );
+          const free =
+            after.viewport.bottom - after.content.bottom - after.canvas.height;
+          near(
+            after.canvas.y,
+            after.content.bottom + Math.max(0, free) / 2,
+            "Small tree centered below state",
+          );
+        }
+        await configure(page, {
+          kind: "relations",
+          state: "omitted",
+          defaultLabel: true,
+          edge: true,
+        });
+        await page
+          .getByRole("region", { name: "Relations viewport", exact: true })
+          .waitFor();
+        // An overlay starts just above the 48rem host boundary, including at 200% text.
+        await page.setViewportSize({
+          width: 48 * 16 * textScale + 1,
+          height: 1000,
+        });
+        for (const kind of ["tree", "relations"]) {
+          for (const oversized of [false, true]) {
+            await configure(page, {
+              kind,
+              state: "error",
+              edge: true,
+              oversized,
+              defaultLabel: false,
+            });
+            const node = page.locator(
+              kind === "tree" ? ".od-graph-node" : '[data-node-id="Sources0"]',
+            );
+            await node.click();
+            const dialog = page.getByRole("dialog", {
+              name: "Selected record",
+            });
+            await dialog.getByLabel("Record name").fill("Keep this draft");
+            assert.equal(await dialog.getAttribute("data-mode"), "overlay");
+            const retry = page.getByRole("button", { name: "Retry records" });
+            for (
+              let step = 0;
+              step < 8 &&
+              !(await retry.evaluate(
+                (element) => element === document.activeElement,
+              ));
+              step++
+            )
+              await page.keyboard.press("Shift+Tab");
+            assert.ok(
+              await retry.evaluate(
+                (element) => element === document.activeElement,
+              ),
+              "Retry is in the native Tab order",
+            );
+            assert.ok(
+              await retry.evaluate((element) => {
+                const r = element.getBoundingClientRect();
+                return [
+                  [r.left + 3, r.y + r.height / 2],
+                  [r.right - 3, r.y + r.height / 2],
+                  [r.x + r.width / 2, r.top + 3],
+                  [r.x + r.width / 2, r.bottom - 3],
+                  [r.x + r.width / 2, r.y + r.height / 2],
+                ].every(([x, y]) =>
+                  element.contains(document.elementFromPoint(x, y)),
+                );
+              }),
+              "Focused Retry is not covered by the overlay",
+            );
             const before = Number(
               await page
                 .locator("output[data-retries]")
                 .getAttribute("data-retries"),
             );
-            await page.getByRole("button", { name: "Retry records" }).focus();
             await page.keyboard.press("Enter");
             await settle(page);
             assert.equal(
@@ -261,320 +518,82 @@ try {
               ),
               before + 1,
             );
-            await page
-              .getByRole("heading", { name: "Loading records" })
-              .waitFor();
-          }
-        }
-        await configure(page, { state: "stale" });
-        await page.evaluate(() => {
-          document.documentElement.style.setProperty(
-            "--fixture-safe-left",
-            "137px",
-          );
-          document.documentElement.style.setProperty(
-            "--fixture-safe-right",
-            "9px",
-          );
-        });
-        let m = await noOverflow(page);
-        near(m.padding[0], Math.max(m.gutter, 137), "Physical left maximum");
-        near(m.padding[1], Math.max(m.gutter, 9), "Physical right maximum");
-        assert.deepEqual(m.emptyPadding, ["0px", "0px"]);
-        await page.screenshot({
-          path: join(
-            screenshotDirectory,
-            `${kind}-${size.width}-${textScale}-safe.png`,
-          ),
-        });
-        await page.evaluate(() => {
-          document.documentElement.style.setProperty(
-            "--fixture-safe-left",
-            "9px",
-          );
-          document.documentElement.style.setProperty(
-            "--fixture-safe-right",
-            "137px",
-          );
-        });
-        m = await noOverflow(page);
-        near(
-          m.padding[0],
-          Math.max(m.gutter, 9),
-          "Swapped physical left maximum",
-        );
-        near(
-          m.padding[1],
-          Math.max(m.gutter, 137),
-          "Swapped physical right maximum",
-        );
-        assert.ok(
-          await page.locator(".od-graph-toolbar").evaluate((toolbar) =>
-            [...toolbar.querySelectorAll("input,button")].every((control) => {
-              const r = control.getBoundingClientRect();
-              return r.left >= 0 && r.right <= innerWidth;
-            }),
-          ),
-          "Safe areas do not clip toolbar controls",
-        );
-        const before = m.toolbar;
-        await viewport.evaluate((element) => {
-          element.scrollLeft = 180;
-          element.scrollTop = 240;
-        });
-        assert.ok(
-          await viewport.evaluate(
-            (element) => element.scrollLeft > 0 && element.scrollTop > 0,
-          ),
-          "Both local axes scroll",
-        );
-        m = await noOverflow(page);
-        near(m.toolbar.x, before.x, "Toolbar x stays fixed");
-        near(m.toolbar.y, before.y, "Toolbar y stays fixed");
-        await viewport.evaluate((element) => {
-          element.scrollLeft = 0;
-          element.scrollTop = 0;
-        });
-        await page.evaluate(() => {
-          document.documentElement.style.removeProperty("--fixture-safe-left");
-          document.documentElement.style.removeProperty("--fixture-safe-right");
-        });
-        const node = viewport.locator(
-          kind === "tree" ? ".od-graph-node" : '[data-node-id="Sources0"]',
-        );
-        await node.click();
-        const dialog = page.getByRole("dialog", { name: "Selected record" });
-        await dialog.waitFor();
-        await dialog.getByLabel("Record name").fill("Unsaved name");
-        const original = await node.elementHandle();
-        const originalDialog = await dialog.elementHandle();
-        for (const state of ["loading", "stale", "error"]) {
-          await configure(page, { state });
-          assert.equal(
-            await node.evaluate((element, old) => element === old, original),
-            true,
-            "Selected control stays mounted",
-          );
-          assert.equal(
-            await dialog.evaluate(
-              (element, old) => element === old,
-              originalDialog,
-            ),
-            true,
-            "Inspector stays mounted",
-          );
-          assert.equal(
-            await dialog.getByLabel("Record name").inputValue(),
-            "Unsaved name",
-          );
-          assert.equal(
-            await page
-              .locator("output[data-retries]")
-              .getAttribute("data-selected"),
-            kind === "tree" ? "tree" : "Sources0",
-          );
-        }
-        await noOverflow(page);
-        assert.deepEqual(
-          (await new AxeBuilder({ page }).analyze()).violations,
-          [],
-        );
-        await page.screenshot({
-          path: join(
-            screenshotDirectory,
-            `${kind}-${size.width}-${textScale}-inspector.png`,
-          ),
-        });
-        await page.keyboard.press("Escape");
-        await dialog.waitFor({ state: "detached" });
-        await settle(page);
-        assert.equal(
-          await node.evaluate((element) => element === document.activeElement),
-          true,
-          "Escape returns to retained opener",
-        );
-      }
-      // Omitted content keeps default labels and small-tree geometry in all page modes.
-      for (const edge of [true, false, undefined]) {
-        await configure(page, {
-          kind: "tree",
-          state: "omitted",
-          oversized: false,
-          edge,
-        });
-        const before = await metrics(page);
-        for (const state of ["false", "fragment"]) {
-          await configure(page, { state });
-          assert.equal(
-            await page.locator(".od-graph-viewport-content").count(),
-            0,
-          );
-          assert.deepEqual((await metrics(page)).canvas, before.canvas);
-        }
-        await configure(page, { state: "stale" });
-        const after = await noOverflow(page);
-        near(
-          after.canvas.x + after.canvas.width / 2,
-          after.viewport.x + after.viewport.width / 2,
-          "Small tree centered horizontally",
-        );
-        const free =
-          after.viewport.bottom - after.content.bottom - after.canvas.height;
-        near(
-          after.canvas.y,
-          after.content.bottom + Math.max(0, free) / 2,
-          "Small tree centered below state",
-        );
-      }
-      await configure(page, {
-        kind: "relations",
-        state: "omitted",
-        defaultLabel: true,
-        edge: true,
-      });
-      await page
-        .getByRole("region", { name: "Relations viewport", exact: true })
-        .waitFor();
-      // An overlay starts just above the 48rem host boundary, including at 200% text.
-      await page.setViewportSize({
-        width: 48 * 16 * textScale + 1,
-        height: 1000,
-      });
-      for (const kind of ["tree", "relations"]) {
-        for (const oversized of [false, true]) {
-          await configure(page, {
-            kind,
-            state: "error",
-            edge: true,
-            oversized,
-            defaultLabel: false,
-          });
-          const node = page.locator(
-            kind === "tree" ? ".od-graph-node" : '[data-node-id="Sources0"]',
-          );
-          await node.click();
-          const dialog = page.getByRole("dialog", { name: "Selected record" });
-          await dialog.getByLabel("Record name").fill("Keep this draft");
-          assert.equal(await dialog.getAttribute("data-mode"), "overlay");
-          const retry = page.getByRole("button", { name: "Retry records" });
-          for (
-            let step = 0;
-            step < 8 &&
-            !(await retry.evaluate(
-              (element) => element === document.activeElement,
-            ));
-            step++
-          )
-            await page.keyboard.press("Shift+Tab");
-          assert.ok(
-            await retry.evaluate(
-              (element) => element === document.activeElement,
-            ),
-            "Retry is in the native Tab order",
-          );
-          assert.ok(
-            await retry.evaluate((element) => {
-              const r = element.getBoundingClientRect();
-              return [
-                [r.left + 3, r.y + r.height / 2],
-                [r.right - 3, r.y + r.height / 2],
-                [r.x + r.width / 2, r.top + 3],
-                [r.x + r.width / 2, r.bottom - 3],
-                [r.x + r.width / 2, r.y + r.height / 2],
-              ].every(([x, y]) =>
-                element.contains(document.elementFromPoint(x, y)),
-              );
-            }),
-            "Focused Retry is not covered by the overlay",
-          );
-          const before = Number(
-            await page
-              .locator("output[data-retries]")
-              .getAttribute("data-retries"),
-          );
-          await page.keyboard.press("Enter");
-          await settle(page);
-          assert.equal(
-            Number(
-              await page
-                .locator("output[data-retries]")
-                .getAttribute("data-retries"),
-            ),
-            before + 1,
-          );
-          assert.equal(
-            await dialog.getByLabel("Record name").inputValue(),
-            "Keep this draft",
-          );
-          await configure(page, { state: "error" });
-          const viewport = page.locator(
-            ".od-graph-viewport, .od-relationship-graph-viewport",
-          );
-          await viewport.evaluate((element) => {
-            element.scrollTop = 0;
-            element.scrollLeft = 200;
-          });
-          await retry.click();
-          await settle(page);
-          assert.equal(
-            Number(
-              await page
-                .locator("output[data-retries]")
-                .getAttribute("data-retries"),
-            ),
-            before + 2,
-          );
-          assert.equal(
-            await dialog.getByLabel("Record name").inputValue(),
-            "Keep this draft",
-          );
-          await noOverflow(page);
-          await configure(page, { state: "error" });
-          await retry.focus();
-          assert.deepEqual(
-            (await new AxeBuilder({ page }).analyze()).violations,
-            [],
-          );
-          await page.screenshot({
-            path: join(
-              screenshotDirectory,
-              `${kind}-${size.width}-${textScale}-overlay-${oversized}.png`,
-            ),
-          });
-          if (oversized) {
-            await configure(page, { state: "omitted" });
+            assert.equal(
+              await dialog.getByLabel("Record name").inputValue(),
+              "Keep this draft",
+            );
+            await configure(page, { state: "error" });
+            const viewport = page.locator(
+              ".od-graph-viewport, .od-relationship-graph-viewport",
+            );
             await viewport.evaluate((element) => {
-              element.scrollLeft = 24;
               element.scrollTop = 0;
+              element.scrollLeft = 200;
             });
-            const scrollBefore = await viewport.evaluate(
-              (element) => element.scrollLeft,
-            );
-            assert.ok(scrollBefore > 0);
-            await page
-              .getByRole("button", { name: "Refresh records" })
-              .evaluate((element) => element.focus({ preventScroll: true }));
+            await retry.click();
+            await settle(page);
             assert.equal(
-              await viewport.evaluate((element) => element.scrollLeft),
-              scrollBefore,
-              "Toolbar focus does not move omitted-content graph",
+              Number(
+                await page
+                  .locator("output[data-retries]")
+                  .getAttribute("data-retries"),
+              ),
+              before + 2,
             );
+            assert.equal(
+              await dialog.getByLabel("Record name").inputValue(),
+              "Keep this draft",
+            );
+            await noOverflow(page);
+            await configure(page, { state: "error" });
+            await retry.focus();
+            assert.deepEqual(
+              (await new AxeBuilder({ page }).analyze()).violations,
+              [],
+            );
+            await page.screenshot({
+              path: join(
+                screenshotDirectory,
+                `${kind}-${size.width}-${textScale}-overlay-${oversized}.png`,
+              ),
+            });
+            if (oversized) {
+              await configure(page, { state: "omitted" });
+              await viewport.evaluate((element) => {
+                element.scrollLeft = 24;
+                element.scrollTop = 0;
+              });
+              const scrollBefore = await viewport.evaluate(
+                (element) => element.scrollLeft,
+              );
+              assert.ok(scrollBefore > 0);
+              await page
+                .getByRole("button", { name: "Refresh records" })
+                .evaluate((element) => element.focus({ preventScroll: true }));
+              assert.equal(
+                await viewport.evaluate((element) => element.scrollLeft),
+                scrollBefore,
+                "Toolbar focus does not move omitted-content graph",
+              );
+              await dialog
+                .getByLabel("Record name")
+                .evaluate((element) => element.focus({ preventScroll: true }));
+              assert.equal(
+                await viewport.evaluate((element) => element.scrollLeft),
+                scrollBefore,
+                "Inspector focus does not move omitted-content graph",
+              );
+            }
             await dialog
-              .getByLabel("Record name")
-              .evaluate((element) => element.focus({ preventScroll: true }));
-            assert.equal(
-              await viewport.evaluate((element) => element.scrollLeft),
-              scrollBefore,
-              "Inspector focus does not move omitted-content graph",
-            );
+              .getByRole("button", { name: "Close inspector" })
+              .click();
+            await dialog.waitFor({ state: "detached" });
           }
-          await dialog.getByRole("button", { name: "Close inspector" }).click();
-          await dialog.waitFor({ state: "detached" });
         }
-      }
-      await context.close();
-    }
-  }
+        await context.close();
+      }),
+    ),
+  );
   assert.deepEqual(errors, [], "No browser errors");
   console.log(
     `Graph viewport content checks passed. Screenshots: ${screenshotDirectory}`,

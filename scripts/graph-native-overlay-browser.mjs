@@ -272,314 +272,321 @@ try {
   await reachable(page);
   await capture(page, "exact-axe");
   await page.context().close();
-  for (const scale of [1, 2]) {
-    for (const dir of ["ltr", "rtl"]) {
-      const page = await createPage(scale);
-      for (const shape of [
-        { canvasWidth: 668, alignment: "center" },
-        { canvasWidth: 220, alignment: "center" },
-        { canvasWidth: 1800, alignment: "center" },
-        { canvasWidth: 668, alignment: "start" },
-      ]) {
-        const name = `${dir}-${scale}-${shape.alignment}-${shape.canvasWidth}`;
-        await configure(page, {
-          ...shape,
-          scale,
-          canvasWidth: shape.canvasWidth * scale,
-          width: 876 * scale,
-          dir,
-          long: false,
-          notice: false,
-          controlled: false,
-        });
-        const before = await metrics(page);
-        if (
-          shape.alignment === "center" &&
-          shape.canvasWidth * scale < before.viewport.width
-        )
-          near(
-            (before.canvas.left + before.canvas.right) / 2,
-            (before.viewport.left + before.viewport.right) / 2,
-            "Closed small canvas stays centered",
+  // Each scale and direction has its own context: they run at the same time.
+  await Promise.all(
+    [1, 2].flatMap((scale) =>
+      ["ltr", "rtl"].map(async (dir) => {
+        const page = await createPage(scale);
+        for (const shape of [
+          { canvasWidth: 668, alignment: "center" },
+          { canvasWidth: 220, alignment: "center" },
+          { canvasWidth: 1800, alignment: "center" },
+          { canvasWidth: 668, alignment: "start" },
+        ]) {
+          const name = `${dir}-${scale}-${shape.alignment}-${shape.canvasWidth}`;
+          await configure(page, {
+            ...shape,
+            scale,
+            canvasWidth: shape.canvasWidth * scale,
+            width: 876 * scale,
+            dir,
+            long: false,
+            notice: false,
+            controlled: false,
+          });
+          const before = await metrics(page);
+          if (
+            shape.alignment === "center" &&
+            shape.canvasWidth * scale < before.viewport.width
+          )
+            near(
+              (before.canvas.left + before.canvas.right) / 2,
+              (before.viewport.left + before.viewport.right) / 2,
+              "Closed small canvas stays centered",
+            );
+          await page
+            .getByRole("button", { name: "Open record", exact: true })
+            .click();
+          await settle(page);
+          const dialog = page.getByRole("dialog", { name: "Selected record" });
+          assert.equal(await dialog.getAttribute("data-mode"), "overlay");
+          assert.equal(
+            await dialog
+              .getByRole("heading", { name: "Selected record" })
+              .evaluate((e) => e === document.activeElement),
+            true,
+            "Opening focuses heading",
           );
+          const opened = await reachable(page);
+          near(
+            opened.control.width,
+            176 * scale,
+            "Default node width follows text size",
+          );
+          near(
+            opened.canvas.width,
+            before.canvas.width,
+            "Opening preserves native canvas width",
+          );
+          near(
+            opened.viewport.width,
+            before.viewport.width,
+            "Overlay preserves graph width",
+          );
+          near(
+            opened.inspector.width,
+            21 * 16 * scale,
+            "Shared inspector width",
+          );
+          const originalDialog = await dialog.elementHandle();
+          const input = dialog.getByLabel("Record name");
+          await input.fill("Keep this draft");
+          const originalInput = await input.elementHandle();
+          const originalNode = await page
+            .locator('[data-control="end"]')
+            .elementHandle();
+          for (const id of ["start", "end", "start", "end"]) {
+            await select(page, id);
+            await reachable(page, id);
+            assert.equal(
+              await input.evaluate((e) => e === document.activeElement),
+              true,
+              "Selection retains field focus",
+            );
+            assert.equal(await input.inputValue(), "Keep this draft");
+          }
+          await page
+            .getByRole("button", { name: "Add related record", exact: true })
+            .focus();
+          await settle(page);
+          await reachable(page, "action");
+          await input.focus();
+          await select(page, "end");
+          await capture(page, name);
+          for (const width of [
+            69 * 16 * scale + 1,
+            69 * 16 * scale,
+            69 * 16 * scale - 1,
+            48 * 16 * scale + 1,
+            48 * 16 * scale,
+            48 * 16 * scale - 1,
+            876 * scale,
+          ]) {
+            await configure(page, { width });
+            const expected =
+              width >= 69 * 16 * scale
+                ? "split"
+                : width > 48 * 16 * scale
+                  ? "overlay"
+                  : "sheet";
+            assert.equal(
+              await dialog.getAttribute("data-mode"),
+              expected,
+              `${name} width ${width}`,
+            );
+            assert.equal(
+              await dialog.evaluate((e, old) => e === old, originalDialog),
+              true,
+              "Resize keeps same inspector",
+            );
+            assert.equal(
+              await input.evaluate((e, old) => e === old, originalInput),
+              true,
+              "Resize keeps same field",
+            );
+            assert.equal(
+              await input.evaluate((e) => e === document.activeElement),
+              true,
+              "Resize keeps field focus",
+            );
+            assert.equal(await input.inputValue(), "Keep this draft");
+            assert.equal(
+              await page
+                .locator('[data-control="end"]')
+                .evaluate((e, old) => e === old, originalNode),
+              true,
+              "Resize keeps selected node",
+            );
+            if (expected === "overlay") await reachable(page);
+            if (
+              shape.alignment === "center" &&
+              shape.canvasWidth === 668 &&
+              (width === 69 * 16 * scale + 1 || width === 48 * 16 * scale)
+            )
+              await capture(page, `${dir}-${scale}-${expected}`);
+            const m = await metrics(page);
+            assert.ok(
+              m.document[0] <= m.document[2] && m.document[1] <= m.document[3],
+              "Resize has no document overflow",
+            );
+          }
+          await dialog.getByRole("button", { name: "Close inspector" }).click();
+          await settle(page);
+          assert.equal(
+            await page
+              .locator('[data-control="end"]')
+              .evaluate((e) => e === document.activeElement),
+            true,
+            "Close returns focus to exact opener",
+          );
+          const closed = await metrics(page);
+          near(
+            closed.canvas.width,
+            before.canvas.width,
+            "Close preserves canvas width",
+          );
+          if (
+            shape.alignment === "center" &&
+            shape.canvasWidth * scale < closed.viewport.width
+          )
+            near(
+              (closed.canvas.left + closed.canvas.right) / 2,
+              (closed.viewport.left + closed.viewport.right) / 2,
+              "Close restores small canvas centering",
+            );
+        }
+        // A notice and a native canvas share one trailing clearance.
+        await configure(page, {
+          width: 876 * scale,
+          canvasWidth: 1800 * scale,
+          alignment: "center",
+          notice: false,
+          long: true,
+        });
         await page
           .getByRole("button", { name: "Open record", exact: true })
           .click();
         await settle(page);
-        const dialog = page.getByRole("dialog", { name: "Selected record" });
-        assert.equal(await dialog.getAttribute("data-mode"), "overlay");
+        const withoutNotice = await reachable(page);
+        const edgePath = await page
+          .locator(".od-graph-edge path")
+          .first()
+          .getAttribute("d");
+        const node = page.locator('[data-control="end"]');
+        const longNode = await node.elementHandle();
+        await configure(page, { notice: true });
+        const withNotice = await reachable(page);
+        near(
+          withNotice.scrollWidth,
+          Math.max(
+            withoutNotice.scrollWidth,
+            withNotice.clientWidth + 21.875 * 16 * scale,
+          ),
+          "Notice does not add a second trailing inset",
+        );
         assert.equal(
-          await dialog
-            .getByRole("heading", { name: "Selected record" })
-            .evaluate((e) => e === document.activeElement),
+          await node.evaluate((e, old) => e === old, longNode),
           true,
-          "Opening focuses heading",
+          "Notice preserves node DOM",
         );
-        const opened = await reachable(page);
+        assert.equal(
+          await page.locator(".od-graph-edge path").first().getAttribute("d"),
+          edgePath,
+          "Notice preserves connector geometry",
+        );
+        const noticeGeometry = await page
+          .locator(".od-graph-viewport-content")
+          .evaluate((e) => ({
+            width: e.getBoundingClientRect().width,
+            padding: getComputedStyle(e.querySelector(".od-graph-empty-state"))
+              .padding,
+          }));
         near(
-          opened.control.width,
-          176 * scale,
-          "Default node width follows text size",
+          noticeGeometry.width,
+          withNotice.viewport.width,
+          "Notice keeps viewport width",
         );
-        near(
-          opened.canvas.width,
-          before.canvas.width,
-          "Opening preserves native canvas width",
+        assert.equal(
+          noticeGeometry.padding,
+          "0px",
+          "Notice has one content inset",
         );
-        near(
-          opened.viewport.width,
-          before.viewport.width,
-          "Overlay preserves graph width",
-        );
-        near(opened.inspector.width, 21 * 16 * scale, "Shared inspector width");
-        const originalDialog = await dialog.elementHandle();
-        const input = dialog.getByLabel("Record name");
-        await input.fill("Keep this draft");
-        const originalInput = await input.elementHandle();
-        const originalNode = await page
-          .locator('[data-control="end"]')
-          .elementHandle();
-        for (const id of ["start", "end", "start", "end"]) {
+        for (const id of ["start", "end"]) {
+          await revealVertical(page, id);
           await select(page, id);
           await reachable(page, id);
-          assert.equal(
-            await input.evaluate((e) => e === document.activeElement),
-            true,
-            "Selection retains field focus",
-          );
-          assert.equal(await input.inputValue(), "Keep this draft");
         }
+        await revealVertical(page, "action");
         await page
           .getByRole("button", { name: "Add related record", exact: true })
           .focus();
         await settle(page);
         await reachable(page, "action");
-        await input.focus();
-        await select(page, "end");
-        await capture(page, name);
-        for (const width of [
-          69 * 16 * scale + 1,
-          69 * 16 * scale,
-          69 * 16 * scale - 1,
-          48 * 16 * scale + 1,
-          48 * 16 * scale,
-          48 * 16 * scale - 1,
-          876 * scale,
-        ]) {
-          await configure(page, { width });
-          const expected =
-            width >= 69 * 16 * scale
-              ? "split"
-              : width > 48 * 16 * scale
-                ? "overlay"
-                : "sheet";
-          assert.equal(
-            await dialog.getAttribute("data-mode"),
-            expected,
-            `${name} width ${width}`,
-          );
-          assert.equal(
-            await dialog.evaluate((e, old) => e === old, originalDialog),
-            true,
-            "Resize keeps same inspector",
-          );
-          assert.equal(
-            await input.evaluate((e, old) => e === old, originalInput),
-            true,
-            "Resize keeps same field",
-          );
-          assert.equal(
-            await input.evaluate((e) => e === document.activeElement),
-            true,
-            "Resize keeps field focus",
-          );
-          assert.equal(await input.inputValue(), "Keep this draft");
-          assert.equal(
-            await page
-              .locator('[data-control="end"]')
-              .evaluate((e, old) => e === old, originalNode),
-            true,
-            "Resize keeps selected node",
-          );
-          if (expected === "overlay") await reachable(page);
-          if (
-            shape.alignment === "center" &&
-            shape.canvasWidth === 668 &&
-            (width === 69 * 16 * scale + 1 || width === 48 * 16 * scale)
-          )
-            await capture(page, `${dir}-${scale}-${expected}`);
-          const m = await metrics(page);
-          assert.ok(
-            m.document[0] <= m.document[2] && m.document[1] <= m.document[3],
-            "Resize has no document overflow",
-          );
-        }
-        await dialog.getByRole("button", { name: "Close inspector" }).click();
-        await settle(page);
-        assert.equal(
-          await page
-            .locator('[data-control="end"]')
-            .evaluate((e) => e === document.activeElement),
-          true,
-          "Close returns focus to exact opener",
-        );
-        const closed = await metrics(page);
-        near(
-          closed.canvas.width,
-          before.canvas.width,
-          "Close preserves canvas width",
-        );
-        if (
-          shape.alignment === "center" &&
-          shape.canvasWidth * scale < closed.viewport.width
-        )
-          near(
-            (closed.canvas.left + closed.canvas.right) / 2,
-            (closed.viewport.left + closed.viewport.right) / 2,
-            "Close restores small canvas centering",
-          );
-      }
-      // A notice and a native canvas share one trailing clearance.
-      await configure(page, {
-        width: 876 * scale,
-        canvasWidth: 1800 * scale,
-        alignment: "center",
-        notice: false,
-        long: true,
-      });
-      await page
-        .getByRole("button", { name: "Open record", exact: true })
-        .click();
-      await settle(page);
-      const withoutNotice = await reachable(page);
-      const edgePath = await page
-        .locator(".od-graph-edge path")
-        .first()
-        .getAttribute("d");
-      const node = page.locator('[data-control="end"]');
-      const longNode = await node.elementHandle();
-      await configure(page, { notice: true });
-      const withNotice = await reachable(page);
-      near(
-        withNotice.scrollWidth,
-        Math.max(
-          withoutNotice.scrollWidth,
-          withNotice.clientWidth + 21.875 * 16 * scale,
-        ),
-        "Notice does not add a second trailing inset",
-      );
-      assert.equal(
-        await node.evaluate((e, old) => e === old, longNode),
-        true,
-        "Notice preserves node DOM",
-      );
-      assert.equal(
-        await page.locator(".od-graph-edge path").first().getAttribute("d"),
-        edgePath,
-        "Notice preserves connector geometry",
-      );
-      const noticeGeometry = await page
-        .locator(".od-graph-viewport-content")
-        .evaluate((e) => ({
-          width: e.getBoundingClientRect().width,
-          padding: getComputedStyle(e.querySelector(".od-graph-empty-state"))
-            .padding,
-        }));
-      near(
-        noticeGeometry.width,
-        withNotice.viewport.width,
-        "Notice keeps viewport width",
-      );
-      assert.equal(
-        noticeGeometry.padding,
-        "0px",
-        "Notice has one content inset",
-      );
-      for (const id of ["start", "end"]) {
-        await revealVertical(page, id);
-        await select(page, id);
-        await reachable(page, id);
-      }
-      await revealVertical(page, "action");
-      await page
-        .getByRole("button", { name: "Add related record", exact: true })
-        .focus();
-      await settle(page);
-      await reachable(page, "action");
-      await page
-        .getByRole("button", { name: "Refresh records", exact: true })
-        .focus();
-      await settle(page);
-      assert.ok(
         await page
           .getByRole("button", { name: "Refresh records", exact: true })
-          .evaluate((e) => {
-            const b = e.getBoundingClientRect();
-            return e.contains(
-              document.elementFromPoint(
-                b.left + b.width / 2,
-                b.top + b.height / 2,
-              ),
-            );
-          }),
-        "Notice action is not covered",
-      );
-      await revealVertical(page, "end");
-      await page
-        .getByRole("dialog", { name: "Selected record" })
-        .getByLabel("Record name")
-        .focus();
-      await select(page, "end");
-      await reachable(page, "end");
-      await capture(page, `${dir}-${scale}-notice-long`);
-      await page.getByRole("button", { name: "Close inspector" }).click();
-      await settle(page);
-      // Controlled pan/zoom keeps its absolute canvas and zero native margins.
-      await configure(page, {
-        controlled: true,
-        notice: false,
-        long: false,
-        canvasWidth: 668 * scale,
-      });
-      const controlledBefore = await metrics(page);
-      await page
-        .getByRole("button", { name: "Open record", exact: true })
-        .click();
-      await settle(page);
-      const controlledAfter = await metrics(page);
-      assert.equal(controlledBefore.marginEnd, "0px");
-      assert.equal(
-        controlledAfter.marginEnd,
-        "0px",
-        "Native clearance does not enter controlled canvas",
-      );
-      assert.equal(
-        controlledAfter.transform,
-        controlledBefore.transform,
-        "Opening does not change controlled transform",
-      );
-      const viewport = page.getByRole("application", {
-        name: "Native viewport",
-        exact: true,
-      });
-      await viewport.focus();
-      await page.keyboard.press("ArrowLeft");
-      await settle(page);
-      assert.notEqual(
-        (await metrics(page)).transform,
-        controlledAfter.transform,
-        "Controlled keyboard pan remains available",
-      );
-      await page.keyboard.press("+");
-      await settle(page);
-      const zoom = JSON.parse(
-        await page.locator("output").getAttribute("data-viewport"),
-      ).zoom;
-      assert.ok(zoom > 1, "Controlled keyboard zoom remains available");
-      await page.getByRole("button", { name: "Close inspector" }).click();
-      await page.context().close();
-    }
-  }
+          .focus();
+        await settle(page);
+        assert.ok(
+          await page
+            .getByRole("button", { name: "Refresh records", exact: true })
+            .evaluate((e) => {
+              const b = e.getBoundingClientRect();
+              return e.contains(
+                document.elementFromPoint(
+                  b.left + b.width / 2,
+                  b.top + b.height / 2,
+                ),
+              );
+            }),
+          "Notice action is not covered",
+        );
+        await revealVertical(page, "end");
+        await page
+          .getByRole("dialog", { name: "Selected record" })
+          .getByLabel("Record name")
+          .focus();
+        await select(page, "end");
+        await reachable(page, "end");
+        await capture(page, `${dir}-${scale}-notice-long`);
+        await page.getByRole("button", { name: "Close inspector" }).click();
+        await settle(page);
+        // Controlled pan/zoom keeps its absolute canvas and zero native margins.
+        await configure(page, {
+          controlled: true,
+          notice: false,
+          long: false,
+          canvasWidth: 668 * scale,
+        });
+        const controlledBefore = await metrics(page);
+        await page
+          .getByRole("button", { name: "Open record", exact: true })
+          .click();
+        await settle(page);
+        const controlledAfter = await metrics(page);
+        assert.equal(controlledBefore.marginEnd, "0px");
+        assert.equal(
+          controlledAfter.marginEnd,
+          "0px",
+          "Native clearance does not enter controlled canvas",
+        );
+        assert.equal(
+          controlledAfter.transform,
+          controlledBefore.transform,
+          "Opening does not change controlled transform",
+        );
+        const viewport = page.getByRole("application", {
+          name: "Native viewport",
+          exact: true,
+        });
+        await viewport.focus();
+        await page.keyboard.press("ArrowLeft");
+        await settle(page);
+        assert.notEqual(
+          (await metrics(page)).transform,
+          controlledAfter.transform,
+          "Controlled keyboard pan remains available",
+        );
+        await page.keyboard.press("+");
+        await settle(page);
+        const zoom = JSON.parse(
+          await page.locator("output").getAttribute("data-viewport"),
+        ).zoom;
+        assert.ok(zoom > 1, "Controlled keyboard zoom remains available");
+        await page.getByRole("button", { name: "Close inspector" }).click();
+        await page.context().close();
+      }),
+    ),
+  );
   assert.deepEqual(errors, [], "No browser errors");
   console.log("Native graph overlay checks passed.");
 } finally {

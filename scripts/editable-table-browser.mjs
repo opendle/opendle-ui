@@ -70,6 +70,7 @@ function ExplicitFixture() {
   const [deleteCount, setDeleteCount] = useState(0);
   const [failedDeleteOnce, setFailedDeleteOnce] = useState(false);
   const [reorderCount, setReorderCount] = useState(0);
+  const [reorderDoneCount, setReorderDoneCount] = useState(0);
   const [lastReorderIds, setLastReorderIds] = useState("");
   const [createRow, setCreateRow] = useState({
     id: "create-route",
@@ -95,6 +96,7 @@ function ExplicitFixture() {
       <output aria-label="Create count">{createCount}</output>
       <output aria-label="Delete count">{deleteCount}</output>
       <output aria-label="Reorder count">{reorderCount}</output>
+      <output aria-label="Reorder done count">{reorderDoneCount}</output>
       <output aria-label="Last reorder identifiers">{lastReorderIds}</output>
       <button
         type="button"
@@ -148,7 +150,7 @@ function ExplicitFixture() {
         }}
         onCreate={async (_, draft) => {
           setCreateCount((count) => count + 1);
-          await new Promise((resolve) => setTimeout(resolve, 80));
+          await pause();
           setRows((current) => [...current, record("route-created", draft.name, draft.provider)]);
           setCreateRow((row) => ({ ...row, draft: { name: "", provider: "North" }, dirty: false }));
         }}
@@ -158,7 +160,7 @@ function ExplicitFixture() {
             setFailedDeleteOnce(true);
             throw new Error("Expected contained delete failure");
           }
-          await new Promise((resolve) => setTimeout(resolve, 80));
+          await pause();
           setRows((current) => current.filter((row) => row.id !== rowId));
         }}
         onDraftChange={patchRow}
@@ -167,7 +169,7 @@ function ExplicitFixture() {
           : row))}
         onSave={async (rowId) => {
           setSaveCount((count) => count + 1);
-          await new Promise((resolve) => setTimeout(resolve, 80));
+          await pause();
           setRows((current) => current.map((row) => row.id === rowId
             ? { ...row, committedDraft: row.draft, dirty: false, editing: false, stale: false }
             : row));
@@ -184,6 +186,7 @@ function ExplicitFixture() {
               let index = 0;
               return current.map((row) => orderedRowIds.includes(row.id) ? scoped[index++] : row);
             });
+            setReorderDoneCount((count) => count + 1);
           },
         }}
         rows={allRows}
@@ -192,6 +195,16 @@ function ExplicitFixture() {
       />
     </section>
   );
+}
+
+// The test holds the next explicit save, create or delete, checks its pending state,
+// then releases it. Other saves and creates wait 80 ms.
+function pause() {
+  if (!window.holdNext) return new Promise((resolve) => setTimeout(resolve, 80));
+  window.holdNext = false;
+  return new Promise((resolve) => {
+    window.releaseHeld = resolve;
+  });
 }
 
 function AutomaticFixture() {
@@ -547,6 +560,9 @@ try {
     true,
   );
 
+  await desktop.evaluate(() => {
+    window.holdNext = true;
+  });
   await stalePrimaryName.evaluate((input) => {
     input.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }),
@@ -567,6 +583,7 @@ try {
   });
   await savingPrimary.waitFor();
   assert.equal(await savingPrimary.isDisabled(), true);
+  await desktop.evaluate(() => window.releaseHeld());
   await explicitTable
     .getByRole("button", { name: "Edit Server primary route" })
     .waitFor();
@@ -580,6 +597,9 @@ try {
     true,
   );
   await createName.fill("Created route");
+  await desktop.evaluate(() => {
+    window.holdNext = true;
+  });
   await createName.evaluate((input) => {
     input.dispatchEvent(
       new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }),
@@ -598,6 +618,7 @@ try {
   });
   await creatingRoute.waitFor();
   assert.equal(await creatingRoute.isDisabled(), true);
+  await desktop.evaluate(() => window.releaseHeld());
   const createdEdit = explicitTable.getByRole("button", {
     name: "Edit Created route",
   });
@@ -677,6 +698,9 @@ try {
   const confirmDelete = dialog.getByRole("button", {
     name: "Confirm delete Backup route",
   });
+  await desktop.evaluate(() => {
+    window.holdNext = true;
+  });
   await confirmDelete.evaluate((button) => {
     button.click();
     button.click();
@@ -696,6 +720,7 @@ try {
     "2",
     "Same-tick delete must run once.",
   );
+  await desktop.evaluate(() => window.releaseHeld());
   await dialog.waitFor({ state: "hidden" });
   await explicitTable
     .getByText("Backup route", { exact: true })
@@ -724,6 +749,19 @@ try {
     "route-created,route-1,route-3",
     "A scoped reorder must include locked rows in the complete persisted order.",
   );
+  // The table focuses the moved row in the frame after the reorder ends. Wait
+  // for that frame, so that this focus does not move the focus of the next
+  // step.
+  await desktop
+    .getByRole("status", { name: "Reorder done count" })
+    .filter({ hasText: /^1$/ })
+    .waitFor();
+  await desktop.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
 
   const automatic = desktop.getByRole("region", {
     name: "Automatic routes",
@@ -740,11 +778,8 @@ try {
   const automaticCancel = automatic.getByRole("button", {
     name: "Cancel Automatic route",
   });
-  assert.equal(
-    await automaticCancel.evaluate(
-      (element) => element === document.activeElement,
-    ),
-    true,
+  await assertFocused(
+    automaticCancel,
     "Tab must move from the edit controls to the same row action.",
   );
   await automaticCancel.press("Enter");
