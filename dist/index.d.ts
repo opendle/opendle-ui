@@ -98,7 +98,7 @@ export { apiTokenListLabels, avatarUploadLabels, passkeyListLabels, type ApiToke
 export { InlineEditableText, type InlineEditableTextProps, } from "./components/InlineEditableText.js";
 export { ItemList, type ItemListProps } from "./components/ItemList.js";
 export { ItemRow, type ItemRowProps } from "./components/ItemRow.js";
-export { Section, type SectionProps } from "./components/Section.js";
+export { Section, type SectionHelp, type SectionProps, } from "./components/Section.js";
 export { SettingsLayout, type SettingsLayoutProps, type SettingsNavigationGroup, type SettingsNavigationItem, } from "./components/SettingsLayout.js";
 export { PasskeyList, type PasskeyItem, type PasskeyListProps, } from "./components/PasskeyList.js";
 export { SecretValue, type SecretValueProps, } from "./components/SecretValue.js";

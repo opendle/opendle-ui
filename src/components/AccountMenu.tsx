@@ -19,7 +19,9 @@ export interface AccountMenuItem {
   readonly detail?: string;
   /** Mark the selected entry of a section of choices. */
   readonly current?: boolean;
-  readonly onSelect: () => void;
+  /** Open a link in place of calling `onSelect`. External `http(s)` links open in a new tab. */
+  readonly href?: string;
+  readonly onSelect?: () => void;
 }
 
 export interface AccountMenuSection {
@@ -189,39 +191,74 @@ export function AccountMenu({
                   {section.label}
                 </span>
               )}
-              {section.items.map((item) => (
-                <button
-                  aria-checked={item.current}
-                  className="od-account-item"
-                  key={item.id}
-                  onClick={() => {
-                    close(true);
-                    item.onSelect();
-                  }}
-                  role={
-                    item.current === undefined ? "menuitem" : "menuitemradio"
-                  }
-                  tabIndex={item === stop ? 0 : -1}
-                  type="button"
-                >
-                  {item.icon}
-                  {item.detail === undefined ? (
-                    <span>{item.label}</span>
-                  ) : (
-                    <span className="od-account-item-text">
+              {section.items.map((item) => {
+                const body = (
+                  <>
+                    {item.icon}
+                    {item.detail === undefined ? (
                       <span>{item.label}</span>
-                      <small>{item.detail}</small>
-                    </span>
-                  )}
-                  {item.current === true ? (
-                    <Icon
-                      className="od-account-item-check"
-                      name="check"
-                      size={15}
-                    />
-                  ) : null}
-                </button>
-              ))}
+                    ) : (
+                      <span className="od-account-item-text">
+                        <span>{item.label}</span>
+                        <small>{item.detail}</small>
+                      </span>
+                    )}
+                    {item.current === true ? (
+                      <Icon
+                        className="od-account-item-check"
+                        name="check"
+                        size={15}
+                      />
+                    ) : null}
+                  </>
+                );
+                if (item.href !== undefined) {
+                  const external = /^https?:/i.test(item.href);
+                  return (
+                    <a
+                      className="od-account-item"
+                      href={item.href}
+                      key={item.id}
+                      onClick={() => {
+                        close(false);
+                        item.onSelect?.();
+                      }}
+                      {...(external
+                        ? { rel: "noreferrer", target: "_blank" }
+                        : {})}
+                      role="menuitem"
+                      tabIndex={item === stop ? 0 : -1}
+                    >
+                      {body}
+                      {external ? (
+                        <Icon
+                          className="od-account-item-external"
+                          name="external-link"
+                          size={14}
+                        />
+                      ) : null}
+                    </a>
+                  );
+                }
+                return (
+                  <button
+                    aria-checked={item.current}
+                    className="od-account-item"
+                    key={item.id}
+                    onClick={() => {
+                      close(true);
+                      item.onSelect?.();
+                    }}
+                    role={
+                      item.current === undefined ? "menuitem" : "menuitemradio"
+                    }
+                    tabIndex={item === stop ? 0 : -1}
+                    type="button"
+                  >
+                    {body}
+                  </button>
+                );
+              })}
             </fieldset>
           ))}
         </div>

@@ -97,7 +97,7 @@ export { apiTokenListLabels, avatarUploadLabels, passkeyListLabels, } from "./co
 export { InlineEditableText, } from "./components/InlineEditableText.js";
 export { ItemList } from "./components/ItemList.js";
 export { ItemRow } from "./components/ItemRow.js";
-export { Section } from "./components/Section.js";
+export { Section, } from "./components/Section.js";
 export { SettingsLayout, } from "./components/SettingsLayout.js";
 export { PasskeyList, } from "./components/PasskeyList.js";
 export { SecretValue, } from "./components/SecretValue.js";

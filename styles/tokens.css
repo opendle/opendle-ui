@@ -697,6 +697,30 @@ span.od-tag {
   line-height: 1.2;
 }
 
+.od-section-title {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}
+
+.od-section-title h2 {
+  margin-right: 0;
+}
+
+.od-section-help {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  color: var(--od-color-muted);
+  text-decoration: none;
+}
+
+.od-section-help:hover {
+  color: var(--od-color-foreground);
+}
+
 .od-card {
   border: 1px solid var(--od-color-border);
   border-radius: var(--od-radius-lg);
@@ -9333,6 +9357,7 @@ html:has(.od-dialog:modal) {
   font: inherit;
   font-weight: 500;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
 
@@ -9355,6 +9380,11 @@ html:has(.od-dialog:modal) {
 
 .od-account-item-check {
   color: var(--od-color-brand);
+}
+
+.od-account-item-external {
+  color: var(--od-color-muted);
+  opacity: 0.7;
 }
 
 .od-application-collapse {

@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { type ChannelConfirmation, type ChannelConnectionProvider, type ChannelItem, type ChannelListLabels, type ChannelNetwork } from "./channelLabels.js";
 import type { NetworkName } from "./networks.js";
+import { type SectionHelp } from "./Section.js";
 export interface ChannelListProps {
     readonly items: readonly ChannelItem[];
     /** Show a loading sign in place of the empty list until the first answer. */
@@ -51,11 +52,12 @@ export interface ChannelListProps {
      * the component shows no failure of its own.
      */
     readonly onError?: (message: string) => void;
+    readonly help?: SectionHelp;
     readonly labels?: ChannelListLabels;
 }
 /**
  * The connected accounts of the networks: name, tags, switches, the warning
  * for an ended authorization, and the connect and disconnect actions.
  */
-export declare function ChannelList({ connectOpen, onConnectOpenChange, connectionProviders, disconnectConfirmation, errorMessage, items, labels, loading, networks, onDisconnect, onError, onPasswordConnect, onPasswordReconnect, onRename, onSwitchChange, onSwitchRefresh, onTagsChange, readOnly, refreshConfirmation, switchConfirmation, tagColors, tagSuggestions, }: ChannelListProps): import("react").JSX.Element;
+export declare function ChannelList({ connectOpen, onConnectOpenChange, connectionProviders, disconnectConfirmation, errorMessage, help, items, labels, loading, networks, onDisconnect, onError, onPasswordConnect, onPasswordReconnect, onRename, onSwitchChange, onSwitchRefresh, onTagsChange, readOnly, refreshConfirmation, switchConfirmation, tagColors, tagSuggestions, }: ChannelListProps): import("react").JSX.Element;
 //# sourceMappingURL=ChannelList.d.ts.map

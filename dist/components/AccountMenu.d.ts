@@ -7,7 +7,9 @@ export interface AccountMenuItem {
     readonly detail?: string;
     /** Mark the selected entry of a section of choices. */
     readonly current?: boolean;
-    readonly onSelect: () => void;
+    /** Open a link in place of calling `onSelect`. External `http(s)` links open in a new tab. */
+    readonly href?: string;
+    readonly onSelect?: () => void;
 }
 export interface AccountMenuSection {
     readonly id: string;

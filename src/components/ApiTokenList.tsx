@@ -17,7 +17,7 @@ import { ItemRow } from "./ItemRow.js";
 import { LoadingIndicator } from "./LoadingIndicator.js";
 import type { RadioGroupOption } from "./RadioGroup.js";
 import { RelativeTime } from "./RelativeTime.js";
-import { Section } from "./Section.js";
+import { Section, type SectionHelp } from "./Section.js";
 import { tokenChoices, type ApiTokenChoice } from "./apiTokenChoices.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 
@@ -67,6 +67,7 @@ export interface ApiTokenListProps {
   readonly loading?: boolean;
   /** The icon of each row. The default is a key. */
   readonly itemIcon?: ReactNode;
+  readonly help?: SectionHelp;
 }
 
 const dateFormat: Intl.DateTimeFormatOptions = { dateStyle: "medium" };
@@ -226,6 +227,7 @@ const noChoices: readonly ApiTokenChoice[] = [];
 export function ApiTokenList({
   choices = noChoices,
   errorMessage,
+  help,
   itemIcon = keyIcon,
   items,
   labels = apiTokenListLabels,
@@ -260,7 +262,11 @@ export function ApiTokenList({
     );
 
   return (
-    <Section actions={create} title={labels.title}>
+    <Section
+      actions={create}
+      {...(help === undefined ? {} : { help })}
+      title={labels.title}
+    >
       <Card className="od-api-token-card">
         {loading ? (
           <LoadingIndicator block label={labels.loading ?? labels.title} />

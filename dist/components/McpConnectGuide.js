@@ -38,7 +38,7 @@ function Steps({ labels, steps, }) {
  * client: OAuth sign-in first, then an API token where the client can send
  * one.
  */
-export function McpConnectGuide({ apiToken = null, className, clients = mcpClientIds, labels: labelChanges, productName, serverName, serverUrl, tokenVariable, }) {
+export function McpConnectGuide({ apiToken = null, className, clients = mcpClientIds, help, labels: labelChanges, productName, serverName, serverUrl, tokenVariable, }) {
     const idBase = useId();
     const labels = useMemo(() => ({ ...mcpConnectGuideLabels, ...labelChanges }), [labelChanges]);
     const guides = useMemo(() => {
@@ -78,7 +78,7 @@ export function McpConnectGuide({ apiToken = null, className, clients = mcpClien
                 { value: "token", label: labels.apiToken },
             ], size: "small", value: method }));
     }
-    return (_jsx(Section, { className: classes("od-mcp-guide", className), title: labels.title, children: _jsxs(Card, { className: "od-mcp-guide-card", children: [_jsxs("div", { className: "od-mcp-server", children: [_jsx("span", { className: "od-mcp-server-label", children: labels.serverUrl }), _jsx(CodeSnippet, { copiedLabel: labels.copied, copyLabel: labels.copy, value: serverUrl })] }), _jsx(Tabs, { className: "od-mcp-clients", idBase: idBase, items: tabs, label: labels.clients, onChange: setChosen, value: guide.id }), _jsxs(TabPanel, { className: "od-mcp-panel", id: guide.id, idBase: idBase, children: [_jsxs("div", { className: "od-mcp-panel-heading", children: [_jsx(ClientMark, { guide: guide }), _jsxs("span", { className: "od-mcp-panel-title", children: [_jsx("strong", { children: guide.name }), guide.detail === undefined ? null : _jsx("span", { children: guide.detail })] }), methodChoice] }), shown === "token" && apiToken !== null ? (_jsxs("p", { className: "od-mcp-token-note", children: [_jsx(Icon, { name: "key", size: 14 }), labels.tokenIncluded] })) : null, _jsx(Steps
+    return (_jsx(Section, { className: classes("od-mcp-guide", className), ...(help === undefined ? {} : { help }), title: labels.title, children: _jsxs(Card, { className: "od-mcp-guide-card", children: [_jsxs("div", { className: "od-mcp-server", children: [_jsx("span", { className: "od-mcp-server-label", children: labels.serverUrl }), _jsx(CodeSnippet, { copiedLabel: labels.copied, copyLabel: labels.copy, value: serverUrl })] }), _jsx(Tabs, { className: "od-mcp-clients", idBase: idBase, items: tabs, label: labels.clients, onChange: setChosen, value: guide.id }), _jsxs(TabPanel, { className: "od-mcp-panel", id: guide.id, idBase: idBase, children: [_jsxs("div", { className: "od-mcp-panel-heading", children: [_jsx(ClientMark, { guide: guide }), _jsxs("span", { className: "od-mcp-panel-title", children: [_jsx("strong", { children: guide.name }), guide.detail === undefined ? null : _jsx("span", { children: guide.detail })] }), methodChoice] }), shown === "token" && apiToken !== null ? (_jsxs("p", { className: "od-mcp-token-note", children: [_jsx(Icon, { name: "key", size: 14 }), labels.tokenIncluded] })) : null, _jsx(Steps
                         // A new list for a new client or method starts at its first step.
                         , { labels: labels, steps: shown === "token" && tokenSteps !== null
                                 ? tokenSteps

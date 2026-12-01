@@ -1,5 +1,6 @@
 import { type McpConnectGuideLabels } from "./agentLabels.js";
 import { type McpClientId } from "./mcpClients.js";
+import { type SectionHelp } from "./Section.js";
 export interface McpConnectGuideProps {
     /** The URL of the Streamable HTTP endpoint. */
     readonly serverUrl: string;
@@ -17,6 +18,7 @@ export interface McpConnectGuideProps {
     /** The clients to show, in this order. The default is all clients. */
     readonly clients?: readonly McpClientId[];
     readonly labels?: Partial<McpConnectGuideLabels>;
+    readonly help?: SectionHelp;
     readonly className?: string;
 }
 /**
@@ -24,5 +26,5 @@ export interface McpConnectGuideProps {
  * client: OAuth sign-in first, then an API token where the client can send
  * one.
  */
-export declare function McpConnectGuide({ apiToken, className, clients, labels: labelChanges, productName, serverName, serverUrl, tokenVariable, }: McpConnectGuideProps): import("react").JSX.Element | null;
+export declare function McpConnectGuide({ apiToken, className, clients, help, labels: labelChanges, productName, serverName, serverUrl, tokenVariable, }: McpConnectGuideProps): import("react").JSX.Element | null;
 //# sourceMappingURL=McpConnectGuide.d.ts.map

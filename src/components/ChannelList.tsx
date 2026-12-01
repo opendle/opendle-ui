@@ -17,7 +17,7 @@ import { Icon } from "./Icon.js";
 import { InlineAlert } from "./InlineAlert.js";
 import { LoadingIndicator } from "./LoadingIndicator.js";
 import type { NetworkName } from "./networks.js";
-import { Section } from "./Section.js";
+import { Section, type SectionHelp } from "./Section.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 
 export interface ChannelListProps {
@@ -89,6 +89,7 @@ export interface ChannelListProps {
    * the component shows no failure of its own.
    */
   readonly onError?: (message: string) => void;
+  readonly help?: SectionHelp;
   readonly labels?: ChannelListLabels;
 }
 
@@ -116,6 +117,7 @@ export function ChannelList({
   connectionProviders = noConnectionProviders,
   disconnectConfirmation,
   errorMessage,
+  help,
   items,
   labels = channelListLabels,
   loading = false,
@@ -235,6 +237,7 @@ export function ChannelList({
           </Button>
         )
       }
+      {...(help === undefined ? {} : { help })}
       title={labels.title}
     >
       {change.failure === null ? null : (

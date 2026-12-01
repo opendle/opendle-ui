@@ -18,7 +18,7 @@ import {
   type McpGuideStep,
 } from "./mcpClients.js";
 import { ProviderIcon } from "./ProviderIcon.js";
-import { Section } from "./Section.js";
+import { Section, type SectionHelp } from "./Section.js";
 import { SegmentedControl } from "./SegmentedControl.js";
 import { TabPanel, Tabs } from "./Tabs.js";
 
@@ -39,6 +39,7 @@ export interface McpConnectGuideProps {
   /** The clients to show, in this order. The default is all clients. */
   readonly clients?: readonly McpClientId[];
   readonly labels?: Partial<McpConnectGuideLabels>;
+  readonly help?: SectionHelp;
   readonly className?: string;
 }
 
@@ -139,6 +140,7 @@ export function McpConnectGuide({
   apiToken = null,
   className,
   clients = mcpClientIds,
+  help,
   labels: labelChanges,
   productName,
   serverName,
@@ -208,6 +210,7 @@ export function McpConnectGuide({
   return (
     <Section
       className={classes("od-mcp-guide", className)}
+      {...(help === undefined ? {} : { help })}
       title={labels.title}
     >
       <Card className="od-mcp-guide-card">

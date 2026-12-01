@@ -241,7 +241,11 @@ export {
 } from "./components/InlineEditableText.js";
 export { ItemList, type ItemListProps } from "./components/ItemList.js";
 export { ItemRow, type ItemRowProps } from "./components/ItemRow.js";
-export { Section, type SectionProps } from "./components/Section.js";
+export {
+  Section,
+  type SectionHelp,
+  type SectionProps,
+} from "./components/Section.js";
 export {
   SettingsLayout,
   type SettingsLayoutProps,

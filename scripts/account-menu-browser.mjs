@@ -19,9 +19,30 @@ import React from "react";
 import {createRoot} from "react-dom/client";
 import {AccountMenu, ApplicationShell, Avatar, Icon, NavigationLink} from "./dist/index.js";
 const names = Array.from({length: 30}, (_, index) => "Workspace " + (index + 1));
-const sections = [{id: "workspaces", label: "Workspaces", items: names.map((name, index) => ({
-  id: name, label: name, current: index === 12, icon: <Avatar name={name}/>, onSelect: () => undefined,
-}))}];
+const sections = [
+  {
+    id: "workspaces",
+    label: "Workspaces",
+    items: names.map((name, index) => ({
+      id: name,
+      label: name,
+      current: index === 12,
+      icon: <Avatar name={name} />,
+      onSelect: () => undefined,
+    })),
+  },
+  {
+    id: "docs",
+    items: [
+      {
+        id: "documentation",
+        label: "Documentation",
+        icon: <Icon name="book" />,
+        href: "https://example.com/docs/",
+      },
+    ],
+  },
+];
 createRoot(document.getElementById("root")).render(
   <ApplicationShell brandMark={<Icon name="grid"/>} brandName="Example" navigationLabel="Main" skipLabel="Skip to content"
     workspace={<AccountMenu appearance="workspace" avatar={<Avatar name="Workspace 13"/>} name="Workspace 13" label="Switch workspace" sections={sections}/>}
@@ -81,12 +102,21 @@ try {
       [],
     );
     await page.keyboard.press("End");
+    const docsItem = menu.getByRole("menuitem", { name: "Documentation" });
     assert.equal(
-      await menu
-        .getByRole("menuitemradio", { name: "Workspace 30" })
-        .evaluate((node) => node === document.activeElement),
+      await docsItem.evaluate((node) => node === document.activeElement),
       true,
       `${width}: End moves to the last entry`,
+    );
+    assert.equal(
+      await docsItem.getAttribute("href"),
+      "https://example.com/docs/",
+      `${width}: link item keeps its href`,
+    );
+    assert.equal(
+      await docsItem.getAttribute("target"),
+      "_blank",
+      `${width}: external link item opens in a new tab`,
     );
     await context.close();
   }

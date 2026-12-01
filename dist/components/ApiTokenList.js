@@ -43,7 +43,7 @@ function TokenRow({ choices, errorMessage, icon, item, labels, onError, onRename
 }
 const noChoices = [];
 /** The API tokens of one account, with create, reveal-once and revoke. */
-export function ApiTokenList({ choices = noChoices, errorMessage, itemIcon = keyIcon, items, labels = apiTokenListLabels, loading = false, onCreate, onError, onRename, onRevoke, permissions, }) {
+export function ApiTokenList({ choices = noChoices, errorMessage, help, itemIcon = keyIcon, items, labels = apiTokenListLabels, loading = false, onCreate, onError, onRename, onRevoke, permissions, }) {
     const createButton = useRef(null);
     const [creating, setCreating] = useState(false);
     const [revoking, setRevoking] = useState(null);
@@ -55,7 +55,7 @@ export function ApiTokenList({ choices = noChoices, errorMessage, itemIcon = key
     const create = onCreate === undefined ? undefined : (_jsx(Button, { icon: _jsx(Icon, { name: "plus", size: 15 }), onClick: () => {
             setCreating(true);
         }, ref: createButton, variant: "secondary", children: labels.create }));
-    return (_jsxs(Section, { actions: create, title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: loading ? (_jsx(LoadingIndicator, { block: true, label: labels.loading ?? labels.title })) : (_jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { choices: choices, errorMessage: errorMessage, icon: itemIcon, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), onRevoke: setRevoking, ...(permissions === undefined ? {} : { permissions }) }, item.id))) })) }), onCreate === undefined ? null : (_jsx(CreateTokenDialog, { choices: choices, errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
+    return (_jsxs(Section, { actions: create, ...(help === undefined ? {} : { help }), title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: loading ? (_jsx(LoadingIndicator, { block: true, label: labels.loading ?? labels.title })) : (_jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { choices: choices, errorMessage: errorMessage, icon: itemIcon, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), onRevoke: setRevoking, ...(permissions === undefined ? {} : { permissions }) }, item.id))) })) }), onCreate === undefined ? null : (_jsx(CreateTokenDialog, { choices: choices, errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
                     setCreating(false);
                 }, onCreate: onCreate, open: creating, returnFocusRef: createButton, ...(permissions === undefined ? {} : { permissions }) })), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
                     if (revoking === null)

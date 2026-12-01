@@ -2,7 +2,14 @@ import { strict as assert } from "node:assert";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { AccountMenu, ChannelList, MemberList } from "../dist/index.js";
+import {
+  AccountMenu,
+  ApiTokenList,
+  ChannelList,
+  McpConnectGuide,
+  MemberList,
+  Section,
+} from "../dist/index.js";
 
 const render = (type, props) =>
   renderToStaticMarkup(React.createElement(type, props));
@@ -194,4 +201,47 @@ test("ChannelList shows read times without a button when it cannot read", () => 
     items: [channel(sync)],
   });
   assert.doesNotMatch(noRefresh, /Read now/);
+});
+
+test("Section and settings wrappers render an optional help link", () => {
+  const help = {
+    href: "https://example.com/docs/agents/",
+    label: "Agent documentation",
+  };
+  const section = render(Section, {
+    title: "Agents",
+    help,
+    children: "Body",
+  });
+  assert.match(section, /class="od-icon-button od-section-help"/);
+  assert.match(section, /href="https:\/\/example\.com\/docs\/agents\/"/);
+  assert.match(section, /aria-label="Agent documentation"/);
+  assert.match(section, /target="_blank"/);
+  assert.match(section, /rel="noreferrer"/);
+
+  const plain = render(Section, { title: "Agents", children: "Body" });
+  assert.doesNotMatch(plain, /od-section-help/);
+
+  const channels = render(ChannelList, {
+    ...channelProps,
+    help,
+    items: [],
+  });
+  assert.match(channels, /aria-label="Agent documentation"/);
+
+  const tokens = render(ApiTokenList, {
+    items: [],
+    onRevoke: async () => undefined,
+    errorMessage: () => "Failed",
+    help,
+  });
+  assert.match(tokens, /aria-label="Agent documentation"/);
+
+  const mcp = render(McpConnectGuide, {
+    serverUrl: "https://example.com/mcp",
+    serverName: "example",
+    productName: "Example",
+    help,
+  });
+  assert.match(mcp, /aria-label="Agent documentation"/);
 });

@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
 import { type ApiTokenListLabels } from "./identityLabels.js";
 import type { RadioGroupOption } from "./RadioGroup.js";
+import { type SectionHelp } from "./Section.js";
 import { type ApiTokenChoice } from "./apiTokenChoices.js";
 export interface ApiTokenItem {
     readonly id: string;
@@ -42,7 +43,8 @@ export interface ApiTokenListProps {
     readonly loading?: boolean;
     /** The icon of each row. The default is a key. */
     readonly itemIcon?: ReactNode;
+    readonly help?: SectionHelp;
 }
 /** The API tokens of one account, with create, reveal-once and revoke. */
-export declare function ApiTokenList({ choices, errorMessage, itemIcon, items, labels, loading, onCreate, onError, onRename, onRevoke, permissions, }: ApiTokenListProps): import("react").JSX.Element;
+export declare function ApiTokenList({ choices, errorMessage, help, itemIcon, items, labels, loading, onCreate, onError, onRename, onRevoke, permissions, }: ApiTokenListProps): import("react").JSX.Element;
 //# sourceMappingURL=ApiTokenList.d.ts.map
