@@ -8,6 +8,7 @@ declare const extraIconPaths: {
     readonly link: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7 M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7";
     readonly activity: "M3 12h4l2-7 4 14 2-7h6";
     readonly "arrow-up": "M12 19V5m-5 5 5-5 5 5";
+    readonly "arrow-down": "M12 5v14m-5-5 5 5 5-5";
     readonly undo: "M9 14 4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11";
     readonly audit: "M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5";
     readonly mail: "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z M22 7l-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7";

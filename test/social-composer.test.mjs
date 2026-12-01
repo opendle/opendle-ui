@@ -289,6 +289,47 @@ test("SocialPostPreview uses the layout of the network", () => {
   assert.match(empty, /No media/);
 });
 
+test("SocialPostPreview shows the thread parts and the first comment", () => {
+  const markup = renderToStaticMarkup(
+    element(SocialPostPreview, {
+      network: "x",
+      name: "Studio",
+      handle: "studio",
+      text: "First post",
+      media: [],
+      thread: [
+        { id: "1", text: "Second post", media: [] },
+        {
+          id: "2",
+          text: " ",
+          media: [{ id: "b", kind: "image", src: "/b.jpg" }],
+        },
+      ],
+    }),
+  );
+  assert.match(markup, /<ol aria-label="Thread" class="od-social-thread">/);
+  assert.equal(markup.match(/class="od-social-reply"/g)?.length, 2);
+  assert.match(markup, /Second post/);
+  assert.match(markup, /<img alt="" src="\/b.jpg"\/>/);
+  assert.doesNotMatch(markup, /od-social-comment/);
+  const commented = renderToStaticMarkup(
+    element(SocialPostPreview, {
+      network: "instagram",
+      name: "Studio",
+      handle: "studio",
+      text: "Caption",
+      media: [],
+      comment: "Part one\n\nPart two",
+    }),
+  );
+  assert.match(
+    commented,
+    /<section aria-label="First comment" class="od-social-comment">/,
+  );
+  assert.match(commented, /<strong>studio<\/strong> Part one\n\nPart two/);
+  assert.doesNotMatch(commented, /od-social-thread/);
+});
+
 test("CalendarBoard offers creation only on days that are not past", () => {
   const markup = renderToStaticMarkup(
     element(CalendarBoard, {

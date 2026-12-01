@@ -692,6 +692,87 @@ button.od-attachment-preview {
   font-weight: 600;
 }
 
+/* The parts of a thread: one line joins the pictures of the account. */
+.od-social-thread {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 0 0;
+  border-block-start: 1px solid var(--od-color-border);
+  list-style: none;
+}
+
+.od-social-reply {
+  position: relative;
+  display: grid;
+  min-inline-size: 0;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  column-gap: 0.5rem;
+}
+
+.od-social-reply::before {
+  position: absolute;
+  inset-block: -0.75rem 0;
+  inset-inline-start: calc(1.125rem - 1px);
+  inline-size: 2px;
+  background: var(--od-color-border);
+  content: "";
+}
+
+.od-social-reply:first-child::before {
+  inset-block-start: 0;
+}
+
+.od-social-reply:last-child::before {
+  inset-block-end: auto;
+  block-size: 2.25rem;
+}
+
+.od-social-reply:only-child::before {
+  display: none;
+}
+
+.od-social-reply > .od-avatar {
+  --od-avatar-size: 2.25rem;
+
+  position: relative;
+}
+
+.od-social-reply-body {
+  display: grid;
+  min-inline-size: 0;
+  align-content: start;
+  gap: 0.375rem;
+}
+
+.od-social-comment {
+  display: grid;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  align-items: start;
+  column-gap: 0.5rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--od-color-border);
+}
+
+.od-social-comment > .od-avatar {
+  --od-avatar-size: 1.75rem;
+}
+
+.od-social-comment-text {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--od-radius-md);
+  background: var(--od-color-sunken);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.od-social-comment-text strong {
+  font-weight: 650;
+}
+
 /* Calendar creation */
 
 .od-calendar-day,

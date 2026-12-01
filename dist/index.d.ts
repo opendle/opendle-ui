@@ -141,7 +141,7 @@ export { ChannelPicker, type ChannelPickerGroup, type ChannelPickerGroupChange, 
 export { MediaAttachmentList, type MediaAttachment, type MediaAttachmentKind, type MediaAttachmentListProps, } from "./components/MediaAttachmentList.js";
 export { mediaAttachmentListLabels, type MediaAttachmentListLabels, } from "./components/mediaAttachmentLabels.js";
 export { MediaGridPicker, type MediaGridItem, type MediaGridPickerProps, } from "./components/MediaGridPicker.js";
-export { SocialPostPreview, type SocialPostPreviewProps, type SocialPreviewLayout, type SocialPreviewMedia, } from "./components/SocialPostPreview.js";
+export { SocialPostPreview, type SocialPostPreviewProps, type SocialPreviewLayout, type SocialPreviewMedia, type SocialPreviewPart, } from "./components/SocialPostPreview.js";
 export { socialPreviewLabels, type SocialPreviewLabels, } from "./components/socialPreviewLabels.js";
 export { MetricGrid, MetricTile, type MetricGridProps, type MetricTileProps, } from "./components/MetricTile.js";
 export { balancedColumns } from "./components/metricColumns.js";

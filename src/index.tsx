@@ -450,6 +450,7 @@ export {
   type SocialPostPreviewProps,
   type SocialPreviewLayout,
   type SocialPreviewMedia,
+  type SocialPreviewPart,
 } from "./components/SocialPostPreview.js";
 export {
   socialPreviewLabels,

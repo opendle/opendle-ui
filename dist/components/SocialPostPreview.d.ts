@@ -9,6 +9,13 @@ export interface SocialPreviewMedia {
     /** A same-origin or blob address of the picture, or of the video frame. */
     readonly src: string | null;
 }
+/** A post that follows the first post of a thread. */
+export interface SocialPreviewPart {
+    /** A stable key of the part. */
+    readonly id: string;
+    readonly text: string;
+    readonly media: readonly SocialPreviewMedia[];
+}
 export interface SocialPostPreviewProps {
     readonly network: NetworkName;
     /** The name of the account. */
@@ -23,6 +30,10 @@ export interface SocialPostPreviewProps {
     readonly vertical?: boolean;
     /** A short time text, for example `Tomorrow 09:00`. */
     readonly time?: string;
+    /** The posts that follow the first post, in thread order. */
+    readonly thread?: readonly SocialPreviewPart[];
+    /** The first comment of the account under the post. */
+    readonly comment?: string;
     /** Replace the layout of the network. */
     readonly layout?: SocialPreviewLayout;
     readonly labels?: SocialPreviewLabels;
@@ -31,6 +42,7 @@ export interface SocialPostPreviewProps {
 /**
  * An approximate view of a post as a network shows it: the account, the text
  * and the media in the layout of that network. It is a preview, not a copy.
+ * The parts of a thread and the first comment show under the post.
  */
-export declare function SocialPostPreview({ avatarUrl, className, handle, labels, layout, media, name, network, text, time, title, vertical, }: SocialPostPreviewProps): import("react").JSX.Element;
+export declare function SocialPostPreview({ avatarUrl, className, comment, handle, labels, layout, media, name, network, text, thread, time, title, vertical, }: SocialPostPreviewProps): import("react").JSX.Element;
 //# sourceMappingURL=SocialPostPreview.d.ts.map

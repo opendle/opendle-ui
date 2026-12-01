@@ -318,7 +318,9 @@ reorder them, each has a remove button, an optional open button and host
 of toggle buttons for a choice of library files, with the place of each
 selected file. `SocialPostPreview` shows an approximate post in the layout of
 its network: a feed post, an Instagram photo, a pin, a YouTube video or a
-vertical video. `CalendarBoard.onCreate(day, slot?)` adds a `+` button to each
+vertical video. Its `thread` parts show under the post, joined by a line,
+and its `comment` shows as the first comment of the account.
+`CalendarBoard.onCreate(day, slot?)` adds a `+` button to each
 day that is not past, and a pointer target on each future half hour of the
 week view. `CalendarHeader.actions` and `PostDetailDialog.actions` take page
 or dialog actions.
