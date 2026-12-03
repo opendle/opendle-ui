@@ -87,6 +87,8 @@ export interface PostDetailDialogProps {
      * count of the published networks.
      */
     readonly progress?: string;
+    /** Content above the post, for example actions that need attention. */
+    readonly beforeContent?: ReactNode;
     /**
      * More content at the end, for example the comments of the post. Use
      * `PostDetailSection` for each part so that all parts look the same.
@@ -110,5 +112,5 @@ export declare function PostDetailSection({ actions, children, className, title,
  * per channel with its state, its link, its error and its actions. When the
  * text or the media differs between channels, a tab shows each version.
  */
-export declare function PostDetailDialog({ actions, children, errorMessage, labels, media, metrics, onClose, onError, onResetSchedule, onRetry, onReschedule, onScheduleDismiss, onTagsChange, progress, rescheduleLabel, resetScheduleLabel, scheduleEditor, scheduleTargetId, open, tagColors, tagSuggestions, tags, targets, title, }: PostDetailDialogProps): import("react").JSX.Element;
+export declare function PostDetailDialog({ actions, beforeContent, children, errorMessage, labels, media, metrics, onClose, onError, onResetSchedule, onRetry, onReschedule, onScheduleDismiss, onTagsChange, progress, rescheduleLabel, resetScheduleLabel, scheduleEditor, scheduleTargetId, open, tagColors, tagSuggestions, tags, targets, title, }: PostDetailDialogProps): import("react").JSX.Element;
 //# sourceMappingURL=PostDetailDialog.d.ts.map

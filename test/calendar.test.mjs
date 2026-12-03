@@ -367,6 +367,18 @@ test("PostDetailDialog links each published network and shows a failure", () => 
   assert.doesNotMatch(markup, /role="tablist"/);
 });
 
+test("PostDetailDialog shows the supplied section before the post", () => {
+  const markup = render(PostDetailDialog, {
+    open: true,
+    onClose: () => undefined,
+    errorMessage: () => null,
+    title: "Take Me With You",
+    beforeContent: "Pending actions",
+    targets: [detailTarget("p1", "instagram", "published")],
+  });
+  assert.match(markup, /Pending actions.*od-post-detail-content/s);
+});
+
 test("PostDetailDialog can name the progress of the send", () => {
   const markup = render(PostDetailDialog, {
     open: true,

@@ -113,6 +113,8 @@ export interface PostDetailDialogProps {
    * count of the published networks.
    */
   readonly progress?: string;
+  /** Content above the post, for example actions that need attention. */
+  readonly beforeContent?: ReactNode;
   /**
    * More content at the end, for example the comments of the post. Use
    * `PostDetailSection` for each part so that all parts look the same.
@@ -567,6 +569,7 @@ function VersionLabel({ version }: { readonly version: Version }) {
  */
 export function PostDetailDialog({
   actions,
+  beforeContent,
   children,
   errorMessage,
   labels = postDetailLabels,
@@ -706,6 +709,7 @@ export function PostDetailDialog({
       title={title}
     >
       {editedTarget === undefined ? scheduleEditor : null}
+      {beforeContent}
       <div className="od-post-detail-content">
         {versions.length > 1 && version !== undefined ? (
           <>
