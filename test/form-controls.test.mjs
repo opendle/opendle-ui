@@ -573,6 +573,7 @@ test("InheritedSwitchControl shows the inherited value or the own value", () => 
     renderToStaticMarkup(
       React.createElement(InheritedSwitchControl, {
         inherited: true,
+        inheritedLabel: "From the account",
         label: "Email",
         onChange: () => undefined,
         overrideLabel: "Change",
@@ -587,11 +588,19 @@ test("InheritedSwitchControl shows the inherited value or the own value", () => 
     /<input(?=[^>]*role="switch")(?=[^>]*checked="")(?=[^>]*disabled="")/,
   );
   assert.match(inherits, /<button[^>]*aria-label="Change"/);
+  // The switch says where its value comes from.
+  assert.match(inherits, /<span[^>]*title="From the account"/);
+  const source = /<span hidden="" id="([^"]+)">From the account<\/span>/.exec(
+    inherits,
+  );
+  assert.ok(source);
+  assert.match(inherits, new RegExp(`aria-describedby="${source[1]}"`));
 
   const own = render(false);
   assert.match(own, /data-inherited="false"/);
   assert.doesNotMatch(own, /<input[^>]*(checked|disabled)=""/);
   assert.match(own, /<button[^>]*aria-label="Inherit"/);
+  assert.doesNotMatch(own, /From the account/);
 });
 
 test("OverrideField marks an own value and offers the inherited value", () => {

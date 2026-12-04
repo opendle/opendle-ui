@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { classes } from "./classes.js";
 import { SwitchControl } from "./FormControls.js";
@@ -10,6 +10,12 @@ export interface InheritedSwitchControlProps {
   readonly disabled?: boolean;
   /** The value that applies while `value` is null. */
   readonly inherited: boolean;
+  /**
+   * Where the inherited value comes from, for example "Inherited from your
+   * account settings". It is the tooltip and the accessible description of
+   * the switch while it inherits.
+   */
+  readonly inheritedLabel?: string;
   /** The accessible name of the switch. */
   readonly label: ReactNode;
   /** The new value: a boolean to override, or null to inherit again. */
@@ -29,6 +35,7 @@ export function InheritedSwitchControl({
   className,
   disabled = false,
   inherited,
+  inheritedLabel = "Inherited",
   label,
   onChange,
   overrideLabel = "Override",
@@ -36,12 +43,15 @@ export function InheritedSwitchControl({
   value,
 }: InheritedSwitchControlProps) {
   const inherits = value === null;
+  const sourceId = useId();
   return (
     <span
       className={classes("od-inherited-switch", className)}
       data-inherited={inherits}
+      title={inherits ? inheritedLabel : undefined}
     >
       <SwitchControl
+        aria-describedby={inherits ? sourceId : undefined}
         checked={value ?? inherited}
         disabled={disabled || inherits}
         label={label}
@@ -57,6 +67,11 @@ export function InheritedSwitchControl({
           onChange(inherits ? inherited : null);
         }}
       />
+      {inherits ? (
+        <span hidden id={sourceId}>
+          {inheritedLabel}
+        </span>
+      ) : null}
     </span>
   );
 }
