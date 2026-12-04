@@ -1,26 +1,9 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useSyncExternalStore, } from "react";
 import { Button } from "./Button.js";
 import { Dialog } from "./Dialog.js";
 import { Panel, PanelHeader } from "./Panel.js";
+import { useMediaQuery } from "./useMediaQuery.js";
 const phoneLayoutQuery = "(max-width: 48rem)";
-function subscribeToPhoneLayout(onChange) {
-    if (typeof window === "undefined" || !("matchMedia" in window))
-        return () => undefined;
-    const query = window.matchMedia(phoneLayoutQuery);
-    query.addEventListener("change", onChange);
-    return () => {
-        query.removeEventListener("change", onChange);
-    };
-}
-function readPhoneLayout() {
-    return (typeof window !== "undefined" &&
-        "matchMedia" in window &&
-        window.matchMedia(phoneLayoutQuery).matches);
-}
-function readServerPhoneLayout() {
-    return false;
-}
 function canReceiveFocus(target) {
     return Boolean(target?.isConnected &&
         !target.matches(":disabled") &&
@@ -85,7 +68,7 @@ function selectPhonePanel(activeSheet, innerPanel, outerPanel) {
  * The host owns panel state and selects the active phone sheet.
  */
 export function DockedPanelLayout({ activeSheet, children, className, innerPanel, outerPanel, ...props }) {
-    const phoneLayout = useSyncExternalStore(subscribeToPhoneLayout, readPhoneLayout, readServerPhoneLayout);
+    const phoneLayout = useMediaQuery(phoneLayoutQuery);
     const requestClose = (panel) => {
         panel.onClose();
         restorePanelFocus(panel);

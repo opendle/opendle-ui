@@ -382,6 +382,43 @@ test("DonutChart draws a full ring for one item and folds the others", () => {
   assert.doesNotMatch(folded, /Threads/);
 });
 
+test("DonutChart as a bar stacks the items and names them by icon", () => {
+  const markup = render(DonutChart, {
+    label: "Followers by channel",
+    formatValue: String,
+    shape: "bar",
+    totalLabel: "followers",
+    items: [
+      { id: "a", label: "YouTube", value: 750, slot: 0 },
+      {
+        id: "b",
+        label: "Bluesky",
+        value: 250,
+        slot: 1,
+        icon: React.createElement("i", { className: "mark" }),
+      },
+    ],
+  });
+  assert.match(markup, /<figure [^>]*data-shape="bar"/);
+  assert.doesNotMatch(markup, /<svg/);
+  assert.match(
+    markup,
+    /<div class="od-donut-bar" aria-label="Followers by channel: 1000" role="img" tabindex="0">/,
+  );
+  const slices = [...markup.matchAll(/<span class="od-donut-slice"[^>]*>/g)];
+  assert.deepEqual(
+    slices.map((slice) => slice[0].match(/flex-grow:(\d+)/)?.[1]),
+    ["750", "250"],
+  );
+  assert.match(markup, /<strong class="od-donut-value">1000<\/strong>/);
+  // An item with an icon shows the icon and the percentage only.
+  assert.match(
+    markup,
+    /<i class="mark"><\/i><span class="od-chart-name od-visually-hidden">Bluesky<\/span><b class="od-donut-amount od-visually-hidden">250<\/b><span class="od-donut-percent">25%<\/span>/,
+  );
+  assert.match(markup, /<span class="od-chart-name">YouTube<\/span>/);
+});
+
 test("DonutChart without a legend keeps the values for screen readers", () => {
   const markup = render(DonutChart, {
     label: "Followers",

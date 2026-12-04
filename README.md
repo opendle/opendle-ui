@@ -166,7 +166,13 @@ percentage of each item. A small share keeps a visible slice and its true
 percentage. The centre shows `total` (by default the sum) and `totalLabel`; a
 pointer on a slice or a legend row, or the arrow keys on the ring, mark one
 item and show its value. The chart fills the height of its container. In a
-container narrower than 26rem, the legend goes below the ring.
+container narrower than 26rem, the legend goes below the ring. Without a
+legend, `--od-donut-size` sets the largest ring. `shape="bar"` shows the
+total over one stacked bar and a short legend (an item with an `icon` shows
+the icon and its percentage), as high as its content: use it where a ring
+leaves empty space, for example on a phone.
+`useMediaQuery(query)` tells whether the window matches a media query and
+renders again when the answer changes.
 `UsageMeter` shows the use of a resource with an optional `limit`, for
 example the storage of an account: the total, the limit and the free amount,
 one bar with a part for each item in its colour `slot`, and a legend with the

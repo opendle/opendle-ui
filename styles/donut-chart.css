@@ -1,7 +1,7 @@
 /*
- * The share of each item in a total: a ring and its legend. The component
- * fills the height of its container. In a narrow container, the legend goes
- * below the ring.
+ * The share of each item in a total: a ring and its legend, or one stacked
+ * bar. The ring fills the height of its container. In a narrow container,
+ * the legend goes below the ring.
  */
 .od-donut {
   height: 100%;
@@ -206,5 +206,92 @@
 
   .od-donut-caption {
     font-size: 0.6875rem;
+  }
+}
+
+/*
+ * The bar: the total, one stacked bar, then a short legend in rows. It is
+ * as high as its content, so it does not leave space in a narrow place.
+ */
+.od-donut[data-shape="bar"] {
+  height: auto;
+}
+
+.od-donut[data-shape="bar"] .od-donut-body {
+  display: grid;
+  height: auto;
+  gap: 10px;
+}
+
+.od-donut-summary {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.od-donut-summary .od-donut-caption {
+  justify-content: flex-start;
+}
+
+.od-donut-bar {
+  display: flex;
+  height: 12px;
+  gap: 2px;
+  border-radius: 999px;
+  outline-offset: 4px;
+}
+
+.od-donut-bar > span {
+  min-width: 4px;
+  flex: 0 1 0;
+}
+
+.od-donut-bar > span:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.od-donut-bar > span:last-child {
+  border-radius: 0 999px 999px 0;
+}
+
+.od-donut-bar > span:only-child {
+  flex-grow: 1;
+  border-radius: 999px;
+}
+
+.od-donut-bar > .od-donut-track {
+  background: var(--od-color-sunken);
+}
+
+.od-donut-bar > .od-donut-slice {
+  background: var(--od-chart-color);
+}
+
+.od-donut[data-shape="bar"] .od-donut-slice[data-active="true"] {
+  box-shadow: 0 0 0 2px var(--od-chart-color);
+}
+
+.od-donut[data-shape="bar"] .od-donut-legend {
+  display: flex;
+  max-height: none;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  overflow: visible;
+}
+
+.od-donut[data-shape="bar"] .od-donut-legend li {
+  min-height: 26px;
+  gap: 5px;
+  padding: 0 6px;
+}
+
+.od-donut[data-shape="bar"] .od-donut-percent {
+  min-width: 0;
+}
+
+@media (forced-colors: active) {
+  .od-donut-bar > .od-donut-slice {
+    background: CanvasText;
   }
 }

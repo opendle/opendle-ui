@@ -41,6 +41,7 @@ export {
   RelativeTime,
   type RelativeTimeProps,
 } from "./components/RelativeTime.js";
+export { useMediaQuery } from "./components/useMediaQuery.js";
 export { useMinute } from "./components/useMinute.js";
 export { Popover, type PopoverProps } from "./components/Popover.js";
 export {

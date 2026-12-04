@@ -39,6 +39,12 @@ export interface DonutChartProps {
    * and the legend stays for screen readers only. The default is `true`.
    */
   readonly legend?: boolean;
+  /**
+   * `ring` (default), or `bar`: the total over one stacked bar, for a narrow
+   * place such as a phone. The legend of a bar is a short row of items: an
+   * item with an icon shows the icon and the percentage.
+   */
+  readonly shape?: "ring" | "bar";
   readonly className?: string;
 }
 
@@ -133,6 +139,43 @@ const arrowSteps: Readonly<Record<string, 1 | -1>> = {
   ArrowUp: -1,
 };
 
+interface SummaryProps {
+  readonly marked: DonutChartItem | undefined;
+  readonly sum: number;
+  readonly total: ReactNode;
+  readonly totalLabel: ReactNode;
+  readonly formatValue: (value: number) => string;
+}
+
+/** The total and its caption, or the value and the share of a marked item. */
+function Summary({
+  formatValue,
+  marked,
+  sum,
+  total,
+  totalLabel,
+}: SummaryProps) {
+  if (marked === undefined) {
+    return (
+      <>
+        <strong className="od-donut-value">{total ?? formatValue(sum)}</strong>
+        {totalLabel === undefined ? null : (
+          <span className="od-donut-caption">{totalLabel}</span>
+        )}
+      </>
+    );
+  }
+  return (
+    <>
+      <strong className="od-donut-value">{formatValue(marked.value)}</strong>
+      <span className="od-donut-caption">
+        <span className="od-chart-name">{marked.label}</span>
+        <span>{percent(marked.value / sum)}</span>
+      </span>
+    </>
+  );
+}
+
 interface DonutShapesProps {
   readonly shown: readonly DonutChartItem[];
   readonly slices: readonly {
@@ -177,9 +220,10 @@ function DonutShapes({ active, shown, slices }: DonutShapesProps) {
 
 /**
  * The share of each item in a total, as a ring with one slice for each item
- * and a legend with the values and the percentages. A pointer on a slice or
- * on a legend row, or the arrow keys on the ring, mark one item and show its
- * value in the centre. An item keeps the colour of its slot in all charts.
+ * and a legend with the values and the percentages, or as one stacked bar.
+ * A pointer on a slice or on a legend row, or the arrow keys on the chart,
+ * mark one item and show its value. An item keeps the colour of its slot in
+ * all charts.
  */
 export function DonutChart({
   className,
@@ -188,6 +232,7 @@ export function DonutChart({
   label,
   legend = true,
   otherLabel = "Other",
+  shape = "ring",
   total,
   totalLabel,
 }: DonutChartProps) {
@@ -199,8 +244,9 @@ export function DonutChart({
   const sum = shown.reduce((value, item) => value + item.value, 0);
   const slices = useMemo(() => donutSlices(shown), [shown]);
   const marked = shown.find((item) => item.id === active);
+  const bar = shape === "bar";
 
-  const keyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+  const keyDown = (event: KeyboardEvent) => {
     if (event.key === "Escape") setActive(null);
     const step = arrowSteps[event.key];
     if (step === undefined || shown.length === 0) return;
@@ -208,58 +254,76 @@ export function DonutChart({
     const index = shown.findIndex((item) => item.id === active);
     setActive(shown[cycleIndex(index, shown.length, step)]?.id ?? null);
   };
+  // The chart is one keyboard stop: the arrow keys mark an item, as a
+  // pointer does.
+  const chartProps = {
+    "aria-label": `${label}: ${formatValue(sum)}`,
+    onBlur: () => {
+      setActive(null);
+    },
+    onKeyDown: keyDown,
+    onPointerLeave: () => {
+      setActive(null);
+    },
+    onPointerOver: (event: PointerEvent) => {
+      setActive(pointed(event));
+    },
+    role: "img",
+    tabIndex: 0,
+  } as const;
+  const summary = (
+    <Summary
+      formatValue={formatValue}
+      marked={marked}
+      sum={sum}
+      total={total}
+      totalLabel={totalLabel}
+    />
+  );
 
   return (
     <figure
       className={classes("od-chart od-donut", className)}
       data-active={marked === undefined ? undefined : true}
       data-legend={legend ? undefined : "hidden"}
+      data-shape={shape}
     >
       <div className="od-donut-body">
-        <div className="od-donut-ring">
-          {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions, react-doctor/no-noninteractive-tabindex -- The ring is one keyboard stop: the arrow keys mark an item, as a pointer does. */}
-          <svg
-            aria-label={`${label}: ${formatValue(sum)}`}
-            onBlur={() => {
-              setActive(null);
-            }}
-            onKeyDown={keyDown}
-            onPointerLeave={() => {
-              setActive(null);
-            }}
-            onPointerOver={(event) => {
-              setActive(pointed(event));
-            }}
-            role="img"
-            tabIndex={0}
-            viewBox="0 0 100 100"
-          >
-            <DonutShapes active={active} shown={shown} slices={slices} />
-          </svg>
-          <div aria-hidden="true" className="od-donut-center">
-            {marked === undefined ? (
-              <>
-                <strong className="od-donut-value">
-                  {total ?? formatValue(sum)}
-                </strong>
-                {totalLabel === undefined ? null : (
-                  <span className="od-donut-caption">{totalLabel}</span>
-                )}
-              </>
-            ) : (
-              <>
-                <strong className="od-donut-value">
-                  {formatValue(marked.value)}
-                </strong>
-                <span className="od-donut-caption">
-                  <span className="od-chart-name">{marked.label}</span>
-                  <span>{percent(marked.value / sum)}</span>
-                </span>
-              </>
-            )}
+        {bar ? (
+          <>
+            <div aria-hidden="true" className="od-donut-summary">
+              {summary}
+            </div>
+            {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions, react-doctor/no-noninteractive-tabindex -- The bar is one keyboard stop: the arrow keys mark an item, as a pointer does. */}
+            <div className="od-donut-bar" {...chartProps}>
+              {shown.length === 0 ? (
+                <span className="od-donut-track" />
+              ) : (
+                shown.map((item) => (
+                  <span
+                    className="od-donut-slice"
+                    data-active={item.id === active}
+                    data-item={item.id}
+                    data-slot={item.slot}
+                    key={item.id}
+                    style={{ flexGrow: item.value }}
+                  />
+                ))
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="od-donut-ring">
+            {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions, react-doctor/no-noninteractive-tabindex -- The ring is one keyboard stop: the arrow keys mark an item, as a pointer does. */}
+            <svg {...chartProps} viewBox="0 0 100 100">
+              <DonutShapes active={active} shown={shown} slices={slices} />
+            </svg>
+            <div aria-hidden="true" className="od-donut-center">
+              {summary}
+            </div>
           </div>
-        </div>
-        {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions -- A pointer on a legend row marks its slice; the ring gives the same marks to the keyboard. */}
+        )}
+        {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions -- A pointer on a legend row marks its slice; the chart gives the same marks to the keyboard. */}
         <ul
           aria-label={label}
           className={classes(
@@ -273,21 +337,39 @@ export function DonutChart({
             setActive(pointed(event));
           }}
         >
-          {shown.map((item) => (
-            <li
-              data-active={item.id === active}
-              data-item={item.id}
-              key={item.id}
-            >
-              <i className="od-chart-swatch" data-slot={item.slot} />
-              {item.icon}
-              <span className="od-chart-name">{item.label}</span>
-              <b className="od-donut-amount">{formatValue(item.value)}</b>
-              <span className="od-donut-percent">
-                {percent(item.value / sum)}
-              </span>
-            </li>
-          ))}
+          {shown.map((item) => {
+            // A short bar legend names an item by its icon.
+            const short = bar && item.icon !== undefined;
+            return (
+              <li
+                data-active={item.id === active}
+                data-item={item.id}
+                key={item.id}
+              >
+                <i className="od-chart-swatch" data-slot={item.slot} />
+                {item.icon}
+                <span
+                  className={classes(
+                    "od-chart-name",
+                    short ? "od-visually-hidden" : undefined,
+                  )}
+                >
+                  {item.label}
+                </span>
+                <b
+                  className={classes(
+                    "od-donut-amount",
+                    bar ? "od-visually-hidden" : undefined,
+                  )}
+                >
+                  {formatValue(item.value)}
+                </b>
+                <span className="od-donut-percent">
+                  {percent(item.value / sum)}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </figure>

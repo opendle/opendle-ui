@@ -9,6 +9,7 @@ export { ProviderIcon, } from "./components/ProviderIcon.js";
 export { formatAge } from "./components/formatAge.js";
 export { formatRelativeTime, } from "./components/formatRelativeTime.js";
 export { RelativeTime, } from "./components/RelativeTime.js";
+export { useMediaQuery } from "./components/useMediaQuery.js";
 export { useMinute } from "./components/useMinute.js";
 export { Popover } from "./components/Popover.js";
 export { ActionMenu, } from "./components/ActionMenu.js";

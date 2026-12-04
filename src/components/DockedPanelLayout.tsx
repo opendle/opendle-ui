@@ -1,5 +1,4 @@
 import {
-  useSyncExternalStore,
   type CSSProperties,
   type HTMLAttributes,
   type KeyboardEvent,
@@ -10,6 +9,7 @@ import {
 import { Button } from "./Button.js";
 import { Dialog } from "./Dialog.js";
 import { Panel, PanelHeader } from "./Panel.js";
+import { useMediaQuery } from "./useMediaQuery.js";
 
 const phoneLayoutQuery = "(max-width: 48rem)";
 
@@ -34,28 +34,6 @@ export interface DockedPanelLayoutProps extends Omit<
   readonly children: ReactNode;
   readonly innerPanel?: DockedPanelDefinition;
   readonly outerPanel?: DockedPanelDefinition;
-}
-
-function subscribeToPhoneLayout(onChange: () => void) {
-  if (typeof window === "undefined" || !("matchMedia" in window))
-    return () => undefined;
-  const query = window.matchMedia(phoneLayoutQuery);
-  query.addEventListener("change", onChange);
-  return () => {
-    query.removeEventListener("change", onChange);
-  };
-}
-
-function readPhoneLayout() {
-  return (
-    typeof window !== "undefined" &&
-    "matchMedia" in window &&
-    window.matchMedia(phoneLayoutQuery).matches
-  );
-}
-
-function readServerPhoneLayout() {
-  return false;
 }
 
 function canReceiveFocus(
@@ -173,11 +151,7 @@ export function DockedPanelLayout({
   outerPanel,
   ...props
 }: DockedPanelLayoutProps) {
-  const phoneLayout = useSyncExternalStore(
-    subscribeToPhoneLayout,
-    readPhoneLayout,
-    readServerPhoneLayout,
-  );
+  const phoneLayout = useMediaQuery(phoneLayoutQuery);
   const requestClose = (panel: DockedPanelDefinition) => {
     panel.onClose();
     restorePanelFocus(panel);
