@@ -3,5 +3,10 @@
     "id": "GHSA-ghv9-86vm-4v8m",
     "until": "2026-12-13",
     "reason": "cross-spawn: Windows batch files only. The fixed releases are younger than the 14-day release age."
+  },
+  {
+    "id": "GHSA-m6qr-m48x-3xhh",
+    "until": "2026-12-13",
+    "reason": "cross-spawn: Windows argument quoting only. The fixed releases are younger than the 14-day release age."
   }
 ]

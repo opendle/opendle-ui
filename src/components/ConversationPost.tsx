@@ -14,7 +14,7 @@ export interface ConversationPostProps {
   readonly thumbnail?: string | null;
   /** Short facts, for example "18.4K views". */
   readonly stats?: readonly string[];
-  /** The address of the post on the network. */
+  /** The address of the post on the network. With it, the title is a link. */
   readonly url?: string | null;
   readonly openLabel?: string;
   /** The button that shows all of a long text, and the one that shortens it. */
@@ -101,7 +101,15 @@ export function ConversationPost({
       <div className="od-conversation-post-body">
         <div className="od-conversation-post-head">
           <NetworkIcon network={network} />
-          <strong>{title}</strong>
+          <strong className="od-conversation-post-title">
+            {url === null ? (
+              title
+            ) : (
+              <a href={url} rel="noreferrer" target="_blank">
+                {title}
+              </a>
+            )}
+          </strong>
           {url === null ? null : (
             <a
               aria-label={openLabel}

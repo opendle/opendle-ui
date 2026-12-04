@@ -10232,6 +10232,23 @@ html:has(.od-dialog:modal) {
   margin-top: calc((1lh - var(--od-network-size, 16px)) / 2);
 }
 
+.od-conversation-post-title {
+  font-size: 1.0625rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.od-conversation-post-title > a,
+.od-message-author {
+  color: inherit;
+  text-decoration: none;
+}
+
+.od-conversation-post-title > a:hover,
+.od-message-author:hover {
+  text-decoration: underline;
+}
+
 .od-conversation-post-time {
   display: block;
   margin-top: 1px;

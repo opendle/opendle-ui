@@ -128,7 +128,20 @@ export function Conversation({
               <Avatar name={message.authorName} src={message.avatarUrl} />
               <div className="od-message-body">
                 <div className="od-message-head">
-                  <strong>{message.authorName}</strong>
+                  <strong>
+                    {message.authorUrl == null ? (
+                      message.authorName
+                    ) : (
+                      <a
+                        className="od-message-author"
+                        href={message.authorUrl}
+                        rel="noreferrer"
+                        target="_blank"
+                      >
+                        {message.authorName}
+                      </a>
+                    )}
+                  </strong>
                   {message.authorHandle === "" ? null : (
                     <span className="od-message-handle">
                       {message.authorHandle}

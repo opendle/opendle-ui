@@ -5,6 +5,8 @@ export interface ConversationMessage {
     readonly depth: number;
     readonly authorName: string;
     readonly authorHandle: string;
+    /** The public page of the author. With it, the name is a link. */
+    readonly authorUrl?: string | null;
     readonly avatarUrl: string | null;
     readonly text: string;
     /** The time, already formatted. */

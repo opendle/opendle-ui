@@ -4,6 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   Conversation,
+  ConversationPost,
   ChartLegend,
   DonutChart,
   InboxList,
@@ -100,6 +101,37 @@ test("the ignore button of a message with a reply box is next to the send button
   });
   assert.match(replied, /od-reply-send/);
   assert.doesNotMatch(replied, /od-reply-ignore|aria-label="Ignore"/);
+});
+
+test("the name of an author with a page is a link", () => {
+  const html = render(Conversation, {
+    messages: [
+      message("a", { authorUrl: "https://x.com/mara" }),
+      message("b", { authorName: "Ann" }),
+    ],
+  });
+  assert.match(
+    html,
+    /<strong><a class="od-message-author" href="https:\/\/x.com\/mara" rel="noreferrer" target="_blank">Mara Keys<\/a><\/strong>/,
+  );
+  assert.match(html, /<strong>Ann<\/strong>/);
+});
+
+test("the title of a post with an address is a link", () => {
+  const linked = render(ConversationPost, {
+    network: "x",
+    title: "Launch",
+    url: "https://x.com/s/1",
+  });
+  assert.match(
+    linked,
+    /<strong class="od-conversation-post-title"><a href="https:\/\/x.com\/s\/1" rel="noreferrer" target="_blank">Launch<\/a><\/strong>/,
+  );
+  const plain = render(ConversationPost, { network: "x", title: "Launch" });
+  assert.match(
+    plain,
+    /<strong class="od-conversation-post-title">Launch<\/strong>/,
+  );
 });
 
 test("a translation shows below the text in its language", () => {
