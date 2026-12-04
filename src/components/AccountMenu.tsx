@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react";
 
@@ -31,6 +32,21 @@ export interface AccountMenuSection {
   readonly items: readonly AccountMenuItem[];
 }
 
+/**
+ * A small value on the card that is a link of its own, for example the
+ * credits that are left. It shows only while the name shows.
+ */
+export interface AccountMenuBadge {
+  /** The short value, for example `1.2k`. */
+  readonly text: string;
+  /** The accessible name and the tooltip, for example `1,234 credits left`. */
+  readonly label: string;
+  readonly href: string;
+  /** `warning` when the value is low, `danger` when nothing is left. */
+  readonly tone?: "neutral" | "warning" | "danger";
+  readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}
+
 export interface AccountMenuProps {
   /** An `Avatar` element. */
   readonly avatar: ReactNode;
@@ -48,6 +64,8 @@ export interface AccountMenuProps {
   readonly count?: number;
   /** The accessible text of the count, for example `2 invitations`. */
   readonly countLabel?: string;
+  /** A link beside the name, outside the menu button. */
+  readonly badge?: AccountMenuBadge;
 }
 
 const itemSelector = '[role="menuitem"], [role="menuitemradio"]';
@@ -59,6 +77,7 @@ const itemSelector = '[role="menuitem"], [role="menuitemradio"]';
 export function AccountMenu({
   avatar,
   appearance = "account",
+  badge,
   className,
   count = 0,
   countLabel,
@@ -143,6 +162,7 @@ export function AccountMenu({
     <div
       className={classes("od-account", className)}
       data-appearance={appearance}
+      data-badge={badge === undefined ? undefined : "true"}
       ref={rootRef}
     >
       <button
@@ -170,6 +190,18 @@ export function AccountMenu({
         ) : null}
         <Icon className="od-account-chevron" name="chevron-down" size={15} />
       </button>
+      {badge === undefined ? null : (
+        <a
+          aria-label={badge.label}
+          className="od-account-badge"
+          data-tone={badge.tone ?? "neutral"}
+          href={badge.href}
+          onClick={badge.onClick}
+          title={badge.label}
+        >
+          {badge.text}
+        </a>
+      )}
       {open ? (
         <div
           aria-label={name}

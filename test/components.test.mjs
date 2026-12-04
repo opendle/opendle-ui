@@ -1797,3 +1797,33 @@ test("FormDialog joins its submit button to its form", () => {
   );
   assert.match(markup, />Cancel</);
 });
+
+test("AccountMenu shows a badge link outside its menu button", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(AccountMenu, {
+      appearance: "workspace",
+      avatar: "M",
+      badge: {
+        text: "1.2k",
+        label: "1,234 credits left",
+        href: "/settings/usage",
+        tone: "warning",
+      },
+      name: "Main",
+      sections: [],
+    }),
+  );
+  assert.match(markup, /data-badge="true"/);
+  assert.match(
+    markup,
+    /<\/button><a aria-label="1,234 credits left" class="od-account-badge" data-tone="warning" href="\/settings\/usage" title="1,234 credits left">1.2k<\/a>/,
+  );
+  const plain = renderToStaticMarkup(
+    React.createElement(AccountMenu, {
+      avatar: "M",
+      name: "Main",
+      sections: [],
+    }),
+  );
+  assert.doesNotMatch(plain, /od-account-badge|data-badge/);
+});

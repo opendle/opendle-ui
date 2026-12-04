@@ -340,6 +340,7 @@ export {
 } from "./components/EditableTable.js";
 export {
   AccountMenu,
+  type AccountMenuBadge,
   type AccountMenuItem,
   type AccountMenuProps,
   type AccountMenuSection,

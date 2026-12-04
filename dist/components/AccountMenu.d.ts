@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type MouseEvent, type ReactNode } from "react";
 export interface AccountMenuItem {
     readonly id: string;
     readonly label: string;
@@ -17,6 +17,20 @@ export interface AccountMenuSection {
     readonly label?: string;
     readonly items: readonly AccountMenuItem[];
 }
+/**
+ * A small value on the card that is a link of its own, for example the
+ * credits that are left. It shows only while the name shows.
+ */
+export interface AccountMenuBadge {
+    /** The short value, for example `1.2k`. */
+    readonly text: string;
+    /** The accessible name and the tooltip, for example `1,234 credits left`. */
+    readonly label: string;
+    readonly href: string;
+    /** `warning` when the value is low, `danger` when nothing is left. */
+    readonly tone?: "neutral" | "warning" | "danger";
+    readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
+}
 export interface AccountMenuProps {
     /** An `Avatar` element. */
     readonly avatar: ReactNode;
@@ -34,10 +48,12 @@ export interface AccountMenuProps {
     readonly count?: number;
     /** The accessible text of the count, for example `2 invitations`. */
     readonly countLabel?: string;
+    /** A link beside the name, outside the menu button. */
+    readonly badge?: AccountMenuBadge;
 }
 /**
  * The signed-in person at the end of the application sidebar. A press opens
  * a menu with the actions of the account.
  */
-export declare function AccountMenu({ avatar, appearance, className, count, countLabel, detail, label, name, sections, }: AccountMenuProps): import("react").JSX.Element;
+export declare function AccountMenu({ avatar, appearance, badge, className, count, countLabel, detail, label, name, sections, }: AccountMenuProps): import("react").JSX.Element;
 //# sourceMappingURL=AccountMenu.d.ts.map

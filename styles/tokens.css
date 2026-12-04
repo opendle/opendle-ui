@@ -12028,6 +12028,82 @@ button.od-tag[data-unavailable="true"] .od-icon {
   rotate: 0deg;
 }
 
+/* A badge link on the card, beside the name. The chevron margin keeps its room. */
+.od-account-badge {
+  position: absolute;
+  top: 50%;
+  right: 33px;
+  overflow: hidden;
+  display: inline-flex;
+  max-width: 38px;
+  height: 20px;
+  align-items: center;
+  padding: 0 5px;
+  border: 1px solid var(--od-color-border);
+  border-radius: 10px;
+  background: var(--od-color-surface);
+  color: var(--od-color-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  translate: 0 -50%;
+  transition:
+    border-color 120ms ease,
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.od-account-badge:hover,
+.od-account-badge:focus-visible {
+  border-color: var(--od-color-brand);
+  color: var(--od-color-brand);
+}
+
+.od-account-badge:focus-visible {
+  outline: 2px solid var(--od-color-focus);
+  outline-offset: 2px;
+}
+
+.od-account-badge[data-tone="warning"] {
+  border-color: color-mix(in srgb, var(--od-color-warning) 45%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--od-color-warning) 12%,
+    var(--od-color-surface)
+  );
+  color: var(--od-color-warning);
+}
+
+.od-account-badge[data-tone="danger"] {
+  border-color: color-mix(in srgb, var(--od-color-danger) 45%, transparent);
+  background: color-mix(
+    in srgb,
+    var(--od-color-danger) 12%,
+    var(--od-color-surface)
+  );
+  color: var(--od-color-danger);
+}
+
+.od-account[data-badge="true"] .od-account-chevron {
+  margin-left: 38px;
+}
+
+/* The rail of a middle width shows no names. */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .od-account-badge {
+    display: none;
+  }
+}
+
+@media (min-width: 1101px) {
+  .od-application-shell[data-collapsed="true"] .od-account-badge {
+    display: none;
+  }
+}
+
 .od-account[data-appearance="workspace"] .od-account-popup {
   top: calc(100% + 8px);
   bottom: auto;
