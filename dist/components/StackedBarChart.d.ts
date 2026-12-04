@@ -11,6 +11,10 @@ export interface StackedBarChartProps {
     readonly totalLabel?: string;
     readonly dayLabel?: string;
     readonly locale?: string;
+    /**
+     * The largest height of the plot, in pixels. A narrow plot is lower, so a
+     * phone shows more than one chart at a time.
+     */
     readonly height?: number;
     /** Set false when one legend of the page names the series. */
     readonly legend?: boolean;
@@ -28,5 +32,5 @@ export interface StackedBarChartProps {
  * the values of one day, and a table has all values for assistive technology.
  * The series under the pointer is marked in the values of the day.
  */
-export declare function StackedBarChart({ className, dayLabel, days, formatValue, height, label, legend, locale, otherLabel, series, totalLabel, variant, }: StackedBarChartProps): import("react").JSX.Element;
+export declare function StackedBarChart({ className, dayLabel, days, formatValue, height: tallest, label, legend, locale, otherLabel, series, totalLabel, variant, }: StackedBarChartProps): import("react").JSX.Element;
 //# sourceMappingURL=StackedBarChart.d.ts.map

@@ -145,13 +145,16 @@
   text-align: right;
 }
 
-/* Without a visible legend, the ring fills the width up to its largest size. */
+/*
+ * Without a visible legend, the ring fills the width up to its largest size.
+ * A host sets `--od-donut-size` for a smaller ring, for example in a tile.
+ */
 .od-donut[data-legend="hidden"] .od-donut-body {
   justify-content: center;
 }
 
 .od-donut[data-legend="hidden"] .od-donut-ring {
-  width: min(100%, 18rem);
+  width: min(100%, var(--od-donut-size, 18rem));
   height: auto;
   min-height: 0;
 }
@@ -192,5 +195,16 @@
   .od-donut-legend {
     max-height: none;
     flex: none;
+  }
+}
+
+/* A small ring keeps its value inside the hole. */
+@container (max-width: 10rem) {
+  .od-donut-value {
+    font-size: 1.125rem;
+  }
+
+  .od-donut-caption {
+    font-size: 0.6875rem;
   }
 }

@@ -22,6 +22,10 @@ export interface StackedBarChartProps {
   readonly totalLabel?: string;
   readonly dayLabel?: string;
   readonly locale?: string;
+  /**
+   * The largest height of the plot, in pixels. A narrow plot is lower, so a
+   * phone shows more than one chart at a time.
+   */
   readonly height?: number;
   /** Set false when one legend of the page names the series. */
   readonly legend?: boolean;
@@ -37,6 +41,15 @@ export interface StackedBarChartProps {
 const left = 44;
 const top = 8;
 const bottom = 22;
+/** The height of a narrow plot: a share of its width, with a floor. */
+const narrowRatio = 0.42;
+const lowest = 128;
+
+/** The height of a plot of this width, at most `tallest`. */
+function plotHeightFor(width: number, tallest: number): number {
+  return Math.min(tallest, Math.max(lowest, Math.round(width * narrowRatio)));
+}
+
 /** A segment of this height or more has a line between it and the next. */
 const separatorHeight = 6;
 const compact = new Intl.NumberFormat(undefined, {
@@ -251,7 +264,7 @@ export function StackedBarChart({
   dayLabel = "Day",
   days,
   formatValue = defaultFormat,
-  height = 200,
+  height: tallest = 200,
   label,
   legend = true,
   locale,
@@ -310,6 +323,7 @@ export function StackedBarChart({
   );
   const ticks = chartTicks(Math.max(0, ...totals));
   const max = ticks.at(-1) ?? 1;
+  const height = plotHeightFor(width, tallest);
   const plotWidth = width - left;
   const plotHeight = height - top - bottom;
   const band = days.length === 0 ? plotWidth : plotWidth / days.length;

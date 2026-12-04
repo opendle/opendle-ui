@@ -453,7 +453,8 @@ try {
         const areaBox = await followers.boundingBox();
         // The lowest area at the right half of the chart, near the axis.
         const areaX = areaBox.x + areaBox.width * 0.75;
-        const areaY = areaBox.y + areaBox.height - 40;
+        // The plot ends 22 pixels above the bottom of the chart.
+        const areaY = areaBox.y + areaBox.height - 26;
         await page.mouse.move(areaX, areaY);
         await followersFigure.locator(".od-chart-tooltip").waitFor();
         assert.equal(await followers.locator(".od-chart-point").count(), 4);
@@ -477,7 +478,10 @@ try {
           assert.equal(await empty.locator(".od-chart-bar").count(), 0);
           assert.equal(await empty.locator(".od-chart-axis").count(), 1);
           assert.ok((await empty.locator(".od-chart-tick").count()) >= 4);
-          assert.ok((await empty.boundingBox()).height >= 190);
+          // A narrow chart is lower, but never below 128 pixels.
+          assert.ok(
+            (await empty.boundingBox()).height >= (width > 500 ? 190 : 128),
+          );
         }
 
         // The period: a preset and the date inputs.

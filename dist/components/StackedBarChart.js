@@ -5,6 +5,13 @@ import { classes } from "./classes.js";
 const left = 44;
 const top = 8;
 const bottom = 22;
+/** The height of a narrow plot: a share of its width, with a floor. */
+const narrowRatio = 0.42;
+const lowest = 128;
+/** The height of a plot of this width, at most `tallest`. */
+function plotHeightFor(width, tallest) {
+    return Math.min(tallest, Math.max(lowest, Math.round(width * narrowRatio)));
+}
 /** A segment of this height or more has a line between it and the next. */
 const separatorHeight = 6;
 const compact = new Intl.NumberFormat(undefined, {
@@ -63,7 +70,7 @@ function ChartTable({ dayLabel, days, label, series, totalLabel, totals, }) {
  * the values of one day, and a table has all values for assistive technology.
  * The series under the pointer is marked in the values of the day.
  */
-export function StackedBarChart({ className, dayLabel = "Day", days, formatValue = defaultFormat, height = 200, label, legend = true, locale, otherLabel = "Other", series, totalLabel = "Total", variant = "bar", }) {
+export function StackedBarChart({ className, dayLabel = "Day", days, formatValue = defaultFormat, height: tallest = 200, label, legend = true, locale, otherLabel = "Other", series, totalLabel = "Total", variant = "bar", }) {
     const [width, setWidth] = useState(640);
     const [active, setActive] = useState(null);
     const [activeSeries, setActiveSeries] = useState(null);
@@ -105,6 +112,7 @@ export function StackedBarChart({ className, dayLabel = "Day", days, formatValue
     const totals = useMemo(() => days.map((_, day) => stacks.at(-1)?.to[day] ?? 0), [days, stacks]);
     const ticks = chartTicks(Math.max(0, ...totals));
     const max = ticks.at(-1) ?? 1;
+    const height = plotHeightFor(width, tallest);
     const plotWidth = width - left;
     const plotHeight = height - top - bottom;
     const band = days.length === 0 ? plotWidth : plotWidth / days.length;
