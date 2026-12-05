@@ -50,7 +50,8 @@ function requirementProps(
 interface TextControlFieldProps
   extends ControlledInputProps, ControlFieldProps {
   /** Mask a secret without changing label, validation or input behavior. */
-  readonly type?: "text" | "email" | "password" | "search" | "number" | "date";
+  readonly type?:
+    "text" | "email" | "password" | "search" | "number" | "date" | "time";
 }
 
 export interface TextControlProps extends TextControlFieldProps {

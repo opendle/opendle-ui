@@ -554,8 +554,8 @@ test("designTokens exposes the matching strong colors and page gutter", () => {
   assert.equal(designTokens.space.pageGutter, "--od-page-gutter");
 });
 
-test("TextControl preserves native search, number and date fields", () => {
-  for (const type of ["search", "number", "date"]) {
+test("TextControl preserves native search, number, date and time fields", () => {
+  for (const type of ["search", "number", "date", "time"]) {
     const markup = renderToStaticMarkup(
       React.createElement(TextControl, {
         label: type,
