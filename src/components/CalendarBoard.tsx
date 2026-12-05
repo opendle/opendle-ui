@@ -1,4 +1,10 @@
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type DragEvent,
+} from "react";
 
 import {
   calendarDayDate,
@@ -25,10 +31,24 @@ export interface CalendarBoardProps {
   readonly today: string;
   readonly items: readonly CalendarItem[];
   readonly onSelect: (item: CalendarItem) => void;
-  /** The host permits this entry to move. Only future entries can move. */
+  /** The host permits this entry to move. Only future entries can move unless `allowPastMove` is set. */
   readonly canMove?: (item: CalendarItem) => boolean;
   /** A month keeps the local time. A week uses the destination half hour. */
   readonly onMove?: (item: CalendarItem, start: string) => void;
+  /** Permit dragging entries to or from past days (for release planning). */
+  readonly allowPastMove?: boolean;
+  /** An external card is currently being dragged onto the calendar. */
+  readonly externalDragging?: boolean;
+  /** Label shown on a day while an external card hovers over it. */
+  readonly externalDropLabel?: string;
+  /** Called when an external card is dropped onto a day or week slot. */
+  readonly onExternalDrop?: (
+    day: string,
+    event: DragEvent<HTMLElement>,
+    slot?: number,
+  ) => void;
+  /** Called when dragging of a calendar entry starts or ends. */
+  readonly onDragItemChange?: (item: CalendarItem | null) => void;
   /**
    * Create an entry on a day that is not past. The week view also gives the
    * half-hour slot (0 to 47) of a click on an empty part of a row.
@@ -336,9 +356,12 @@ function Timeline({
  * view, a week view and a continuous timeline. The host owns the data.
  */
 export function CalendarBoard({
+  allowPastMove = false,
   anchor,
   canMove,
   className,
+  externalDragging = false,
+  externalDropLabel,
   hasEarlier = false,
   hasLater = false,
   items,
@@ -346,6 +369,8 @@ export function CalendarBoard({
   locale,
   mode,
   now,
+  onDragItemChange,
+  onExternalDrop,
   onLoadEarlier,
   onCreate,
   onLoadLater,
@@ -382,7 +407,18 @@ export function CalendarBoard({
     [locale, timeZone],
   );
   const groups = useMemo(() => groupByDay(items, timeZone), [items, timeZone]);
-  const drag = useCalendarDrag({ items, canMove, onMove, now, timeZone });
+  const drag = useCalendarDrag({
+    allowPast: allowPastMove,
+    canMove,
+    externalDragging,
+    externalDropLabel,
+    items,
+    now,
+    onDragItemChange,
+    onExternalDrop,
+    onMove,
+    timeZone,
+  });
   return (
     <section
       aria-label={labels.board}

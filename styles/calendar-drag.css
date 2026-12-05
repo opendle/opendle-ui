@@ -42,3 +42,26 @@
   font-weight: 600;
   pointer-events: none;
 }
+
+.od-calendar-item[data-wide-preview="true"][data-layout="card"] {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "bar preview"
+    "bar title"
+    "bar top";
+  padding: 6px;
+}
+
+.od-calendar-item[data-wide-preview="true"][data-layout="card"]
+  > .od-calendar-item-preview {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--od-radius-sm);
+}
+
+.od-calendar-item[data-wide-preview="true"][data-layout="row"]
+  > .od-calendar-item-preview {
+  width: 68px;
+  height: 38px;
+}

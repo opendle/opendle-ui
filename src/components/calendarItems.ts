@@ -42,11 +42,15 @@ export interface CalendarItem {
   /** The ISO 8601 instant of the entry. */
   readonly start: string;
   readonly title: string;
-  /** A small square picture of the media. A video gets a play mark. */
+  /** A small picture of the media. A video gets a play mark. */
   readonly preview?: {
     readonly src: string;
     readonly video?: boolean;
+    /** `wide` shows a 16:9 thumbnail across the top of the card. */
+    readonly aspect?: "square" | "wide";
   };
+  /** Omit the clock time when the entry is a whole-day release date. */
+  readonly allDay?: boolean;
   /** A CSS colour for the bar at the start of the entry. */
   readonly color?: string;
   /** A short line of facts, for example "18.4K views · 37 comments". */

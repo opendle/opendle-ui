@@ -123,6 +123,7 @@ export function CalendarEntry({
       className={classes("od-calendar-item", className)}
       data-layout={layout}
       data-state={state}
+      data-wide-preview={item.preview?.aspect === "wide" ? true : undefined}
       draggable={drag === undefined ? undefined : true}
       onDragStart={(event) => {
         if (drag === undefined) return;
@@ -148,7 +149,7 @@ export function CalendarEntry({
           <span className="od-calendar-item-state" title={stateLabels[state]}>
             <Icon name={stateIcons[state]} size={13} />
           </span>
-          {relative ? (
+          {item.allDay === true && date === undefined ? null : relative ? (
             <RelativeTime
               title={when}
               unitStyle={unitStyle}

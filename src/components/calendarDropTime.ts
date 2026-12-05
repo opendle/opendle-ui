@@ -8,9 +8,10 @@ export function calendarDropTime(
   slot: number | undefined,
   now: Date,
   timeZone?: string,
+  allowPast = false,
 ): string | null {
   if (timeZone !== undefined) {
-    if (day < calendarDayKey(now, timeZone)) return null;
+    if (!allowPast && day < calendarDayKey(now, timeZone)) return null;
     const original = new Date(start);
     if (!Number.isFinite(original.getTime())) return null;
     const source = timeZoneParts(original, timeZone);
@@ -21,6 +22,7 @@ export function calendarDropTime(
     )
       return null;
     if (
+      !allowPast &&
       slot !== undefined &&
       day === calendarDayKey(now, timeZone) &&
       slot < current.hour * 2 + Math.floor(current.minute / 30)
@@ -32,11 +34,12 @@ export function calendarDropTime(
     const millisecond = slot === undefined ? original.getMilliseconds() : 0;
     const value = `${day}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}.${String(millisecond).padStart(3, "0")}`;
     const instant = dateTimeInputInstant(value, timeZone);
-    return instant === null
-      ? null
+    if (instant === null) return null;
+    return allowPast
+      ? new Date(Date.parse(instant)).toISOString()
       : new Date(Math.max(Date.parse(instant), now.getTime())).toISOString();
   }
-  if (day < calendarDayKey(now)) return null;
+  if (!allowPast && day < calendarDayKey(now)) return null;
   const date = calendarDayDate(day);
   const original = new Date(start);
   if (!Number.isFinite(original.getTime())) return null;
@@ -51,7 +54,10 @@ export function calendarDropTime(
     if (!Number.isInteger(slot) || slot < 0 || slot > 47) return null;
     date.setHours(Math.floor(slot / 2), (slot % 2) * 30, 0, 0);
     const currentSlot = now.getHours() * 2 + Math.floor(now.getMinutes() / 30);
-    if (day === calendarDayKey(now) && slot < currentSlot) return null;
+    if (!allowPast && day === calendarDayKey(now) && slot < currentSlot)
+      return null;
   }
-  return new Date(Math.max(date.getTime(), now.getTime())).toISOString();
+  return allowPast
+    ? date.toISOString()
+    : new Date(Math.max(date.getTime(), now.getTime())).toISOString();
 }
