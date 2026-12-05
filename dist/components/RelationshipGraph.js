@@ -332,6 +332,9 @@ export function RelationshipGraph({ columns, relationships, selectedNodeId, defa
         const add = (id, relationshipId, label) => {
             const values = labels.get(id);
             const value = { id: relationshipId, label };
+            // A node in the middle of one route names that route once.
+            if (values?.some((item) => item.label === label))
+                return;
             if (values)
                 values.push(value);
             else

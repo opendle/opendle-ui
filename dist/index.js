@@ -181,6 +181,7 @@ export { InheritedSwitchControl, } from "./components/InheritedSwitchControl.js"
 export { OverrideField, } from "./components/OverrideField.js";
 export { NavigationItem, } from "./components/NavigationItem.js";
 export { NavigationGroup, NavigationLink, } from "./components/NavigationLink.js";
+export { MarkdownView, } from "./components/MarkdownView.js";
 export { MediaLightbox, } from "./components/MediaLightbox.js";
 export { PageHeading, } from "./components/PageHeading.js";
 export { Panel, PanelHeader, PanelBody, SummaryFacts, } from "./components/Panel.js";

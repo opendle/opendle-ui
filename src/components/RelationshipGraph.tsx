@@ -885,6 +885,8 @@ export function RelationshipGraph({
     const add = (id: string, relationshipId: string, label: string) => {
       const values = labels.get(id);
       const value = { id: relationshipId, label };
+      // A node in the middle of one route names that route once.
+      if (values?.some((item) => item.label === label)) return;
       if (values) values.push(value);
       else labels.set(id, [value]);
     };

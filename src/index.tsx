@@ -739,6 +739,10 @@ export {
   type NavigationLinkProps,
 } from "./components/NavigationLink.js";
 export {
+  MarkdownView,
+  type MarkdownViewProps,
+} from "./components/MarkdownView.js";
+export {
   MediaLightbox,
   type MediaLightboxKind,
   type MediaLightboxProps,

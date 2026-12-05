@@ -404,6 +404,12 @@ video element, for example to read its time. The host owns media-type
 policy, loading, URL revocation, and error handling. Host apps keep
 their navigation, routes, product copy, mock data, and service behavior here.
 
+`MarkdownView` shows a Markdown text with no dependency: headings,
+paragraphs, lists, quotes, fenced code, rules, tables, links, bold, italic and
+inline code. It never renders raw HTML. A link must use `http`, `https`, a
+root path or a fragment; other links show as text. `className` adds a host
+class to the `od-markdown` root.
+
 Use `PanelHeader` for a card title, description, and related actions. Use
 `PanelBody` for padded content with consistent spacing. `SummaryFacts` shows
 label-value pairs in a responsive description list. Supply one unique label

@@ -183,6 +183,7 @@ export { InheritedSwitchControl, type InheritedSwitchControlProps, } from "./com
 export { OverrideField, type OverrideFieldProps, } from "./components/OverrideField.js";
 export { NavigationItem, type NavigationItemProps, } from "./components/NavigationItem.js";
 export { NavigationGroup, type NavigationGroupProps, NavigationLink, type NavigationLinkProps, } from "./components/NavigationLink.js";
+export { MarkdownView, type MarkdownViewProps, } from "./components/MarkdownView.js";
 export { MediaLightbox, type MediaLightboxKind, type MediaLightboxProps, } from "./components/MediaLightbox.js";
 export { PageHeading, type PageHeadingProps, } from "./components/PageHeading.js";
 export { Panel, PanelHeader, PanelBody, SummaryFacts, type SummaryFactsProps, type PanelHeaderProps, type PanelProps, } from "./components/Panel.js";

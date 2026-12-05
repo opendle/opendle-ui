@@ -37,6 +37,7 @@ import {
   NavigationItem,
   NavigationLink,
   NoResults,
+  MarkdownView,
   MediaLightbox,
   OperationPlayground,
   PageSurface,
@@ -189,6 +190,36 @@ test("ConfirmationDialog gives Enter to the confirm button only when the host as
     )?.[1];
   assert.match(focused(confirmation(true)) ?? "", /Confirm/);
   assert.match(focused(confirmation(false)) ?? "", /Cancel/);
+});
+
+test("MarkdownView renders blocks and drops unsafe links", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(MarkdownView, {
+      className: "brief",
+      source: [
+        "## Plan",
+        "",
+        "- **Bold** and *soft*",
+        "- [safe](/docs) and [unsafe](javascript:void)",
+        "",
+        "| A | B |",
+        "| --- | --- |",
+        "| 1 | `2` |",
+        "",
+        "<script>x</script>",
+      ].join("\n"),
+    }),
+  );
+  assert.match(markup, /^<div class="od-markdown brief">/);
+  assert.match(markup, /<h3 class="od-markdown-h2">Plan<\/h3>/);
+  assert.match(markup, /<strong>Bold<\/strong> and <em>soft<\/em>/);
+  assert.match(
+    markup,
+    /<a href="\/docs" rel="noopener noreferrer">safe<\/a> and unsafe<\/li>/,
+  );
+  assert.doesNotMatch(markup, /javascript:/);
+  assert.match(markup, /<td><code class="od-markdown-code">2<\/code><\/td>/);
+  assert.match(markup, /&lt;script&gt;/);
 });
 
 test("MediaLightbox shows a side rail, actions and a comment box", () => {

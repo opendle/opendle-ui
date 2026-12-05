@@ -726,6 +726,34 @@ test("relationship graph renders named columns, button nodes, states, and contex
   assert.doesNotMatch(markup, /provider|model|assignment/i);
 });
 
+test("relationship graph names one route once on its middle node", () => {
+  const route = "Source A feeds Target One";
+  const markup = renderToStaticMarkup(
+    React.createElement(RelationshipGraph, {
+      "aria-label": "Example relationships",
+      columns: graphColumns(),
+      relationships: [
+        {
+          id: "in",
+          sourceId: "source-a",
+          targetId: "record-a",
+          accessibleLabel: route,
+        },
+        {
+          id: "out",
+          sourceId: "record-a",
+          targetId: "target-a",
+          accessibleLabel: route,
+        },
+      ],
+    }),
+  );
+  assert.match(
+    markup,
+    /aria-label="Record Alpha\. Records column\. [^"]*Connected to Source A feeds Target One\."/,
+  );
+});
+
 test("relationship graph shows caller-owned empty and invalid states", () => {
   const emptyColumns = graphColumns().map((column) => ({
     ...column,
