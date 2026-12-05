@@ -41,6 +41,18 @@ test("ApiTokenList names the edit controls and shows a role limit", () => {
   assert.match(markup, />Limited to Reader</);
 });
 
+test("ApiTokenList shows Revoke only with onRevoke", () => {
+  const withRevoke = renderToStaticMarkup(
+    React.createElement(ApiTokenList, props),
+  );
+  assert.match(withRevoke, /aria-label="Revoke: Publishing agent"/);
+  const { onRevoke: _onRevoke, ...readOnly } = props;
+  const without = renderToStaticMarkup(
+    React.createElement(ApiTokenList, readOnly),
+  );
+  assert.doesNotMatch(without, /Revoke/);
+});
+
 test("ApiTokenList keeps the token name as text by default", () => {
   const markup = renderToStaticMarkup(
     React.createElement(ApiTokenList, {

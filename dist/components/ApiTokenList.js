@@ -22,7 +22,7 @@ function TokenRow({ choices, errorMessage, icon, item, labels, onError, onRename
     const edit = useAsyncAction(errorMessage, onError);
     const roleLabel = labels.role ?? "Role";
     const meta = useMemo(() => (_jsxs(_Fragment, { children: [labels.created, " ", _jsx(DateTime, { format: dateFormat, value: item.createdAt }), item.expiresAt ? (_jsxs(_Fragment, { children: [" · ", labels.expires, " ", _jsx(DateTime, { format: dateFormat, value: item.expiresAt })] })) : null, item.lastUsedAt === undefined ? null : (_jsxs(_Fragment, { children: [" · ", item.lastUsedAt === null ? (labels.neverUsed) : (_jsxs(_Fragment, { children: [labels.lastUsed, " ", _jsx(RelativeTime, { value: item.lastUsedAt })] }))] })), item.roleDetail === undefined ? null : (_jsx("span", { className: "od-token-role-detail", children: item.roleDetail })), edit.failure === null ? null : (_jsx("span", { className: "od-token-error", role: "alert", children: edit.failure }))] })), [edit.failure, item, labels]);
-    const actions = useMemo(() => (_jsx(IconButton, { icon: _jsx(Icon, { name: "trash" }), label: `${labels.revoke}: ${item.name}`, onClick: () => {
+    const actions = useMemo(() => onRevoke === undefined ? null : (_jsx(IconButton, { icon: _jsx(Icon, { name: "trash" }), label: `${labels.revoke}: ${item.name}`, onClick: () => {
             onRevoke(item);
         }, tone: "danger" })), [item, labels, onRevoke]);
     const title = onRename === undefined ? (item.name) : (_jsx(InlineEditableText, { label: `${labels.rename ?? "Rename"}: ${item.name}`, maxLength: 100, onSave: async (name) => {
@@ -55,9 +55,9 @@ export function ApiTokenList({ choices = noChoices, errorMessage, help, itemIcon
     const create = onCreate === undefined ? undefined : (_jsx(Button, { icon: _jsx(Icon, { name: "plus", size: 15 }), onClick: () => {
             setCreating(true);
         }, ref: createButton, variant: "secondary", children: labels.create }));
-    return (_jsxs(Section, { actions: create, ...(help === undefined ? {} : { help }), title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: loading ? (_jsx(LoadingIndicator, { block: true, label: labels.loading ?? labels.title })) : (_jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { choices: choices, errorMessage: errorMessage, icon: itemIcon, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), onRevoke: setRevoking, ...(permissions === undefined ? {} : { permissions }) }, item.id))) })) }), onCreate === undefined ? null : (_jsx(CreateTokenDialog, { choices: choices, errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
+    return (_jsxs(Section, { actions: create, ...(help === undefined ? {} : { help }), title: labels.title, children: [_jsx(Card, { className: "od-api-token-card", children: loading ? (_jsx(LoadingIndicator, { block: true, label: labels.loading ?? labels.title })) : (_jsx(ItemList, { empty: labels.empty, children: items.map((item) => (_jsx(TokenRow, { choices: choices, errorMessage: errorMessage, icon: itemIcon, item: item, labels: labels, ...(onError === undefined ? {} : { onError }), ...(onRename === undefined ? {} : { onRename }), ...(onRevoke === undefined ? {} : { onRevoke: setRevoking }), ...(permissions === undefined ? {} : { permissions }) }, item.id))) })) }), onCreate === undefined ? null : (_jsx(CreateTokenDialog, { choices: choices, errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), labels: labels, onClose: () => {
                     setCreating(false);
-                }, onCreate: onCreate, open: creating, returnFocusRef: createButton, ...(permissions === undefined ? {} : { permissions }) })), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
+                }, onCreate: onCreate, open: creating, returnFocusRef: createButton, ...(permissions === undefined ? {} : { permissions }) })), onRevoke === undefined ? null : (_jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.revoke, description: revoking?.name ?? "", error: revoke.failure, onCancel: closeRevoke, onConfirm: () => {
                     if (revoking === null)
                         return;
                     void revoke
@@ -66,6 +66,6 @@ export function ApiTokenList({ choices = noChoices, errorMessage, help, itemIcon
                         if (done)
                             setRevoking(null);
                     });
-                }, open: revoking !== null, pending: revoke.pending, pendingLabel: labels.revoke, title: labels.revokeTitle, tone: "danger" })] }));
+                }, open: revoking !== null, pending: revoke.pending, pendingLabel: labels.revoke, title: labels.revokeTitle, tone: "danger" }))] }));
 }
 //# sourceMappingURL=ApiTokenList.js.map

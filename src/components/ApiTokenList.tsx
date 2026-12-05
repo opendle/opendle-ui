@@ -55,7 +55,8 @@ export interface ApiTokenListProps {
   readonly permissions?: ApiTokenPermissions;
   /** More settings of each token, after the role. */
   readonly choices?: readonly ApiTokenChoice[];
-  readonly onRevoke: (id: string) => Promise<void>;
+  /** Revoke a token. Without it, the rows have no revoke button. */
+  readonly onRevoke?: (id: string) => Promise<void>;
   readonly errorMessage: (error: unknown) => string;
   /**
    * Show a failure outside the component, for example in a toast. With it,
@@ -81,7 +82,7 @@ interface TokenRowProps extends Pick<
   readonly icon: ReactNode;
   readonly item: ApiTokenItem;
   readonly labels: ApiTokenListLabels;
-  readonly onRevoke: (item: ApiTokenItem) => void;
+  readonly onRevoke?: (item: ApiTokenItem) => void;
 }
 
 function TokenRow({
@@ -133,16 +134,17 @@ function TokenRow({
     [edit.failure, item, labels],
   );
   const actions = useMemo(
-    () => (
-      <IconButton
-        icon={<Icon name="trash" />}
-        label={`${labels.revoke}: ${item.name}`}
-        onClick={() => {
-          onRevoke(item);
-        }}
-        tone="danger"
-      />
-    ),
+    () =>
+      onRevoke === undefined ? null : (
+        <IconButton
+          icon={<Icon name="trash" />}
+          label={`${labels.revoke}: ${item.name}`}
+          onClick={() => {
+            onRevoke(item);
+          }}
+          tone="danger"
+        />
+      ),
     [item, labels, onRevoke],
   );
   const title =
@@ -282,7 +284,7 @@ export function ApiTokenList({
                 labels={labels}
                 {...(onError === undefined ? {} : { onError })}
                 {...(onRename === undefined ? {} : { onRename })}
-                onRevoke={setRevoking}
+                {...(onRevoke === undefined ? {} : { onRevoke: setRevoking })}
                 {...(permissions === undefined ? {} : { permissions })}
               />
             ))}
@@ -304,26 +306,28 @@ export function ApiTokenList({
           {...(permissions === undefined ? {} : { permissions })}
         />
       )}
-      <ConfirmationDialog
-        cancelLabel={labels.cancel}
-        confirmLabel={labels.revoke}
-        description={revoking?.name ?? ""}
-        error={revoke.failure}
-        onCancel={closeRevoke}
-        onConfirm={() => {
-          if (revoking === null) return;
-          void revoke
-            .run(() => onRevoke(revoking.id))
-            .then((done) => {
-              if (done) setRevoking(null);
-            });
-        }}
-        open={revoking !== null}
-        pending={revoke.pending}
-        pendingLabel={labels.revoke}
-        title={labels.revokeTitle}
-        tone="danger"
-      />
+      {onRevoke === undefined ? null : (
+        <ConfirmationDialog
+          cancelLabel={labels.cancel}
+          confirmLabel={labels.revoke}
+          description={revoking?.name ?? ""}
+          error={revoke.failure}
+          onCancel={closeRevoke}
+          onConfirm={() => {
+            if (revoking === null) return;
+            void revoke
+              .run(() => onRevoke(revoking.id))
+              .then((done) => {
+                if (done) setRevoking(null);
+              });
+          }}
+          open={revoking !== null}
+          pending={revoke.pending}
+          pendingLabel={labels.revoke}
+          title={labels.revokeTitle}
+          tone="danger"
+        />
+      )}
     </Section>
   );
 }

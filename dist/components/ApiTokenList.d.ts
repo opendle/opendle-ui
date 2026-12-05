@@ -31,7 +31,8 @@ export interface ApiTokenListProps {
     readonly permissions?: ApiTokenPermissions;
     /** More settings of each token, after the role. */
     readonly choices?: readonly ApiTokenChoice[];
-    readonly onRevoke: (id: string) => Promise<void>;
+    /** Revoke a token. Without it, the rows have no revoke button. */
+    readonly onRevoke?: (id: string) => Promise<void>;
     readonly errorMessage: (error: unknown) => string;
     /**
      * Show a failure outside the component, for example in a toast. With it,

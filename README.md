@@ -701,7 +701,8 @@ each item with a `role`. The host supplies the default, the allowed choices
 and the save callback. The creation callback receives the selected role as
 its second argument. Use `roleDetail` to show a limit on the assigned role.
 Without `onCreate`, the list has no create button, for example for the
-OAuth access of agents. `itemIcon` changes the key icon of the rows,
+OAuth access of agents. Without `onRevoke`, the rows have no revoke button,
+for example for a role that cannot revoke. `itemIcon` changes the key icon of the rows,
 `ApiTokenItem.lastUsedAt` shows the age of the last use (`null` shows
 `labels.neverUsed`), and `loading` shows a loading sign in place of the rows.
 
