@@ -191,6 +191,32 @@ test("ConfirmationDialog gives Enter to the confirm button only when the host as
   assert.match(focused(confirmation(false)) ?? "", /Cancel/);
 });
 
+test("MediaLightbox shows a side rail, actions and a comment box", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(MediaLightbox, {
+      open: true,
+      title: "Take 3",
+      source: "/media/take-3.mp4",
+      kind: "video",
+      onClose: () => undefined,
+      aside: React.createElement("p", null, "Start frame"),
+      asideLabel: "Inputs",
+      footer: React.createElement("button", { type: "button" }, "Approve"),
+      composer: React.createElement("textarea", { "aria-label": "Comment" }),
+      stageOverlay: React.createElement("span", null, "Mark"),
+    }),
+  );
+  assert.match(markup, /class="od-media-lightbox-body" data-aside="true"/);
+  assert.match(
+    markup,
+    /<aside aria-label="Inputs" class="od-media-lightbox-aside"><p>Start frame<\/p>/,
+  );
+  assert.match(markup, /class="od-media-lightbox-footer"><button[^>]*>Approve/);
+  assert.match(markup, /class="od-media-lightbox-composer"><textarea/);
+  // The overlay waits for the measured picture box.
+  assert.doesNotMatch(markup, /od-media-lightbox-overlay/);
+});
+
 test("MediaLightbox accepts only a labelled host-owned image or PDF blob", () => {
   const image = renderToStaticMarkup(
     React.createElement(MediaLightbox, {

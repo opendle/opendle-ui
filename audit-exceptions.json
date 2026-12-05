@@ -8,5 +8,10 @@
     "id": "GHSA-m6qr-m48x-3xhh",
     "until": "2026-12-13",
     "reason": "cross-spawn: Windows argument quoting only. The fixed releases are younger than the 14-day release age."
+  },
+  {
+    "id": "GHSA-w3gc-668g-rf8f",
+    "until": "2026-12-13",
+    "reason": "cross-spawn: Windows command names only. The fixed releases are younger than the 14-day release age."
   }
 ]

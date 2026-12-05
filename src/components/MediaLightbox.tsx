@@ -4,8 +4,11 @@ import {
   useId,
   useLayoutEffect,
   useRef,
+  useState,
+  type CSSProperties,
   type DialogHTMLAttributes,
   type ReactNode,
+  type Ref,
 } from "react";
 
 import { Icon } from "./Icon.js";
@@ -32,6 +35,21 @@ export interface MediaLightboxProps extends Omit<
   readonly onPrevious?: () => void;
   /** Show the next item. The right arrow key does the same. */
   readonly onNext?: () => void;
+  /**
+   * Content over the visible picture of an image or a video, for example
+   * marks or a drawing layer. Its box is the picture without the letterbox.
+   */
+  readonly stageOverlay?: ReactNode;
+  /** A side rail beside the media, below it on a narrow screen. */
+  readonly aside?: ReactNode;
+  /** The accessible name of the side rail. */
+  readonly asideLabel?: string;
+  /** Actions below the media, for example decisions on the item. */
+  readonly footer?: ReactNode;
+  /** A comment box below the actions. */
+  readonly composer?: ReactNode;
+  /** The video element, for example to read or set its time. */
+  readonly videoRef?: Ref<HTMLVideoElement>;
 }
 
 const kinds: readonly MediaLightboxKind[] = ["image", "pdf", "video"];
@@ -82,10 +100,103 @@ function ownsArrowKeys(target: EventTarget) {
   );
 }
 
+interface PictureBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+function sameBox(a: PictureBox | null, b: PictureBox | null) {
+  return (
+    a === b ||
+    (a !== null &&
+      b !== null &&
+      a.left === b.left &&
+      a.top === b.top &&
+      a.width === b.width &&
+      a.height === b.height)
+  );
+}
+
+/** The box of the picture that `object-fit: contain` shows in the media element. */
+function pictureBox(media: HTMLImageElement | HTMLVideoElement) {
+  const naturalWidth =
+    media instanceof HTMLVideoElement ? media.videoWidth : media.naturalWidth;
+  const naturalHeight =
+    media instanceof HTMLVideoElement ? media.videoHeight : media.naturalHeight;
+  const boxWidth = media.clientWidth;
+  const boxHeight = media.clientHeight;
+  if (!naturalWidth || !naturalHeight || !boxWidth || !boxHeight) return null;
+  const scale = Math.min(boxWidth / naturalWidth, boxHeight / naturalHeight);
+  const width = naturalWidth * scale;
+  const height = naturalHeight * scale;
+  return {
+    left: media.offsetLeft + (boxWidth - width) / 2,
+    top: media.offsetTop + (boxHeight - height) / 2,
+    width,
+    height,
+  };
+}
+
+/** Follow the picture box of the media in `stage` while `active`. */
+function usePictureBox(
+  stageRef: { readonly current: HTMLDivElement | null },
+  active: boolean,
+  source: string,
+) {
+  const [box, setBox] = useState<PictureBox | null>(null);
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!active || !stage) return;
+    const media = stage.querySelector<HTMLImageElement | HTMLVideoElement>(
+      ":scope > img, :scope > video",
+    );
+    if (!media) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const next = pictureBox(media);
+        setBox((current) => (sameBox(current, next) ? current : next));
+      });
+    };
+    measure();
+    media.addEventListener("load", measure);
+    media.addEventListener("loadedmetadata", measure);
+    const observer =
+      typeof ResizeObserver === "function" ? new ResizeObserver(measure) : null;
+    observer?.observe(media);
+    return () => {
+      cancelAnimationFrame(frame);
+      media.removeEventListener("load", measure);
+      media.removeEventListener("loadedmetadata", measure);
+      observer?.disconnect();
+      setBox(null);
+    };
+  }, [active, source, stageRef]);
+  return box;
+}
+
+function overlayStyle(box: PictureBox): CSSProperties {
+  return {
+    left: `${String(box.left)}px`,
+    top: `${String(box.top)}px`,
+    width: `${String(box.width)}px`,
+    height: `${String(box.height)}px`,
+  };
+}
+
 /** A controlled modal preview of one host-owned image, video or PDF. */
 export function MediaLightbox({
+  aside,
+  asideLabel,
   className,
+  composer,
   details,
+  footer,
+  stageOverlay,
+  videoRef,
   imageAlt,
   kind,
   onClose,
@@ -101,7 +212,13 @@ export function MediaLightbox({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const wasOpenRef = useRef(false);
+  const overlayBox = usePictureBox(
+    stageRef,
+    open && stageOverlay !== undefined && kind !== "pdf",
+    source,
+  );
   const requestClose = useCallback(() => {
     onClose();
   }, [onClose]);
@@ -229,50 +346,82 @@ export function MediaLightbox({
               onClick={requestClose}
             />
           </header>
-          <div className="od-media-lightbox-stage" data-kind={kind}>
-            {kind === "image" ? (
-              <img alt={imageAlt} key={source} src={source} />
-            ) : kind === "video" ? (
-              // react-doctor-disable-next-line react-doctor/media-has-caption -- The host gives no WebVTT caption track for its media.
-              <video
-                aria-label={title}
-                autoPlay
-                controls
-                key={source}
-                playsInline
-                poster={poster}
-                preload="metadata"
-                src={source}
-              />
-            ) : (
-              <iframe
-                aria-label={`Preview ${title}`}
-                key={source}
-                referrerPolicy="no-referrer"
-                sandbox=""
-                src={source}
-                title={title}
-              />
+          <div
+            className="od-media-lightbox-body"
+            data-aside={aside === undefined ? undefined : "true"}
+          >
+            <div
+              className="od-media-lightbox-stage"
+              data-kind={kind}
+              ref={stageRef}
+            >
+              {kind === "image" ? (
+                <img alt={imageAlt} key={source} src={source} />
+              ) : kind === "video" ? (
+                // react-doctor-disable-next-line react-doctor/media-has-caption -- The host gives no WebVTT caption track for its media.
+                <video
+                  aria-label={title}
+                  autoPlay
+                  controls
+                  key={source}
+                  playsInline
+                  poster={poster}
+                  preload="metadata"
+                  ref={videoRef}
+                  src={source}
+                />
+              ) : (
+                <iframe
+                  aria-label={`Preview ${title}`}
+                  key={source}
+                  referrerPolicy="no-referrer"
+                  sandbox=""
+                  src={source}
+                  title={title}
+                />
+              )}
+              {stageOverlay !== undefined && overlayBox ? (
+                <div
+                  className="od-media-lightbox-overlay"
+                  style={overlayStyle(overlayBox)}
+                >
+                  {stageOverlay}
+                </div>
+              ) : null}
+              {onPrevious ? (
+                <IconButton
+                  className="od-media-lightbox-move"
+                  data-direction="previous"
+                  icon={<Icon name="chevron-left" size={22} />}
+                  label="Previous"
+                  onClick={onPrevious}
+                />
+              ) : null}
+              {onNext ? (
+                <IconButton
+                  className="od-media-lightbox-move"
+                  data-direction="next"
+                  icon={<Icon name="chevron-right" size={22} />}
+                  label="Next"
+                  onClick={onNext}
+                />
+              ) : null}
+            </div>
+            {aside === undefined ? null : (
+              <aside
+                aria-label={asideLabel}
+                className="od-media-lightbox-aside"
+              >
+                {aside}
+              </aside>
             )}
-            {onPrevious ? (
-              <IconButton
-                className="od-media-lightbox-move"
-                data-direction="previous"
-                icon={<Icon name="chevron-left" size={22} />}
-                label="Previous"
-                onClick={onPrevious}
-              />
-            ) : null}
-            {onNext ? (
-              <IconButton
-                className="od-media-lightbox-move"
-                data-direction="next"
-                icon={<Icon name="chevron-right" size={22} />}
-                label="Next"
-                onClick={onNext}
-              />
-            ) : null}
           </div>
+          {footer === undefined ? null : (
+            <div className="od-media-lightbox-footer">{footer}</div>
+          )}
+          {composer === undefined ? null : (
+            <div className="od-media-lightbox-composer">{composer}</div>
+          )}
         </>
       ) : null}
     </dialog>

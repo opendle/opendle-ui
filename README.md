@@ -394,7 +394,13 @@ blob URL or a same-origin path that starts with `/`; remote URLs are refused.
 A video plays with its controls and an optional `poster`. `details` shows
 short facts below the title. With `onPrevious` and `onNext`, buttons on the
 media and the left and right arrow keys move between items. Escape closes the
-preview. On a phone, the preview fills the screen. The host owns media-type
+preview. On a phone, the preview fills the screen. `aside` (with
+`asideLabel`) is a side rail beside the media and below it on a narrow
+screen, for example the inputs of the item. `footer` holds actions below the
+media, and `composer` holds a comment box below the actions. `stageOverlay`
+covers exactly the visible picture of an image or a video, without the
+letterbox, for example a layer that draws a region. `videoRef` gives the
+video element, for example to read its time. The host owns media-type
 policy, loading, URL revocation, and error handling. Host apps keep
 their navigation, routes, product copy, mock data, and service behavior here.
 
