@@ -8,11 +8,16 @@ interface CalendarDragOptions {
     readonly items: readonly CalendarItem[];
     readonly canMove: ((item: CalendarItem) => boolean) | undefined;
     readonly onMove: ((item: CalendarItem, start: string) => void) | undefined;
+    readonly allowPast?: boolean | undefined;
+    readonly externalDragging?: boolean | undefined;
+    readonly externalDropLabel?: string | undefined;
+    readonly onExternalDrop?: ((day: string, event: DragEvent<HTMLElement>, slot?: number) => void) | undefined;
+    readonly onDragItemChange?: ((item: CalendarItem | null) => void) | undefined;
     readonly now: Date | undefined;
     readonly timeZone?: string | undefined;
 }
 /** Native drag state is local to one board. The host owns persistence. */
-export declare function useCalendarDrag({ canMove, items, now, onMove, timeZone, }: CalendarDragOptions): {
+export declare function useCalendarDrag({ allowPast, canMove, externalDragging, externalDropLabel, items, now, onDragItemChange, onExternalDrop, onMove, timeZone, }: CalendarDragOptions): {
     dragging: boolean;
     entry(item: CalendarItem): CalendarEntryDrag | undefined;
     target(day: string, time: Intl.DateTimeFormat, slot?: number): {

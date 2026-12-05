@@ -1,20 +1,44 @@
 import { useState } from "react";
 import { calendarDropTime } from "./calendarDropTime.js";
+function attachCardDragImage(event) {
+    const el = event.currentTarget;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0)
+        return;
+    const ghost = el.cloneNode(true);
+    ghost.style.position = "fixed";
+    ghost.style.top = "-9999px";
+    ghost.style.left = "-9999px";
+    ghost.style.width = `${String(Math.round(rect.width))}px`;
+    ghost.style.height = `${String(Math.round(rect.height))}px`;
+    ghost.style.margin = "0";
+    ghost.style.pointerEvents = "none";
+    ghost.style.boxShadow = "0 12px 28px rgba(0, 0, 0, 0.22)";
+    ghost.style.opacity = "0.98";
+    el.ownerDocument.body.appendChild(ghost);
+    const offsetX = Math.max(0, Math.min(rect.width, event.clientX - rect.left));
+    const offsetY = Math.max(0, Math.min(rect.height, event.clientY - rect.top));
+    event.dataTransfer.setDragImage(ghost, offsetX, offsetY);
+    window.requestAnimationFrame(() => {
+        ghost.remove();
+    });
+}
 /** Native drag state is local to one board. The host owns persistence. */
-export function useCalendarDrag({ canMove, items, now, onMove, timeZone, }) {
+export function useCalendarDrag({ allowPast = false, canMove, externalDragging = false, externalDropLabel, items, now, onDragItemChange, onExternalDrop, onMove, timeZone, }) {
     const [draggedId, setDraggedId] = useState(null);
     const [active, setActive] = useState(null);
     const present = () => now ?? new Date();
     const movable = (item) => onMove !== undefined &&
         canMove?.(item) === true &&
-        Date.parse(item.start) > present().getTime();
+        (allowPast || Date.parse(item.start) > present().getTime());
     const dragged = items.find((item) => item.id === draggedId);
     const end = () => {
         setDraggedId(null);
         setActive(null);
+        onDragItemChange?.(null);
     };
     return {
-        dragging: dragged !== undefined,
+        dragging: dragged !== undefined || externalDragging,
         entry(item) {
             if (!movable(item))
                 return undefined;
@@ -27,7 +51,9 @@ export function useCalendarDrag({ canMove, items, now, onMove, timeZone, }) {
                     event.dataTransfer.effectAllowed = "move";
                     event.dataTransfer.setData("application/x-opendle-calendar", item.id);
                     event.dataTransfer.setData("text/plain", item.title);
+                    attachCardDragImage(event);
                     setDraggedId(item.id);
+                    onDragItemChange?.(item);
                 },
                 onEnd: end,
             };
@@ -36,12 +62,23 @@ export function useCalendarDrag({ canMove, items, now, onMove, timeZone, }) {
             const key = `${day}:${String(slot ?? "day")}`;
             const start = dragged === undefined
                 ? null
-                : calendarDropTime(dragged.start, day, slot, present(), timeZone);
-            const valid = start !== null && dragged !== undefined && movable(dragged);
+                : calendarDropTime(dragged.start, day, slot, present(), timeZone, allowPast);
+            const internalValid = start !== null && dragged !== undefined && movable(dragged);
+            const externalValid = dragged === undefined &&
+                externalDragging &&
+                onExternalDrop !== undefined;
+            const valid = internalValid || externalValid;
+            const dropLabel = internalValid
+                ? dragged.allDay === true
+                    ? day
+                    : time.format(new Date(start))
+                : externalValid
+                    ? (externalDropLabel ?? day)
+                    : undefined;
             return {
-                "data-drop-target": dragged === undefined ? undefined : valid,
+                "data-drop-target": dragged === undefined && !externalDragging ? undefined : valid,
                 "data-drop-active": valid && active === key ? true : undefined,
-                "data-drop-label": valid ? time.format(new Date(start)) : undefined,
+                "data-drop-label": dropLabel,
                 onDragOver(event) {
                     if (!valid)
                         return;
@@ -58,11 +95,15 @@ export function useCalendarDrag({ canMove, items, now, onMove, timeZone, }) {
                 onDrop(event) {
                     event.preventDefault();
                     const dropped = dragged;
-                    const value = dropped === undefined
-                        ? null
-                        : calendarDropTime(dropped.start, day, slot, present(), timeZone);
+                    if (dropped === undefined) {
+                        setActive(null);
+                        if (externalValid)
+                            onExternalDrop(day, event, slot);
+                        return;
+                    }
+                    const value = calendarDropTime(dropped.start, day, slot, present(), timeZone, allowPast);
                     end();
-                    if (dropped === undefined || value === null || !movable(dropped))
+                    if (value === null || !movable(dropped))
                         return;
                     if (event.dataTransfer.getData("application/x-opendle-calendar") !==
                         dropped.id)

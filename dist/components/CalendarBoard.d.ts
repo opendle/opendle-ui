@@ -1,3 +1,4 @@
+import { type DragEvent } from "react";
 import { type CalendarMode } from "./calendarDates.js";
 import { type CalendarBoardLabels, type CalendarItem } from "./calendarItems.js";
 export interface CalendarBoardProps {
@@ -8,10 +9,20 @@ export interface CalendarBoardProps {
     readonly today: string;
     readonly items: readonly CalendarItem[];
     readonly onSelect: (item: CalendarItem) => void;
-    /** The host permits this entry to move. Only future entries can move. */
+    /** The host permits this entry to move. Only future entries can move unless `allowPastMove` is set. */
     readonly canMove?: (item: CalendarItem) => boolean;
     /** A month keeps the local time. A week uses the destination half hour. */
     readonly onMove?: (item: CalendarItem, start: string) => void;
+    /** Permit dragging entries to or from past days (for release planning). */
+    readonly allowPastMove?: boolean;
+    /** An external card is currently being dragged onto the calendar. */
+    readonly externalDragging?: boolean;
+    /** Label shown on a day while an external card hovers over it. */
+    readonly externalDropLabel?: string;
+    /** Called when an external card is dropped onto a day or week slot. */
+    readonly onExternalDrop?: (day: string, event: DragEvent<HTMLElement>, slot?: number) => void;
+    /** Called when dragging of a calendar entry starts or ends. */
+    readonly onDragItemChange?: (item: CalendarItem | null) => void;
     /**
      * Create an entry on a day that is not past. The week view also gives the
      * half-hour slot (0 to 47) of a click on an empty part of a row.
@@ -37,5 +48,5 @@ export interface CalendarBoardProps {
  * A calendar of entries that go to one or more networks. It has a month
  * view, a week view and a continuous timeline. The host owns the data.
  */
-export declare function CalendarBoard({ anchor, canMove, className, hasEarlier, hasLater, items, labels, locale, mode, now, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, today, timeZone, }: CalendarBoardProps): import("react").JSX.Element;
+export declare function CalendarBoard({ allowPastMove, anchor, canMove, className, externalDragging, externalDropLabel, hasEarlier, hasLater, items, labels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, today, timeZone, }: CalendarBoardProps): import("react").JSX.Element;
 //# sourceMappingURL=CalendarBoard.d.ts.map

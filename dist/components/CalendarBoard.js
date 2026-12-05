@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, } from "react";
 import { calendarDayDate, calendarDayKey, calendarGridDays, } from "./calendarDates.js";
 import { CalendarEntry } from "./CalendarEntry.js";
 import { CalendarWeek } from "./CalendarWeek.js";
@@ -89,7 +89,7 @@ function Timeline({ formats, groups, hasEarlier, hasLater, labels, onLoadEarlier
  * A calendar of entries that go to one or more networks. It has a month
  * view, a week view and a continuous timeline. The host owns the data.
  */
-export function CalendarBoard({ anchor, canMove, className, hasEarlier = false, hasLater = false, items, labels = calendarBoardLabels, locale, mode, now, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, today, timeZone, }) {
+export function CalendarBoard({ allowPastMove = false, anchor, canMove, className, externalDragging = false, externalDropLabel, hasEarlier = false, hasLater = false, items, labels = calendarBoardLabels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, today, timeZone, }) {
     const formats = useMemo(() => ({
         time: new Intl.DateTimeFormat(locale, {
             timeZone,
@@ -115,7 +115,18 @@ export function CalendarBoard({ anchor, canMove, className, hasEarlier = false, 
         }),
     }), [locale, timeZone]);
     const groups = useMemo(() => groupByDay(items, timeZone), [items, timeZone]);
-    const drag = useCalendarDrag({ items, canMove, onMove, now, timeZone });
+    const drag = useCalendarDrag({
+        allowPast: allowPastMove,
+        canMove,
+        externalDragging,
+        externalDropLabel,
+        items,
+        now,
+        onDragItemChange,
+        onExternalDrop,
+        onMove,
+        timeZone,
+    });
     return (_jsx("section", { "aria-label": labels.board, className: classes("od-calendar", className), "data-mode": mode, "data-dragging": drag.dragging || undefined, children: mode === "timeline" ? (_jsx(Timeline, { formats: formats, groups: groups, hasEarlier: hasEarlier, hasLater: hasLater, labels: labels, onLoadEarlier: onLoadEarlier, onLoadLater: onLoadLater, onSelect: onSelect, today: today })) : (_jsxs(_Fragment, { children: [mode === "week" ? (_jsx(CalendarWeek, { anchor: anchor, drag: drag, formats: formats, groups: groups, labels: labels, now: now, onCreate: onCreate, onSelect: onSelect, today: today, timeZone: timeZone })) : null, _jsx(Grid, { anchor: anchor, drag: drag, formats: formats, groups: groups, labels: labels, mode: mode, onCreate: onCreate, onSelect: onSelect, today: today })] })) }));
 }
 //# sourceMappingURL=CalendarBoard.js.map

@@ -1,9 +1,9 @@
 import { dateTimeInputInstant, timeZoneParts } from "./timeZones.js";
 import { calendarDayDate, calendarDayKey } from "./calendarDates.js";
 /** The planned instant at a drop target. A slot is one local half hour. */
-export function calendarDropTime(start, day, slot, now, timeZone) {
+export function calendarDropTime(start, day, slot, now, timeZone, allowPast = false) {
     if (timeZone !== undefined) {
-        if (day < calendarDayKey(now, timeZone))
+        if (!allowPast && day < calendarDayKey(now, timeZone))
             return null;
         const original = new Date(start);
         if (!Number.isFinite(original.getTime()))
@@ -13,7 +13,8 @@ export function calendarDropTime(start, day, slot, now, timeZone) {
         if (slot !== undefined &&
             (!Number.isInteger(slot) || slot < 0 || slot > 47))
             return null;
-        if (slot !== undefined &&
+        if (!allowPast &&
+            slot !== undefined &&
             day === calendarDayKey(now, timeZone) &&
             slot < current.hour * 2 + Math.floor(current.minute / 30))
             return null;
@@ -23,11 +24,13 @@ export function calendarDropTime(start, day, slot, now, timeZone) {
         const millisecond = slot === undefined ? original.getMilliseconds() : 0;
         const value = `${day}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")}.${String(millisecond).padStart(3, "0")}`;
         const instant = dateTimeInputInstant(value, timeZone);
-        return instant === null
-            ? null
+        if (instant === null)
+            return null;
+        return allowPast
+            ? new Date(Date.parse(instant)).toISOString()
             : new Date(Math.max(Date.parse(instant), now.getTime())).toISOString();
     }
-    if (day < calendarDayKey(now))
+    if (!allowPast && day < calendarDayKey(now))
         return null;
     const date = calendarDayDate(day);
     const original = new Date(start);
@@ -41,9 +44,11 @@ export function calendarDropTime(start, day, slot, now, timeZone) {
             return null;
         date.setHours(Math.floor(slot / 2), (slot % 2) * 30, 0, 0);
         const currentSlot = now.getHours() * 2 + Math.floor(now.getMinutes() / 30);
-        if (day === calendarDayKey(now) && slot < currentSlot)
+        if (!allowPast && day === calendarDayKey(now) && slot < currentSlot)
             return null;
     }
-    return new Date(Math.max(date.getTime(), now.getTime())).toISOString();
+    return allowPast
+        ? date.toISOString()
+        : new Date(Math.max(date.getTime(), now.getTime())).toISOString();
 }
 //# sourceMappingURL=calendarDropTime.js.map
