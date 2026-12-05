@@ -70,6 +70,13 @@ import {
   zoomGraphViewportAtPoint,
 } from "../dist/index.js";
 
+test("Icon has download, cpu and film icons", () => {
+  for (const name of ["download", "cpu", "film"]) {
+    const markup = renderToStaticMarkup(React.createElement(Icon, { name }));
+    assert.match(markup, /<path d="M[^"]+"/);
+  }
+});
+
 test("Icon renders a decorative SVG with the shared class", () => {
   const markup = renderToStaticMarkup(
     React.createElement(Icon, { name: "search", size: 16 }),

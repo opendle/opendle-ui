@@ -671,7 +671,8 @@ Tags align to the right of that line and wrap when needed. Optional `actions`
 render beside the selection control as independent buttons. Hosts supply their
 labels and Tab order. A host can omit `onNodeActivate` for selection-only card
 clicks and open the shared `Dialog` from an explicit edit action. The `edit`
-icon is available through `Icon`.
+icon is available through `Icon`. `Icon` also has `download`, `cpu` (a
+GPU or processor), and `film` icons.
 
 Background pointer actions clear the graph selection. Node controls, fields,
 links, and actions keep their own behavior. Controlled graphs receive
