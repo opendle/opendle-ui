@@ -52,13 +52,20 @@ export function AutoGrowTextarea({
     const textarea = textareaRef.current;
     if (!textarea || typeof ResizeObserver === "undefined") return;
     let observedWidth = textarea.getBoundingClientRect().width;
+    let frame = 0;
     const observer = new ResizeObserver(([entry]) => {
       if (!entry || entry.contentRect.width === observedWidth) return;
       observedWidth = entry.contentRect.width;
-      resizeTextarea(textarea, maxHeight);
+      // A height change inside the callback starts a ResizeObserver loop
+      // error. Resize in the next frame instead.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        resizeTextarea(textarea, maxHeight);
+      });
     });
     observer.observe(textarea);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
     };
   }, [maxHeight]);
