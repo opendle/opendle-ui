@@ -115,6 +115,7 @@ test("NetworkIcon covers each network and always names it", () => {
     "facebook",
     "instagram",
     "pinterest",
+    "spotify",
     "threads",
     "tiktok",
     "tumblr",
@@ -259,6 +260,24 @@ test("InlineEditableText starts as a named button with the text", () => {
       onSave: async () => undefined,
     }),
     /^<button aria-label="Rename: MacBook" class="od-inline-editable" title="Rename: MacBook" type="button">MacBook<\/button>$/,
+  );
+  assert.match(
+    render(InlineEditableText, {
+      value: "MacBook",
+      label: "Rename: MacBook",
+      disabled: true,
+      onSave: async () => undefined,
+    }),
+    /^<span class="od-inline-editable-static">MacBook<\/span>$/,
+  );
+  assert.match(
+    render(InlineEditableText, {
+      value: "",
+      placeholder: "Add summary",
+      label: "Edit summary",
+      onSave: async () => undefined,
+    }),
+    /data-empty="true".*>Add summary<\/button>$/,
   );
 });
 

@@ -9,9 +9,15 @@ export interface SearchableSelectOption {
 }
 export interface SearchableSelectProps {
     readonly className?: string;
+    /** Option value to restore when the clear button is clicked (for example `""`). */
+    readonly clearValue?: string;
+    /** Accessible name of the clear button. */
+    readonly clearLabel?: string;
     readonly disabled?: boolean;
     readonly error?: ReactNode;
     readonly help?: ReactNode;
+    /** Hide the visible label for compact toolbar placement while keeping its accessible name. */
+    readonly hideLabel?: boolean;
     readonly id?: string;
     readonly label: ReactNode;
     readonly maxVisibleOptions?: number;
@@ -27,5 +33,5 @@ export interface SearchableSelectProps {
     readonly "aria-describedby"?: string;
     readonly "aria-invalid"?: AriaAttributes["aria-invalid"];
 }
-export declare function SearchableSelect({ className, disabled, error, help, id, label, maxVisibleOptions, name, noResultsLabel, onChange, onInputKeyDown, options, placeholder, required, requirement, value, "aria-describedby": ariaDescribedBy, "aria-invalid": ariaInvalid, }: SearchableSelectProps): import("react").JSX.Element;
+export declare function SearchableSelect({ className, clearLabel, clearValue, disabled, error, help, hideLabel, id, label, maxVisibleOptions, name, noResultsLabel, onChange, onInputKeyDown, options, placeholder, required, requirement, value, "aria-describedby": ariaDescribedBy, "aria-invalid": ariaInvalid, }: SearchableSelectProps): import("react").JSX.Element;
 //# sourceMappingURL=SearchableSelect.d.ts.map

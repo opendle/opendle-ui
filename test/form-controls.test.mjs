@@ -297,6 +297,22 @@ test("SearchableSelect has one labelled search control and validates its option 
       ),
     /must be positive/,
   );
+
+  const compactMarkup = renderToStaticMarkup(
+    React.createElement(SearchableSelect, {
+      clearLabel: "Show all projects",
+      clearValue: "",
+      hideLabel: true,
+      label: "Project",
+      onChange: () => undefined,
+      options: [{ value: "", label: "All projects" }, ...options],
+      value: "alpha",
+    }),
+  );
+  assert.match(compactMarkup, /data-compact="true"/);
+  assert.match(compactMarkup, /data-clearable="true"/);
+  assert.match(compactMarkup, /class="od-visually-hidden"/);
+  assert.match(compactMarkup, /aria-label="Show all projects"/);
 });
 
 test("AsyncSearchableSelect keeps one controlled accessible selector contract", () => {
