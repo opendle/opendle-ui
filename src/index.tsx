@@ -6,6 +6,12 @@ export {
   type BrowserPushSubscription,
 } from "./browserPush.js";
 export {
+  solvePowChallenge,
+  type PowChallenge,
+  type PowSolution,
+  type SolvePowOptions,
+} from "./pow.js";
+export {
   OrderedChoiceList,
   type OrderedChoiceItem,
   type OrderedChoiceListProps,
