@@ -19,9 +19,14 @@ export interface ChannelSwitch {
    * The last read of a function that reads the network, for example the
    * comments. `at` is `null` before the first read. With
    * `ChannelList.onSwitchRefresh`, a button reads it now, also when the
-   * switch is off.
+   * switch is off. Set `canRefresh` to `false` to block the read button; with
+   * `refreshDisabledReason`, the button stays disabled with that tooltip.
    */
-  readonly sync?: { readonly at: string | null };
+  readonly sync?: {
+    readonly at: string | null;
+    readonly canRefresh?: boolean;
+    readonly refreshDisabledReason?: string;
+  };
 }
 
 /** A confirmation that the host shows before a switch change or a read. */

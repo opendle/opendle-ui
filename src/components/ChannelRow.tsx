@@ -51,20 +51,67 @@ function hasSync(entry: ChannelSwitch | undefined, readOnly: boolean): boolean {
 interface SyncLineProps {
   readonly entry: ChannelSwitch;
   readonly at: string | null;
+  readonly canRefresh: boolean;
+  readonly refreshDisabledReason: string | undefined;
   readonly channelName: string;
   readonly labels: ChannelListLabels;
   readonly onRefresh: (() => void) | null;
   readonly pending: boolean;
 }
 
+function SyncRefreshButton({
+  canRefresh,
+  label,
+  onRefresh,
+  pending,
+  refreshDisabledReason,
+}: {
+  readonly canRefresh: boolean;
+  readonly label: string;
+  readonly onRefresh: (() => void) | null;
+  readonly pending: boolean;
+  readonly refreshDisabledReason: string | undefined;
+}) {
+  if (onRefresh === null) return null;
+  if (!canRefresh) {
+    const reason = refreshDisabledReason?.trim()
+      ? refreshDisabledReason
+      : undefined;
+    if (reason === undefined) return null;
+    return (
+      <IconButton
+        className="od-channel-sync-button"
+        disabledReason={reason}
+        icon={<Icon name="refresh" size={13} />}
+        label={label}
+      />
+    );
+  }
+  return (
+    <IconButton
+      aria-busy={pending || undefined}
+      aria-disabled={pending || undefined}
+      className="od-channel-sync-button"
+      data-pending={pending || undefined}
+      icon={<Icon name="refresh" size={13} />}
+      label={label}
+      onClick={() => {
+        if (!pending) onRefresh();
+      }}
+    />
+  );
+}
+
 /** The age of the last read of one function, and its read button. */
 function SyncLine({
   at,
+  canRefresh,
   channelName,
   entry,
   labels,
   onRefresh,
   pending,
+  refreshDisabledReason,
 }: SyncLineProps) {
   const now = useMinute();
   const date = at === null ? null : new Date(at);
@@ -90,19 +137,13 @@ function SyncLine({
       ) : (
         <span>{labels.neverRead}</span>
       )}
-      {onRefresh === null ? null : (
-        <IconButton
-          aria-busy={pending || undefined}
-          aria-disabled={pending || undefined}
-          className="od-channel-sync-button"
-          data-pending={pending || undefined}
-          icon={<Icon name="refresh" size={13} />}
-          label={`${labels.readNow}: ${entry.label}, ${channelName}`}
-          onClick={() => {
-            if (!pending) onRefresh();
-          }}
-        />
-      )}
+      <SyncRefreshButton
+        canRefresh={canRefresh}
+        label={`${labels.readNow}: ${entry.label}, ${channelName}`}
+        onRefresh={onRefresh}
+        pending={pending}
+        refreshDisabledReason={refreshDisabledReason}
+      />
     </span>
   );
 }
@@ -113,7 +154,10 @@ interface SwitchCellProps {
   readonly onChange: (switchId: string, on: boolean) => void;
   /** Keep the place of a read line, so the switches of the row align. */
   readonly syncRow: boolean;
-  readonly sync: Omit<SyncLineProps, "entry" | "at"> | null;
+  readonly sync: Omit<
+    SyncLineProps,
+    "entry" | "at" | "canRefresh" | "refreshDisabledReason"
+  > | null;
 }
 
 /**
@@ -138,7 +182,13 @@ function SwitchCell({
     <span className="od-channel-switch-cell">
       {chip}
       {sync !== null && entry.sync !== undefined && hasSync(entry, readOnly) ? (
-        <SyncLine {...sync} at={entry.sync.at} entry={entry} />
+        <SyncLine
+          {...sync}
+          at={entry.sync.at}
+          canRefresh={entry.sync.canRefresh ?? true}
+          entry={entry}
+          refreshDisabledReason={entry.sync.refreshDisabledReason}
+        />
       ) : null}
     </span>
   );

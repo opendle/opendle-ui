@@ -203,6 +203,49 @@ test("ChannelList shows read times without a button when it cannot read", () => 
   assert.doesNotMatch(noRefresh, /Read now/);
 });
 
+test("ChannelList honors sync.canRefresh and sync.refreshDisabledReason", () => {
+  const markup = render(ChannelList, {
+    ...channelProps,
+    onSwitchRefresh: async () => undefined,
+    items: [
+      channel([
+        {
+          id: "community",
+          label: "Comments",
+          on: true,
+          sync: {
+            at,
+            canRefresh: false,
+            refreshDisabledReason: "Rate limit reached",
+          },
+        },
+        {
+          id: "messages",
+          label: "Messages",
+          on: true,
+          sync: { at, canRefresh: false },
+        },
+        {
+          id: "analytics",
+          label: "Analytics",
+          on: true,
+          sync: { at, canRefresh: false, refreshDisabledReason: "   " },
+        },
+      ]),
+    ],
+  });
+  const disabledButton = markup.match(
+    /<button[^>]*aria-label="Read now: Comments, Studio"[^>]*>/,
+  );
+  assert.ok(disabledButton !== null);
+  assert.match(disabledButton[0], /\bdisabled=""/);
+  assert.match(disabledButton[0], /\btitle="Rate limit reached"/);
+  assert.match(disabledButton[0], /\bdata-reason=""/);
+  assert.doesNotMatch(markup, /Read now: Messages, Studio/);
+  assert.doesNotMatch(markup, /Read now: Analytics, Studio/);
+  assert.equal((markup.match(/2h ago<\/time>/g) ?? []).length, 3);
+});
+
 test("Section and settings wrappers render an optional help link", () => {
   const help = {
     href: "https://example.com/docs/agents/",

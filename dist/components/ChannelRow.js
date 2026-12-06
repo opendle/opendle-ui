@@ -15,8 +15,24 @@ function hasSync(entry, readOnly) {
         entry.disabled !== true &&
         !(readOnly && !entry.on));
 }
+function SyncRefreshButton({ canRefresh, label, onRefresh, pending, refreshDisabledReason, }) {
+    if (onRefresh === null)
+        return null;
+    if (!canRefresh) {
+        const reason = refreshDisabledReason?.trim()
+            ? refreshDisabledReason
+            : undefined;
+        if (reason === undefined)
+            return null;
+        return (_jsx(IconButton, { className: "od-channel-sync-button", disabledReason: reason, icon: _jsx(Icon, { name: "refresh", size: 13 }), label: label }));
+    }
+    return (_jsx(IconButton, { "aria-busy": pending || undefined, "aria-disabled": pending || undefined, className: "od-channel-sync-button", "data-pending": pending || undefined, icon: _jsx(Icon, { name: "refresh", size: 13 }), label: label, onClick: () => {
+            if (!pending)
+                onRefresh();
+        } }));
+}
 /** The age of the last read of one function, and its read button. */
-function SyncLine({ at, channelName, entry, labels, onRefresh, pending, }) {
+function SyncLine({ at, canRefresh, channelName, entry, labels, onRefresh, pending, refreshDisabledReason, }) {
     const now = useMinute();
     const date = at === null ? null : new Date(at);
     const valid = date !== null && !Number.isNaN(date.getTime());
@@ -24,10 +40,7 @@ function SyncLine({ at, channelName, entry, labels, onRefresh, pending, }) {
         dateStyle: "full",
         timeStyle: "short",
     }), []);
-    return (_jsxs("span", { className: "od-channel-sync", children: [valid ? (_jsxs("time", { dateTime: date.toISOString(), title: `${labels.lastRead}: ${fullDate.format(date)}`, children: [_jsx("span", { className: "od-visually-hidden", children: `${labels.lastRead}: ` }), formatAge(date, now)] })) : (_jsx("span", { children: labels.neverRead })), onRefresh === null ? null : (_jsx(IconButton, { "aria-busy": pending || undefined, "aria-disabled": pending || undefined, className: "od-channel-sync-button", "data-pending": pending || undefined, icon: _jsx(Icon, { name: "refresh", size: 13 }), label: `${labels.readNow}: ${entry.label}, ${channelName}`, onClick: () => {
-                    if (!pending)
-                        onRefresh();
-                } }))] }));
+    return (_jsxs("span", { className: "od-channel-sync", children: [valid ? (_jsxs("time", { dateTime: date.toISOString(), title: `${labels.lastRead}: ${fullDate.format(date)}`, children: [_jsx("span", { className: "od-visually-hidden", children: `${labels.lastRead}: ` }), formatAge(date, now)] })) : (_jsx("span", { children: labels.neverRead })), _jsx(SyncRefreshButton, { canRefresh: canRefresh, label: `${labels.readNow}: ${entry.label}, ${channelName}`, onRefresh: onRefresh, pending: pending, refreshDisabledReason: refreshDisabledReason })] }));
 }
 /**
  * One switch in its column, with the age of its last read below it. A row
@@ -40,7 +53,7 @@ function SwitchCell({ entry, onChange, readOnly, sync, syncRow, }) {
     const chip = (_jsx(SwitchChip, { entry: entry, onChange: onChange, readOnly: readOnly }));
     if (!syncRow)
         return chip;
-    return (_jsxs("span", { className: "od-channel-switch-cell", children: [chip, sync !== null && entry.sync !== undefined && hasSync(entry, readOnly) ? (_jsx(SyncLine, { ...sync, at: entry.sync.at, entry: entry })) : null] }));
+    return (_jsxs("span", { className: "od-channel-switch-cell", children: [chip, sync !== null && entry.sync !== undefined && hasSync(entry, readOnly) ? (_jsx(SyncLine, { ...sync, at: entry.sync.at, canRefresh: entry.sync.canRefresh ?? true, entry: entry, refreshDisabledReason: entry.sync.refreshDisabledReason })) : null] }));
 }
 function SwitchChip({ entry, onChange, readOnly, }) {
     const content = (_jsxs(_Fragment, { children: [entry.icon === undefined ? null : (_jsx("span", { className: "od-channel-switch-icon", children: _jsx(Icon, { name: entry.icon, size: 14 }) })), _jsx("span", { className: "od-channel-switch-label", children: entry.label })] }));

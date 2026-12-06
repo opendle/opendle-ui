@@ -123,11 +123,13 @@ the switches go below the account in columns of one width.
 `ChannelSwitch.sync` gives the time of the last read of a function (`at`, or
 `null` before the first read). The age shows below the switch, with the full
 date on hover. With `onSwitchRefresh`, an icon button reads the function now,
-also when its switch is off; it spins while the read runs. A function that the
-connection does not support, a read-only list and an ended authorization show
-no read button. `switchConfirmation` and `refreshConfirmation` return a
-confirmation (title, description, confirm label) to show before a switch
-change or a read, or `null` to act at once.
+also when its switch is off; it spins while the read runs. Set
+`canRefresh: false` to block the read button; with `refreshDisabledReason`,
+the button stays disabled with that tooltip, and without it the button hides. A
+function that the connection does not support, a read-only list and an ended
+authorization show no read button. `switchConfirmation` and
+`refreshConfirmation` return a confirmation (title, description, confirm label)
+to show before a switch change or a read, or `null` to act at once.
 
 `MemberList` shows the members of a group and the invitations to it, in a
 `Card`: picture (a mail mark for `invitation`), name (a link with `href` and
