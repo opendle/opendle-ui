@@ -122,10 +122,12 @@ test("NetworkIcon covers each network and always names it", () => {
     "youtube",
   ]);
   // Each mark has the network name as its accessible name and its tooltip.
+  const youtube = render(NetworkIcon, { network: "youtube" });
   assert.match(
-    render(NetworkIcon, { network: "youtube" }),
+    youtube,
     /data-network="youtube" title="YouTube"><svg aria-label="YouTube" role="img"/,
   );
+  assert.match(youtube, /class="od-network-inner"/);
   assert.match(
     render(NetworkIcon, { network: "x", badge: true }),
     /data-badge="true"/,

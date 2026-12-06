@@ -132,6 +132,9 @@ export function NetworkIcon({
 }: NetworkIconProps) {
   const label = networkLabel(network);
   const known = isKnownNetwork(network);
+  const mark = known ? networkMarks[network] : null;
+  const innerPath =
+    mark !== null && "innerPath" in mark ? mark.innerPath : null;
   return (
     <span
       {...props}
@@ -142,7 +145,8 @@ export function NetworkIcon({
       title={label}
     >
       <svg aria-label={label} role="img" viewBox="0 0 24 24">
-        <path d={known ? networkMarks[network].path : genericNetworkPath} />
+        <path d={mark ? mark.path : genericNetworkPath} />
+        {innerPath ? <path className="od-network-inner" d={innerPath} /> : null}
       </svg>
     </span>
   );

@@ -233,6 +233,10 @@ a {
   fill: currentColor;
 }
 
+.od-network-inner {
+  fill: #fff;
+}
+
 .od-network[data-generic="true"] svg {
   fill: none;
   stroke: currentColor;
@@ -276,10 +280,6 @@ a {
 
   .od-network[data-network="bluesky"] {
     --od-brand: #4aa3ff;
-  }
-
-  .od-network[data-network="youtube"] {
-    --od-brand: #ff4d4d;
   }
 
   .od-network[data-network="pinterest"] {

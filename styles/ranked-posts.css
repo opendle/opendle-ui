@@ -87,6 +87,10 @@
   opacity: 0.7;
 }
 
+.od-ranked-post-media > .od-network[data-network="youtube"] {
+  opacity: 1;
+}
+
 /* A play mark on the picture of a video. */
 .od-ranked-post-media[data-video="true"]::after {
   position: relative;
