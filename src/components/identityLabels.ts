@@ -3,6 +3,8 @@
 export interface PasskeyListLabels {
   readonly title: string;
   readonly empty: string;
+  /** The accessible name of the loading sign. The default is the title. */
+  readonly loading?: string;
   readonly add: string;
   readonly adding: string;
   readonly unnamed: string;
@@ -17,6 +19,7 @@ export interface PasskeyListLabels {
 export const passkeyListLabels: PasskeyListLabels = {
   title: "Passkeys",
   empty: "No passkeys",
+  loading: "Loading passkeys",
   add: "Add passkey",
   adding: "Waiting for passkey…",
   unnamed: "Passkey",

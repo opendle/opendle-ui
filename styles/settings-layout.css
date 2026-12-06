@@ -94,6 +94,19 @@
 
 .od-settings-content {
   min-width: 0;
+  max-inline-size: 60rem;
+}
+
+.od-settings-content[data-width="wide"] {
+  max-inline-size: none;
+}
+
+.od-settings-content > .od-section {
+  margin-top: 0;
+}
+
+.od-settings-content > .od-section + .od-section {
+  margin-top: 40px;
 }
 
 @container od-settings (width >= 46rem) {

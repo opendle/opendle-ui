@@ -63,3 +63,31 @@ export const memberListLabels: MemberListLabels = {
   loading: "Loading members",
   cancel: "Cancel",
 };
+
+export interface InviteMemberDialogLabels {
+  readonly email: string;
+  readonly role: string;
+  readonly submit: string;
+  readonly cancel: string;
+  readonly close: string;
+  readonly createdTitle: string;
+  readonly createdDescription: string;
+  readonly linkLabel: string;
+  readonly copy: string;
+  readonly copied: string;
+  readonly done: string;
+}
+
+export const inviteMemberDialogLabels: InviteMemberDialogLabels = {
+  email: "Email",
+  role: "Role",
+  submit: "Send invitation",
+  cancel: "Cancel",
+  close: "Close",
+  createdTitle: "Invitation link created",
+  createdDescription: "Copy and share this invitation link now.",
+  linkLabel: "Invitation link",
+  copy: "Copy link",
+  copied: "Copied",
+  done: "Done",
+};

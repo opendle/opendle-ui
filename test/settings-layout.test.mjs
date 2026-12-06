@@ -80,3 +80,22 @@ test("SettingsLayout puts an optional page title above the navigation", () => {
     /<div class="od-settings-aside"><h1 class="od-settings-title">Settings<\/h1><nav /,
   );
 });
+
+test("SettingsLayout supports wide content width", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(
+      SettingsLayout,
+      {
+        contentWidth: "wide",
+        current: "general",
+        groups,
+        label: "Settings",
+      },
+      React.createElement("p", null, "Wide"),
+    ),
+  );
+  assert.match(
+    markup,
+    /<div class="od-settings-content" data-width="wide"><p>Wide<\/p><\/div>/,
+  );
+});

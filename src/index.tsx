@@ -374,7 +374,13 @@ export {
 } from "./components/ChannelList.js";
 export { MemberList, type MemberListProps } from "./components/MemberList.js";
 export {
+  InviteMemberDialog,
+  type InviteMemberDialogProps,
+} from "./components/InviteMemberDialog.js";
+export {
+  inviteMemberDialogLabels,
   memberListLabels,
+  type InviteMemberDialogLabels,
   type MemberConfirmation,
   type MemberItem,
   type MemberListLabels,

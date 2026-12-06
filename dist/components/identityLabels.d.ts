@@ -2,6 +2,8 @@
 export interface PasskeyListLabels {
     readonly title: string;
     readonly empty: string;
+    /** The accessible name of the loading sign. The default is the title. */
+    readonly loading?: string;
     readonly add: string;
     readonly adding: string;
     readonly unnamed: string;

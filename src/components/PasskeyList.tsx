@@ -11,6 +11,7 @@ import { InlineAlert } from "./InlineAlert.js";
 import { InlineEditableText } from "./InlineEditableText.js";
 import { ItemList } from "./ItemList.js";
 import { ItemRow } from "./ItemRow.js";
+import { LoadingIndicator } from "./LoadingIndicator.js";
 import { Section } from "./Section.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 
@@ -23,6 +24,8 @@ export interface PasskeyItem {
 
 export interface PasskeyListProps {
   readonly items: readonly PasskeyItem[];
+  /** Show a loading sign in place of the empty list until the first answer. */
+  readonly loading?: boolean;
   /** Run the passkey ceremony and store the result. */
   readonly onAdd: () => Promise<void>;
   readonly onRemove: (id: string) => Promise<void>;
@@ -49,6 +52,7 @@ export function PasskeyList({
   errorMessage,
   items,
   labels = passkeyListLabels,
+  loading = false,
   onAdd,
   onError,
   onRemove,
@@ -102,7 +106,9 @@ export function PasskeyList({
         </InlineAlert>
       )}
       <Card>
-        {items.length === 0 ? (
+        {items.length === 0 && loading ? (
+          <LoadingIndicator block label={labels.loading ?? labels.title} />
+        ) : items.length === 0 ? (
           <p className="od-list-empty">{labels.empty}</p>
         ) : (
           <ItemList>

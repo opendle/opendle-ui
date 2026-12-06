@@ -32,6 +32,8 @@ export interface SettingsLayoutProps {
   readonly current: string;
   /** A click on a section link, for example for the router of the host. */
   readonly onNavigate?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /** `default` keeps content to a readable 60rem column; `wide` fills the space. */
+  readonly contentWidth?: "default" | "wide";
   readonly children: ReactNode;
   readonly className?: string;
 }
@@ -44,6 +46,7 @@ export interface SettingsLayoutProps {
 export function SettingsLayout({
   children,
   className,
+  contentWidth = "default",
   current,
   groups,
   label,
@@ -109,7 +112,12 @@ export function SettingsLayout({
             })}
           </nav>
         </div>
-        <div className="od-settings-content">{children}</div>
+        <div
+          className="od-settings-content"
+          data-width={contentWidth === "wide" ? "wide" : undefined}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );

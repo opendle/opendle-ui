@@ -6,6 +6,7 @@ import {
   AccountMenu,
   ApiTokenList,
   ChannelList,
+  InviteMemberDialog,
   McpConnectGuide,
   MemberList,
   Section,
@@ -92,6 +93,26 @@ test("MemberList shows a loading sign, then the empty text", () => {
     render(MemberList, { ...props, labels: { empty: "Nobody" } }),
     />Nobody</,
   );
+});
+
+test("InviteMemberDialog renders email input, role choices and submit action", () => {
+  const markup = render(InviteMemberDialog, {
+    open: true,
+    title: "Invite a member to Studio",
+    roles: [
+      { value: "reader", label: "Reader", description: "Reads content." },
+      { value: "writer", label: "Writer", description: "Creates content." },
+    ],
+    defaultRole: "writer",
+    onInvite: async () => undefined,
+    onClose: () => undefined,
+    errorMessage: () => "Failed",
+  });
+  assert.match(markup, /Invite a member to Studio/);
+  assert.match(markup, /type="email"/);
+  assert.match(markup, /Reader/);
+  assert.match(markup, /Writer/);
+  assert.match(markup, /Send invitation/);
 });
 
 test("AccountMenu names its count and shows the detail of an item", () => {

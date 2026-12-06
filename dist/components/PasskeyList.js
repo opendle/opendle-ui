@@ -11,6 +11,7 @@ import { InlineAlert } from "./InlineAlert.js";
 import { InlineEditableText } from "./InlineEditableText.js";
 import { ItemList } from "./ItemList.js";
 import { ItemRow } from "./ItemRow.js";
+import { LoadingIndicator } from "./LoadingIndicator.js";
 import { Section } from "./Section.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 const dateFormat = { dateStyle: "medium" };
@@ -19,7 +20,7 @@ const passkeyIcon = _jsx(Icon, { name: "passkey" });
  * The passkeys of one account. The last passkey has no remove button, because
  * the account must keep one.
  */
-export function PasskeyList({ errorMessage, items, labels = passkeyListLabels, onAdd, onError, onRemove, onRename, }) {
+export function PasskeyList({ errorMessage, items, labels = passkeyListLabels, loading = false, onAdd, onError, onRemove, onRename, }) {
     const change = useAsyncAction(errorMessage, onError);
     const removal = useAsyncAction(errorMessage, onError);
     const [adding, setAdding] = useState(false);
@@ -41,7 +42,7 @@ export function PasskeyList({ errorMessage, items, labels = passkeyListLabels, o
         removal.reset();
         setRemoving(null);
     };
-    return (_jsxs(Section, { actions: _jsx(Button, { icon: _jsx(Icon, { name: "plus", size: 15 }), loading: adding, onClick: () => void add(), variant: "secondary", children: adding ? labels.adding : labels.add }), title: labels.title, children: [change.failure === null ? null : (_jsx(InlineAlert, { className: "od-section-alert", tone: "error", children: change.failure })), _jsx(Card, { children: items.length === 0 ? (_jsx("p", { className: "od-list-empty", children: labels.empty })) : (_jsx(ItemList, { children: items.map((item) => (_jsx(PasskeyRow, { item: item, labels: labels, onRemove: items.length > 1 ? setRemoving : null, onRename: rename }, item.id))) })) }), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.remove, description: removing === null ? "" : removing.label || labels.unnamed, error: removal.failure, onCancel: closeRemoval, onConfirm: () => {
+    return (_jsxs(Section, { actions: _jsx(Button, { icon: _jsx(Icon, { name: "plus", size: 15 }), loading: adding, onClick: () => void add(), variant: "secondary", children: adding ? labels.adding : labels.add }), title: labels.title, children: [change.failure === null ? null : (_jsx(InlineAlert, { className: "od-section-alert", tone: "error", children: change.failure })), _jsx(Card, { children: items.length === 0 && loading ? (_jsx(LoadingIndicator, { block: true, label: labels.loading ?? labels.title })) : items.length === 0 ? (_jsx("p", { className: "od-list-empty", children: labels.empty })) : (_jsx(ItemList, { children: items.map((item) => (_jsx(PasskeyRow, { item: item, labels: labels, onRemove: items.length > 1 ? setRemoving : null, onRename: rename }, item.id))) })) }), _jsx(ConfirmationDialog, { cancelLabel: labels.cancel, confirmLabel: labels.remove, description: removing === null ? "" : removing.label || labels.unnamed, error: removal.failure, onCancel: closeRemoval, onConfirm: () => {
                     if (removing === null)
                         return;
                     void removal

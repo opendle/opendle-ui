@@ -7,6 +7,8 @@ export interface PasskeyItem {
 }
 export interface PasskeyListProps {
     readonly items: readonly PasskeyItem[];
+    /** Show a loading sign in place of the empty list until the first answer. */
+    readonly loading?: boolean;
     /** Run the passkey ceremony and store the result. */
     readonly onAdd: () => Promise<void>;
     readonly onRemove: (id: string) => Promise<void>;
@@ -25,5 +27,5 @@ export interface PasskeyListProps {
  * The passkeys of one account. The last passkey has no remove button, because
  * the account must keep one.
  */
-export declare function PasskeyList({ errorMessage, items, labels, onAdd, onError, onRemove, onRename, }: PasskeyListProps): import("react").JSX.Element;
+export declare function PasskeyList({ errorMessage, items, labels, loading, onAdd, onError, onRemove, onRename, }: PasskeyListProps): import("react").JSX.Element;
 //# sourceMappingURL=PasskeyList.d.ts.map

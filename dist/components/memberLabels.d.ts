@@ -53,4 +53,18 @@ export interface MemberListLabels {
     readonly cancel: string;
 }
 export declare const memberListLabels: MemberListLabels;
+export interface InviteMemberDialogLabels {
+    readonly email: string;
+    readonly role: string;
+    readonly submit: string;
+    readonly cancel: string;
+    readonly close: string;
+    readonly createdTitle: string;
+    readonly createdDescription: string;
+    readonly linkLabel: string;
+    readonly copy: string;
+    readonly copied: string;
+    readonly done: string;
+}
+export declare const inviteMemberDialogLabels: InviteMemberDialogLabels;
 //# sourceMappingURL=memberLabels.d.ts.map

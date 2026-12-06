@@ -303,13 +303,18 @@ test("PasskeyList has no remove control for the last passkey", () => {
   assert.match(markup, /aria-label="Remove: Passkey"/);
 });
 
-test("PasskeyList without passkeys says so", () => {
-  const markup = render(PasskeyList, {
+test("PasskeyList without passkeys says so, and shows a loading sign while loading", () => {
+  const props = {
     onAdd: async () => undefined,
     onRemove: async () => undefined,
     errorMessage: () => "",
     items: [],
-  });
+  };
+  const loadingMarkup = render(PasskeyList, { ...props, loading: true });
+  assert.match(loadingMarkup, /aria-label="Loading passkeys"/);
+  assert.doesNotMatch(loadingMarkup, /No passkeys/);
+
+  const markup = render(PasskeyList, props);
   assert.match(markup, /<p class="od-list-empty">No passkeys<\/p>/);
 });
 

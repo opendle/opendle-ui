@@ -2,6 +2,7 @@
 export const passkeyListLabels = {
     title: "Passkeys",
     empty: "No passkeys",
+    loading: "Loading passkeys",
     add: "Add passkey",
     adding: "Waiting for passkey…",
     unnamed: "Passkey",

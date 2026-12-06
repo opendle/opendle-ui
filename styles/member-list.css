@@ -140,9 +140,21 @@
   color: var(--od-color-danger);
 }
 
-.od-token-form {
+.od-token-form,
+.od-invite-form {
   display: grid;
   gap: 16px;
+}
+
+@media (width <= 48rem) {
+  .od-dialog.od-invite-dialog {
+    width: min(var(--od-dialog-width), calc(100vw - 2rem));
+    height: fit-content;
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    border: 1px solid var(--od-color-border);
+    border-radius: var(--od-radius-lg);
+  }
 }
 
 @container (width <= 26rem) {
