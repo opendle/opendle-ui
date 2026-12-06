@@ -1,4 +1,4 @@
-import { jsx as _jsx } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { createElement } from "react";
 import { classes } from "./classes.js";
 import { iconShapes, networkMarks } from "./iconData.js";
@@ -75,6 +75,8 @@ const genericNetworkPath = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3
 export function NetworkIcon({ badge = false, className, network, ...props }) {
     const label = networkLabel(network);
     const known = isKnownNetwork(network);
-    return (_jsx("span", { ...props, className: classes("od-network", className), "data-badge": badge, "data-generic": known ? undefined : true, "data-network": network, title: label, children: _jsx("svg", { "aria-label": label, role: "img", viewBox: "0 0 24 24", children: _jsx("path", { d: known ? networkMarks[network].path : genericNetworkPath }) }) }));
+    const mark = known ? networkMarks[network] : null;
+    const innerPath = mark !== null && "innerPath" in mark ? mark.innerPath : null;
+    return (_jsx("span", { ...props, className: classes("od-network", className), "data-badge": badge, "data-generic": known ? undefined : true, "data-network": network, title: label, children: _jsxs("svg", { "aria-label": label, role: "img", viewBox: "0 0 24 24", children: [_jsx("path", { d: mark ? mark.path : genericNetworkPath }), innerPath ? _jsx("path", { className: "od-network-inner", d: innerPath }) : null] }) }));
 }
 //# sourceMappingURL=Icon.js.map
