@@ -435,10 +435,17 @@ Use `SessionPage` and `SignInCard` for an external identity sign-in page.
 failures with an alert, and enables retry after failure. It keeps the action
 disabled after success while the browser leaves the page. Hosts supply copy,
 `onSignIn`, error mapping, URL validation, and navigation. Authentication,
-authorization, and provider policy stay in the host.
+authorization, and provider policy stay in the host. Put other ways to sign
+in, for example a password button, in `otherActions`. They show below the main
+action.
+
+Use `Button variant="link"` for a text link that does an action in a
+sentence, for example "New here? Create an account". It keeps the size of the
+text around it and shows an underline on hover.
 
 Pass decorative brand artwork to `SessionPage.artwork` for a split sign-in
-page with larger type and a full-width action. The artwork stays outside the
+page with a full-width action and taller fields. A short session form shows no
+requirement marks, because each field is required. The artwork stays outside the
 accessible content and hides at widths of 760 px or less. Pages without
 artwork keep the centered layout. Hosts own the artwork and product copy.
 

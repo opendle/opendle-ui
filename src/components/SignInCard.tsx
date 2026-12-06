@@ -11,6 +11,8 @@ export interface SignInCardProps extends Omit<
   readonly actionLabel: ReactNode;
   /** An icon before the action label. */
   readonly actionIcon?: ReactNode;
+  /** Other ways to continue, below the main action, for example a password. */
+  readonly otherActions?: ReactNode;
   readonly pendingLabel: ReactNode;
   readonly onSignIn: () => Promise<void>;
   /** Return `null` to show nothing, for example after the user cancels. */
@@ -21,6 +23,7 @@ export interface SignInCardProps extends Omit<
 export function SignInCard({
   actionIcon,
   actionLabel,
+  otherActions,
   pendingLabel,
   onSignIn,
   errorMessage,
@@ -30,11 +33,14 @@ export function SignInCard({
 
   const actions = useMemo(
     () => (
-      <Button icon={actionIcon} loading={pending} onClick={() => void run()}>
-        {pending ? pendingLabel : actionLabel}
-      </Button>
+      <>
+        <Button icon={actionIcon} loading={pending} onClick={() => void run()}>
+          {pending ? pendingLabel : actionLabel}
+        </Button>
+        {otherActions}
+      </>
     ),
-    [pending, pendingLabel, actionIcon, actionLabel, run],
+    [pending, pendingLabel, actionIcon, actionLabel, otherActions, run],
   );
 
   return <SessionCard {...props} actions={actions} feedback={feedback} />;

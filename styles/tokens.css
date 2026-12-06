@@ -393,6 +393,29 @@ a {
   font-size: 0.78125rem;
 }
 
+/* A text link in a sentence. It keeps the size of the text around it. */
+.od-button.od-button-link {
+  display: inline-flex;
+  min-height: 0;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--od-color-brand-text);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 120ms ease;
+}
+
+.od-button.od-button-link:hover {
+  text-decoration-color: currentColor;
+}
+
 .od-button:disabled,
 .od-icon-button:disabled {
   opacity: 0.55;
@@ -8740,19 +8763,48 @@ html:has(.od-dialog:modal) {
   padding: 0;
 }
 
+.od-session-content .od-session-icon {
+  margin-bottom: 8px;
+}
+
 .od-session-content .od-session-card :is(h1, h2, h3) {
-  font-size: clamp(3rem, 5.5vw, 5rem);
-  letter-spacing: -0.05em;
+  color: var(--od-color-foreground);
+  font-size: clamp(1.875rem, 2.4vw, 2.25rem);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+/* The description belongs to the heading: less space between them. */
+.od-session-content .od-session-card :is(h1, h2, h3) + .od-session-description {
+  margin-top: -14px;
+}
+
+.od-session-content .od-session-description {
+  display: grid;
+  gap: 12px;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.od-session-content .od-session-description strong {
+  color: var(--od-color-foreground);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .od-session-content .od-session-actions,
-.od-session-content .od-session-feedback {
+.od-session-content .od-session-feedback,
+.od-session-content .od-session-footer {
   width: 100%;
 }
 
 .od-session-content .od-session-actions {
-  margin-top: 20px;
+  gap: 12px;
+  margin-top: 8px;
 }
 
 .od-session-content .od-session-actions .od-button {
@@ -8761,6 +8813,38 @@ html:has(.od-dialog:modal) {
   min-height: 52px;
   padding: 14px 20px;
   border-radius: 12px;
+}
+
+.od-session-content .od-session-form {
+  gap: 18px;
+}
+
+/* Each field of a short session form is required: no requirement marks. */
+.od-session-content .od-session-form .od-form-field-requirement {
+  display: none;
+}
+
+.od-session-content .od-session-form .od-form-field {
+  font-size: 0.8125rem;
+}
+
+.od-session-content .od-session-form .od-form-field-label {
+  color: var(--od-color-foreground);
+  font-weight: 600;
+}
+
+.od-session-content
+  .od-session-form
+  .od-form-field-control
+  > :where(input, select, textarea) {
+  min-height: 48px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  font-size: 0.9375rem;
+}
+
+.od-session-content .od-session-footer {
+  font-size: 0.875rem;
 }
 
 @media (max-width: 760px) {

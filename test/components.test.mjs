@@ -50,6 +50,7 @@ import {
   SessionCard,
   SessionFormCard,
   SessionPage,
+  SignInCard,
   ShellErrorBoundary,
   StatCard,
   StatePanel,
@@ -1802,6 +1803,47 @@ test("ToastStack shows a card with its own close button at the end", () => {
     /<output class="od-toast" data-layout="card" data-tone="neutral"><div class="od-toast-content"><a href="\/alert">Song is live<\/a><\/div><button type="button" aria-label="Mark as read" title="Mark as read">/,
   );
   assert.doesNotMatch(markup, /alert-1/);
+});
+
+test("SignInCard shows other actions after its main action", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(SignInCard, {
+      actionLabel: "Sign in with a passkey",
+      errorMessage: () => null,
+      onSignIn: async () => {},
+      otherActions: React.createElement(
+        Button,
+        { variant: "secondary" },
+        "Sign in with a password",
+      ),
+      pendingLabel: "Waiting…",
+      title: "Sign in",
+    }),
+  );
+  assert.match(
+    markup,
+    /<div class="od-session-actions"><button[^>]*od-button-primary[^>]*>Sign in with a passkey<\/button><button[^>]*od-button-secondary[^>]*>Sign in with a password<\/button><\/div>/,
+  );
+});
+
+test("a link button keeps the text size and shows an underline on hover", async () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(Button, { variant: "link" }, "Create an account"),
+  );
+  assert.match(markup, /class="od-button od-button-link"/);
+  assert.match(markup, /type="button"/);
+  const stylesheet = await readFile(
+    new URL("../styles/tokens.css", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    stylesheet,
+    /\.od-button\.od-button-link \{[^}]*min-height: 0;[^}]*font: inherit;/,
+  );
+  assert.match(
+    stylesheet,
+    /\.od-button\.od-button-link:hover \{[^}]*text-decoration-color: currentColor;/,
+  );
 });
 
 test("SessionFormCard puts its fields and submit button in one form", () => {

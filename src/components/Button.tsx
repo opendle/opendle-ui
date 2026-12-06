@@ -2,8 +2,9 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 
 import { classes } from "./classes.js";
 
+/** `link` looks like a text link in a sentence, for example "Create one". */
 export type ButtonVariant =
-  "primary" | "secondary" | "quiet" | "danger" | "icon";
+  "primary" | "secondary" | "quiet" | "danger" | "icon" | "link";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   readonly icon?: ReactNode;
