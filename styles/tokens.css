@@ -282,6 +282,10 @@ a {
     --od-brand: #4aa3ff;
   }
 
+  .od-network[data-network="youtube"] {
+    --od-brand: #ff4d4d;
+  }
+
   .od-network[data-network="pinterest"] {
     --od-brand: #e8505f;
   }
