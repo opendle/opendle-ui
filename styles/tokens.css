@@ -8935,7 +8935,7 @@ html:has(.od-dialog:modal) {
 /* Text edited in place */
 
 .od-inline-editable {
-  max-width: 100%;
+  max-width: calc(100% + 12px);
   margin: -2px -6px;
   padding: 2px 6px;
   overflow: hidden;
@@ -8944,9 +8944,11 @@ html:has(.od-dialog:modal) {
   background: none;
   color: inherit;
   font: inherit;
+  letter-spacing: inherit;
   text-align: left;
   text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: inherit;
+  overflow-wrap: inherit;
   cursor: text;
 }
 
@@ -8965,7 +8967,7 @@ html:has(.od-dialog:modal) {
 }
 
 .od-inline-editable-input {
-  width: min(100%, 24rem);
+  width: min(calc(100% + 14px), 24rem);
   min-width: 6rem;
   margin: -3px -7px;
   padding: 2px 6px;
@@ -8974,6 +8976,7 @@ html:has(.od-dialog:modal) {
   background: var(--od-color-surface);
   color: var(--od-color-foreground);
   font: inherit;
+  letter-spacing: inherit;
   outline: 0;
 }
 
@@ -8981,7 +8984,8 @@ html:has(.od-dialog:modal) {
   opacity: 0.65;
 }
 
-.od-list-title:has(.od-inline-editable, .od-inline-editable-input) {
+.od-list-title:has(.od-inline-editable, .od-inline-editable-input),
+.od-channel-name:has(.od-inline-editable, .od-inline-editable-input) {
   overflow: visible;
 }
 
