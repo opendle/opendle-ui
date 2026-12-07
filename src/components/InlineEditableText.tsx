@@ -183,6 +183,10 @@ export function InlineEditableText({
       }}
       placeholder={placeholder}
       ref={focusInput}
+      size={Math.max(
+        (draft !== "" ? draft : (placeholder ?? "")).length + 1,
+        6,
+      )}
       value={draft}
     />
   );

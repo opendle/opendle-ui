@@ -103,6 +103,6 @@ export function InlineEditableText({ allowEmpty = false, className, disabled = f
             }
         }, onMouseDown: (event) => {
             event.stopPropagation();
-        }, placeholder: placeholder, ref: focusInput, value: draft }));
+        }, placeholder: placeholder, ref: focusInput, size: Math.max((draft !== "" ? draft : (placeholder ?? "")).length + 1, 6), value: draft }));
 }
 //# sourceMappingURL=InlineEditableText.js.map
