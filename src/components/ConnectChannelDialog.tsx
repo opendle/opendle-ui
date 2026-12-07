@@ -173,6 +173,7 @@ export function ConnectChannelDialog({
 interface ConnectChoice {
   readonly id: string;
   readonly label: string;
+  readonly description?: string;
   readonly mark: ReactNode;
   /** The address of an authorization. Without it, `select` runs. */
   readonly href?: string;
@@ -189,6 +190,9 @@ function connectChoices(
     ...providers.map((entry) => ({
       id: `provider-${entry.id}`,
       label: entry.label,
+      ...(entry.description === undefined
+        ? {}
+        : { description: entry.description }),
       mark: (
         <span className="od-connect-option-icon">
           {entry.icon ?? <Icon name="link" size={16} />}
@@ -201,6 +205,9 @@ function connectChoices(
     ...networks.map((entry) => ({
       id: `network-${entry.network}`,
       label: entry.label,
+      ...(entry.description === undefined
+        ? {}
+        : { description: entry.description }),
       mark: <NetworkIcon badge network={entry.network} />,
       ...(entry.href === undefined ? {} : { href: entry.href }),
       select: () => {
@@ -309,7 +316,14 @@ function ConnectChoiceList({
               role="option"
             >
               {choice.mark}
-              <span>{choice.label}</span>
+              <span className="od-connect-option-text">
+                <span>{choice.label}</span>
+                {choice.description === undefined ? null : (
+                  <span className="od-connect-option-description">
+                    {choice.description}
+                  </span>
+                )}
+              </span>
               <Icon
                 name={
                   choice.href === undefined ? "chevron-right" : "external-link"

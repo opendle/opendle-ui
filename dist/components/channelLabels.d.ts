@@ -57,6 +57,8 @@ export interface ChannelItem {
 export interface ChannelNetwork {
     readonly network: NetworkName;
     readonly label: string;
+    /** Short prerequisite or note shown below the network name. */
+    readonly description?: string;
     /** The address that starts the authorization. Without it, a form shows. */
     readonly href?: string;
 }
@@ -64,6 +66,8 @@ export interface ChannelNetwork {
 export interface ChannelConnectionProvider {
     readonly id: string;
     readonly label: string;
+    /** Short prerequisite or note shown below the provider name. */
+    readonly description?: string;
     /** A decorative mark. Without it, a generic connection mark shows. */
     readonly icon?: ReactNode;
     /** Called after the network picker closes. The host owns the next dialog. */

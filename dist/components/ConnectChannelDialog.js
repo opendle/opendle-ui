@@ -52,6 +52,9 @@ function connectChoices(providers, networks, selectProvider, selectNetwork) {
         ...providers.map((entry) => ({
             id: `provider-${entry.id}`,
             label: entry.label,
+            ...(entry.description === undefined
+                ? {}
+                : { description: entry.description }),
             mark: (_jsx("span", { className: "od-connect-option-icon", children: entry.icon ?? _jsx(Icon, { name: "link", size: 16 }) })),
             select: () => {
                 selectProvider(entry);
@@ -60,6 +63,9 @@ function connectChoices(providers, networks, selectProvider, selectNetwork) {
         ...networks.map((entry) => ({
             id: `network-${entry.network}`,
             label: entry.label,
+            ...(entry.description === undefined
+                ? {}
+                : { description: entry.description }),
             mark: _jsx(NetworkIcon, { badge: true, network: entry.network }),
             ...(entry.href === undefined ? {} : { href: entry.href }),
             select: () => {
@@ -117,6 +123,6 @@ function ConnectChoiceList({ choices, labels, }) {
                             }, onPointerMove: () => {
                                 if (index !== current)
                                     setActive(index);
-                            }, role: "option", children: [choice.mark, _jsx("span", { children: choice.label }), _jsx(Icon, { name: choice.href === undefined ? "chevron-right" : "external-link", size: 15 })] }, choice.id))) }), _jsx("p", { className: "od-connect-empty", role: "status", children: visible.length === 0 ? labels.noNetworks : null })] })] }));
+                            }, role: "option", children: [choice.mark, _jsxs("span", { className: "od-connect-option-text", children: [_jsx("span", { children: choice.label }), choice.description === undefined ? null : (_jsx("span", { className: "od-connect-option-description", children: choice.description }))] }), _jsx(Icon, { name: choice.href === undefined ? "chevron-right" : "external-link", size: 15 })] }, choice.id))) }), _jsx("p", { className: "od-connect-empty", role: "status", children: visible.length === 0 ? labels.noNetworks : null })] })] }));
 }
 //# sourceMappingURL=ConnectChannelDialog.js.map

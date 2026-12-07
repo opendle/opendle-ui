@@ -10163,7 +10163,7 @@ html:has(.od-dialog:modal) {
   min-height: 46px;
   align-items: center;
   gap: 12px;
-  padding: 0 10px;
+  padding: 6px 10px;
   border: 0;
   border-radius: var(--od-radius-md);
   background: none;
@@ -10174,11 +10174,22 @@ html:has(.od-dialog:modal) {
   cursor: pointer;
 }
 
-.od-connect-option > span:not(.od-network, .od-connect-option-icon) {
+.od-connect-option-text {
+  display: grid;
   flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.od-connect-option-description {
+  color: var(--od-color-muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
 }
 
 .od-connect-option > .od-icon {
+  flex: none;
   color: var(--od-color-muted);
 }
 
