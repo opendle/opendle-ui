@@ -269,6 +269,38 @@ a {
   --od-brand: #36465d;
 }
 
+.od-network[data-network="spotify"] {
+  --od-brand: #1db954;
+}
+
+.od-network[data-network="linkedin"] {
+  --od-brand: #0a66c2;
+}
+
+.od-network[data-network="apple-music"] {
+  --od-brand: #fa243c;
+}
+
+.od-network[data-network="youtube-music"] {
+  --od-brand: #ff0000;
+}
+
+.od-network[data-network="amazon-music"] {
+  --od-brand: #e47911;
+}
+
+.od-network[data-network="deezer"] {
+  --od-brand: #a238ff;
+}
+
+.od-network[data-network="soundcloud"] {
+  --od-brand: #ff5500;
+}
+
+.od-network[data-network="itunes"] {
+  --od-brand: #c84bf5;
+}
+
 @media (prefers-color-scheme: dark) {
   .od-network[data-network="facebook"] {
     --od-brand: #4f8fff;
@@ -292,6 +324,38 @@ a {
 
   .od-network[data-network="tumblr"] {
     --od-brand: #9fb0c8;
+  }
+
+  .od-network[data-network="spotify"] {
+    --od-brand: #1ed760;
+  }
+
+  .od-network[data-network="linkedin"] {
+    --od-brand: #4f9cf9;
+  }
+
+  .od-network[data-network="apple-music"] {
+    --od-brand: #ff5c6e;
+  }
+
+  .od-network[data-network="youtube-music"] {
+    --od-brand: #ff4d4d;
+  }
+
+  .od-network[data-network="amazon-music"] {
+    --od-brand: #ffa733;
+  }
+
+  .od-network[data-network="deezer"] {
+    --od-brand: #bc70ff;
+  }
+
+  .od-network[data-network="soundcloud"] {
+    --od-brand: #ff7733;
+  }
+
+  .od-network[data-network="itunes"] {
+    --od-brand: #d87afa;
   }
 }
 

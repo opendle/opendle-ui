@@ -655,6 +655,18 @@ try {
             .evaluateAll((marks) => marks.every((mark) => mark.title !== "")),
           true,
         );
+        // Spotify renders in its green brand color, not the neutral foreground.
+        const spotifyBrandColor = {
+          light: "rgb(29, 185, 84)",
+          dark: "rgb(30, 215, 96)",
+        };
+        assert.equal(
+          await page
+            .locator('.od-network[data-network="spotify"]')
+            .first()
+            .evaluate((mark) => getComputedStyle(mark).color),
+          spotifyBrandColor[colorScheme],
+        );
 
         // Unselected chips fade as a whole, and the host can change that value.
         const opacityOf = (chip) =>

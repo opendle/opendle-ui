@@ -28,6 +28,8 @@ import {
   networkNames,
 } from "../dist/index.js";
 
+import { networkMarks } from "../dist/components/iconData.js";
+
 const render = (type, props, ...children) =>
   renderToStaticMarkup(React.createElement(type, props, ...children));
 
@@ -111,16 +113,24 @@ test("Avatar shows the picture, or the first letter of the name", () => {
 
 test("NetworkIcon covers each network and always names it", () => {
   assert.deepEqual([...networkNames].sort(), [
+    "amazon-music",
+    "apple-music",
     "bluesky",
+    "deezer",
     "facebook",
     "instagram",
+    "itunes",
+    "linkedin",
     "pinterest",
+    "soundcloud",
     "spotify",
     "threads",
+    "tidal",
     "tiktok",
     "tumblr",
     "x",
     "youtube",
+    "youtube-music",
   ]);
   // Each mark has the network name as its accessible name and its tooltip.
   const youtube = render(NetworkIcon, { network: "youtube" });
@@ -133,6 +143,38 @@ test("NetworkIcon covers each network and always names it", () => {
     render(NetworkIcon, { network: "x", badge: true }),
     /data-badge="true"/,
   );
+  // Every non-monochrome network mark has light and dark brand colors in CSS.
+  const css = readFileSync(
+    new URL("../styles/tokens.css", import.meta.url),
+    "utf8",
+  );
+  const blockStart = css.indexOf("/* Network marks */");
+  const blockEnd = css.indexOf("/* Avatar */", blockStart);
+  assert.ok(blockStart !== -1 && blockEnd > blockStart);
+  const networkCss = css.slice(blockStart, blockEnd);
+  const darkSplit = networkCss.indexOf("@media (prefers-color-scheme: dark)");
+  assert.ok(darkSplit !== -1);
+  const lightCss = networkCss.slice(0, darkSplit);
+  const darkCss = networkCss.slice(darkSplit);
+  for (const [network, mark] of Object.entries(networkMarks)) {
+    if (mark.color.toLowerCase() === "#000000") continue;
+    const expectedLight = new RegExp(
+      `\\.od-network\\[data-network="${network}"\\]\\s*\\{\\s*--od-brand:\\s*${mark.color.toLowerCase()};`,
+    );
+    const expectedDark = new RegExp(
+      `\\.od-network\\[data-network="${network}"\\]\\s*\\{\\s*--od-brand:\\s*#[0-9a-f]{6};`,
+    );
+    assert.match(
+      lightCss,
+      expectedLight,
+      `Missing light brand CSS for ${network}`,
+    );
+    assert.match(
+      darkCss,
+      expectedDark,
+      `Missing dark brand CSS for ${network}`,
+    );
+  }
 });
 
 test("Tabs take a pill appearance that wraps", () => {
