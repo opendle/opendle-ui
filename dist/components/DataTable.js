@@ -1,9 +1,10 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { createPortal } from "react-dom";
 import { useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
 const DEFAULT_MAX_ROWS = 200;
 const EMPTY_ACTIONS = [];
 /** A host-neutral table with a semantic desktop view and accessible phone cards. */
-export function DataTable({ actions = EMPTY_ACTIONS, actionsLabel = "Actions", ariaLabel, className, columns, density = "default", expansion, filters, getRowId, getRowLabel, isRowDisabled = () => false, isRowPending = () => false, liveMessage, loadMore, maxRows = DEFAULT_MAX_ROWS, minimumWidth = "40rem", onFocusCapture, rows, search, selection, sort, state, toolbarLabel, ...props }) {
+export function DataTable({ actions = EMPTY_ACTIONS, actionsLabel = "Actions", ariaLabel, className, columns, density = "default", expansion, filters, getRowId, getRowLabel, isRowDisabled = () => false, isRowPending = () => false, liveMessage, loadMore, maxRows = DEFAULT_MAX_ROWS, minimumWidth = "40rem", onFocusCapture, rows, scrollControlsTarget, search, selection, sort, state, toolbarLabel, ...props }) {
     const rowIds = rows.map(getRowId);
     const rowLabels = rows.map(getRowLabel);
     validateDataTable({
@@ -145,7 +146,7 @@ export function DataTable({ actions = EMPTY_ACTIONS, actionsLabel = "Actions", a
                     if (effectiveState.kind === "error") {
                         runLoadAction(effectiveState.onRetry);
                     }
-                }, state: effectiveState }), showRows ? (_jsx(DataTableContent, { actions: actions, actionsLabel: actionsLabel, ariaLabel: ariaLabel, columns: columns, eligibleRowIds: eligibleRowIds, expansion: expansion, localPendingActions: localPendingActions, minimumWidth: minimumWidth, onAction: runAction, onExpand: setExpanded, onSelect: setSelection, renderContext: renderContext, rowLabels: rowLabels, rows: rows, selectedEligibleCount: selectedEligibleCount, selection: selection, selectionMode: selectionMode, sort: sort, tableBusy: tableBusy, tableId: tableId, totalColumnCount: totalColumnCount })) : null, _jsx(DataTableLoadMoreControl, { ariaLabel: ariaLabel, loadMore: boundedLoadMore, localPending: localLoadPending, rowCount: rows.length, runAction: runLoadAction }), _jsx("output", { "aria-live": "polite", className: "od-visually-hidden", children: liveMessage ??
+                }, state: effectiveState }), showRows ? (_jsx(DataTableContent, { actions: actions, actionsLabel: actionsLabel, ariaLabel: ariaLabel, columns: columns, eligibleRowIds: eligibleRowIds, expansion: expansion, localPendingActions: localPendingActions, minimumWidth: minimumWidth, onAction: runAction, onExpand: setExpanded, onSelect: setSelection, renderContext: renderContext, rowLabels: rowLabels, rows: rows, scrollControlsTarget: scrollControlsTarget, selectedEligibleCount: selectedEligibleCount, selection: selection, selectionMode: selectionMode, sort: sort, tableBusy: tableBusy, tableId: tableId, totalColumnCount: totalColumnCount })) : null, _jsx(DataTableLoadMoreControl, { ariaLabel: ariaLabel, loadMore: boundedLoadMore, localPending: localLoadPending, rowCount: rows.length, runAction: runLoadAction }), _jsx("output", { "aria-live": "polite", className: "od-visually-hidden", children: liveMessage ??
                     `${String(rows.length)} ${rows.length === 1 ? "row" : "rows"} loaded.` })] }));
 }
 function useDataTableFocus(rowIds) {
@@ -189,13 +190,15 @@ function useDataTableFocus(rowIds) {
     };
     return { captureFocus, rootRef };
 }
-function DataTableContent({ actions, actionsLabel, ariaLabel, columns, eligibleRowIds, expansion, localPendingActions, minimumWidth, onAction, onExpand, onSelect, renderContext, rowLabels, rows, selectedEligibleCount, selection, selectionMode, sort, tableBusy, tableId, totalColumnCount, }) {
+function DataTableContent({ actions, actionsLabel, ariaLabel, columns, eligibleRowIds, expansion, localPendingActions, minimumWidth, onAction, onExpand, onSelect, renderContext, rowLabels, rows, scrollControlsTarget, selectedEligibleCount, selection, selectionMode, sort, tableBusy, tableId, totalColumnCount, }) {
     const scrollRef = useRef(null);
-    return (_jsxs(_Fragment, { children: [_jsxs("div", { className: "od-data-table-scroll-controls", children: [_jsx("button", { "aria-label": `Scroll ${ariaLabel} left`, onClick: () => {
-                            scrollRef.current?.scrollBy({ behavior: "smooth", left: -320 });
-                        }, type: "button", children: _jsx("span", { "aria-hidden": "true", children: "\u2190" }) }), _jsx("button", { "aria-label": `Scroll ${ariaLabel} right`, onClick: () => {
-                            scrollRef.current?.scrollBy({ behavior: "smooth", left: 320 });
-                        }, type: "button", children: _jsx("span", { "aria-hidden": "true", children: "\u2192" }) })] }), _jsx("section", { "aria-label": `${ariaLabel} scrollable table`, className: "od-data-table-desktop", ref: scrollRef, tabIndex: 0, children: _jsxs("table", { "aria-busy": tableBusy || undefined, className: "od-data-table-table", style: { minWidth: minimumWidth }, children: [_jsx("caption", { className: "od-visually-hidden", children: ariaLabel }), _jsxs("colgroup", { children: [selection ? (_jsx("col", { className: "od-data-table-selection-column" })) : null, expansion ? (_jsx("col", { className: "od-data-table-expansion-column" })) : null, columns.map((column) => (_jsx("col", { style: { width: column.width } }, column.key))), actions.length > 0 ? (_jsx("col", { className: "od-data-table-actions-column" })) : null] }), _jsx("thead", { children: _jsxs("tr", { children: [selection ? (_jsx("th", { className: "od-data-table-control-heading", scope: "col", children: selectionMode === "multiple" ? (_jsx(SelectAllControl, { allSelected: eligibleRowIds.length > 0 &&
+    const tableRef = useRef(null);
+    const scrollId = `${tableId}-scroll`;
+    const scrollControls = (_jsx(DataTableScrollControls, { ariaLabel: ariaLabel, scrollId: scrollId, scrollRef: scrollRef, tableRef: tableRef }));
+    return (_jsxs(_Fragment, { children: [scrollControlsTarget === undefined
+                ? scrollControls
+                : scrollControlsTarget &&
+                    createPortal(scrollControls, scrollControlsTarget), _jsx("section", { "aria-label": `${ariaLabel} scrollable table`, className: "od-data-table-desktop", id: scrollId, ref: scrollRef, tabIndex: 0, children: _jsxs("table", { "aria-busy": tableBusy || undefined, className: "od-data-table-table", ref: tableRef, style: { minWidth: minimumWidth }, children: [_jsx("caption", { className: "od-visually-hidden", children: ariaLabel }), _jsxs("colgroup", { children: [selection ? (_jsx("col", { className: "od-data-table-selection-column" })) : null, expansion ? (_jsx("col", { className: "od-data-table-expansion-column" })) : null, columns.map((column) => (_jsx("col", { style: { width: column.width } }, column.key))), actions.length > 0 ? (_jsx("col", { className: "od-data-table-actions-column" })) : null] }), _jsx("thead", { children: _jsxs("tr", { children: [selection ? (_jsx("th", { className: "od-data-table-control-heading", scope: "col", children: selectionMode === "multiple" ? (_jsx(SelectAllControl, { allSelected: eligibleRowIds.length > 0 &&
                                                 selectedEligibleCount === eligibleRowIds.length, disabled: eligibleRowIds.length === 0 || tableBusy, indeterminate: selectedEligibleCount > 0 &&
                                                 selectedEligibleCount < eligibleRowIds.length, label: labelOrFallback(selection.selectAllLabel, "Select all visible rows"), onChange: (checked) => {
                                                 const next = new Set(selection.selectedRowIds);
@@ -217,6 +220,46 @@ function DataTableContent({ actions, actionsLabel, ariaLabel, columns, eligibleR
                     const context = renderContext(row, rowIndex, "phone");
                     return (_jsx(PhoneCard, { actions: actions, actionsLabel: actionsLabel, columns: columns, context: context, expansion: expansion, localPendingActions: localPendingActions, onAction: onAction, onExpand: onExpand, onSelect: onSelect, rowLabel: rowLabels[rowIndex] ?? "", selection: selection, selectionName: `${tableId}-card-selection`, selectionMode: selectionMode, tableId: tableId }, context.rowId));
                 }) })] }));
+}
+function DataTableScrollControls({ ariaLabel, scrollId, scrollRef, tableRef, }) {
+    const [canScroll, setCanScroll] = useState({ left: false, right: false });
+    const leftRef = useRef(null);
+    const rightRef = useRef(null);
+    useEffect(() => {
+        const viewport = scrollRef.current;
+        const table = tableRef.current;
+        if (!viewport || !table)
+            return;
+        const update = () => {
+            const max = viewport.scrollWidth - viewport.clientWidth;
+            const rtl = getComputedStyle(viewport).direction === "rtl";
+            const left = max > 1 && viewport.scrollLeft > (rtl ? -max : 0) + 1;
+            const right = max > 1 && viewport.scrollLeft < (rtl ? 0 : max) - 1;
+            const focused = viewport.ownerDocument.activeElement;
+            if ((!left && focused === leftRef.current) ||
+                (!right && focused === rightRef.current)) {
+                viewport.focus({ preventScroll: true });
+            }
+            setCanScroll((current) => current.left === left && current.right === right
+                ? current
+                : { left, right });
+        };
+        const observer = new ResizeObserver(update);
+        observer.observe(viewport);
+        observer.observe(table);
+        viewport.addEventListener("scroll", update, { passive: true });
+        return () => {
+            observer.disconnect();
+            viewport.removeEventListener("scroll", update);
+        };
+    }, [scrollRef, tableRef]);
+    if (!canScroll.left && !canScroll.right)
+        return null;
+    return (_jsxs("div", { className: "od-data-table-scroll-controls", children: [canScroll.left ? (_jsx("button", { "aria-controls": scrollId, "aria-label": `Scroll ${ariaLabel} left`, onClick: () => {
+                    scrollRef.current?.scrollBy({ behavior: "smooth", left: -320 });
+                }, ref: leftRef, type: "button", children: _jsx("span", { "aria-hidden": "true", children: "\u2190" }) })) : null, canScroll.right ? (_jsx("button", { "aria-controls": scrollId, "aria-label": `Scroll ${ariaLabel} right`, onClick: () => {
+                    scrollRef.current?.scrollBy({ behavior: "smooth", left: 320 });
+                }, ref: rightRef, type: "button", children: _jsx("span", { "aria-hidden": "true", children: "\u2192" }) })) : null] }));
 }
 function TableRows({ actions, actionsLabel, columns, context, expansion, localPendingActions, onAction, onExpand, onSelect, rowLabel, selection, selectionName, selectionMode, tableId, totalColumnCount, }) {
     const detailId = `${tableId}-desktop-${String(context.rowIndex)}-detail`;

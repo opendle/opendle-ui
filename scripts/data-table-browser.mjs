@@ -982,13 +982,28 @@ async function checkInteraction() {
   const scrollRight = desktop.getByRole("button", {
     name: "Scroll Browser records right",
   });
+  const scrollLeft = desktop.getByRole("button", {
+    name: "Scroll Browser records left",
+  });
+  await scrollRight.waitFor();
+  assert.equal(await scrollLeft.count(), 0);
   await scrollRight.focus();
   await scrollRight.press("Enter");
+  await scrollLeft.waitFor();
   await desktop.waitForTimeout(200);
   assert.equal(
     await tableRegion.evaluate((element) => element.scrollLeft > 0),
     true,
     "The labelled overflow region must support keyboard scrolling.",
+  );
+  await tableRegion.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+  });
+  await scrollRight.waitFor({ state: "detached" });
+  assert.equal(
+    await tableRegion.evaluate((element) => element === document.activeElement),
+    true,
+    "The scroll region takes focus when its focused button disappears.",
   );
   const desktopOverflow = await desktop.evaluate(() => {
     const region = document.querySelector(".od-data-table-desktop");

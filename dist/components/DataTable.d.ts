@@ -106,10 +106,12 @@ export interface DataTableProps<T> extends Omit<HTMLAttributes<HTMLElement>, "ch
     readonly actionsLabel?: string;
     readonly density?: DataTableDensity;
     readonly minimumWidth?: CSSProperties["minWidth"];
+    /** Mounts the scroll buttons in a host header. Null waits for the header to mount. */
+    readonly scrollControlsTarget?: HTMLElement | null;
     readonly maxRows?: number;
     readonly isRowDisabled?: (row: T, rowIndex: number) => boolean;
     readonly isRowPending?: (row: T, rowIndex: number) => boolean;
 }
 /** A host-neutral table with a semantic desktop view and accessible phone cards. */
-export declare function DataTable<T>({ actions, actionsLabel, ariaLabel, className, columns, density, expansion, filters, getRowId, getRowLabel, isRowDisabled, isRowPending, liveMessage, loadMore, maxRows, minimumWidth, onFocusCapture, rows, search, selection, sort, state, toolbarLabel, ...props }: DataTableProps<T>): import("react").JSX.Element;
+export declare function DataTable<T>({ actions, actionsLabel, ariaLabel, className, columns, density, expansion, filters, getRowId, getRowLabel, isRowDisabled, isRowPending, liveMessage, loadMore, maxRows, minimumWidth, onFocusCapture, rows, scrollControlsTarget, search, selection, sort, state, toolbarLabel, ...props }: DataTableProps<T>): import("react").JSX.Element;
 //# sourceMappingURL=DataTable.d.ts.map

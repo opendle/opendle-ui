@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import {
   useEffect,
   useId,
@@ -7,6 +8,7 @@ import {
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
+  type RefObject,
 } from "react";
 
 export type DataTableDensity = "default" | "compact";
@@ -130,6 +132,8 @@ export interface DataTableProps<T> extends Omit<
   readonly actionsLabel?: string;
   readonly density?: DataTableDensity;
   readonly minimumWidth?: CSSProperties["minWidth"];
+  /** Mounts the scroll buttons in a host header. Null waits for the header to mount. */
+  readonly scrollControlsTarget?: HTMLElement | null;
   readonly maxRows?: number;
   readonly isRowDisabled?: (row: T, rowIndex: number) => boolean;
   readonly isRowPending?: (row: T, rowIndex: number) => boolean;
@@ -163,6 +167,7 @@ export function DataTable<T>({
   minimumWidth = "40rem",
   onFocusCapture,
   rows,
+  scrollControlsTarget,
   search,
   selection,
   sort,
@@ -400,6 +405,7 @@ export function DataTable<T>({
           renderContext={renderContext}
           rowLabels={rowLabels}
           rows={rows}
+          scrollControlsTarget={scrollControlsTarget}
           selectedEligibleCount={selectedEligibleCount}
           selection={selection}
           selectionMode={selectionMode}
@@ -487,6 +493,7 @@ function DataTableContent<T>({
   renderContext,
   rowLabels,
   rows,
+  scrollControlsTarget,
   selectedEligibleCount,
   selection,
   selectionMode,
@@ -519,6 +526,7 @@ function DataTableContent<T>({
   ) => DataTableCellContext<T>;
   readonly rowLabels: readonly string[];
   readonly rows: readonly T[];
+  readonly scrollControlsTarget: HTMLElement | null | undefined;
   readonly selectedEligibleCount: number;
   readonly selection: DataTableSelection<T> | undefined;
   readonly selectionMode: "single" | "multiple";
@@ -528,39 +536,35 @@ function DataTableContent<T>({
   readonly totalColumnCount: number;
 }) {
   const scrollRef = useRef<HTMLElement | null>(null);
+  const tableRef = useRef<HTMLTableElement | null>(null);
+  const scrollId = `${tableId}-scroll`;
+  const scrollControls = (
+    <DataTableScrollControls
+      ariaLabel={ariaLabel}
+      scrollId={scrollId}
+      scrollRef={scrollRef}
+      tableRef={tableRef}
+    />
+  );
   return (
     <>
-      <div className="od-data-table-scroll-controls">
-        <button
-          aria-label={`Scroll ${ariaLabel} left`}
-          onClick={() => {
-            scrollRef.current?.scrollBy({ behavior: "smooth", left: -320 });
-          }}
-          type="button"
-        >
-          <span aria-hidden="true">←</span>
-        </button>
-        <button
-          aria-label={`Scroll ${ariaLabel} right`}
-          onClick={() => {
-            scrollRef.current?.scrollBy({ behavior: "smooth", left: 320 });
-          }}
-          type="button"
-        >
-          <span aria-hidden="true">→</span>
-        </button>
-      </div>
+      {scrollControlsTarget === undefined
+        ? scrollControls
+        : scrollControlsTarget &&
+          createPortal(scrollControls, scrollControlsTarget)}
       {/* A tab stop lets keyboard users scroll the labelled overflow viewport. */}
       {/* react-doctor-disable-next-line react-doctor/no-noninteractive-tabindex */}
       <section
         aria-label={`${ariaLabel} scrollable table`}
         className="od-data-table-desktop"
+        id={scrollId}
         ref={scrollRef}
         tabIndex={0}
       >
         <table
           aria-busy={tableBusy || undefined}
           className="od-data-table-table"
+          ref={tableRef}
           style={{ minWidth: minimumWidth }}
         >
           <caption className="od-visually-hidden">{ariaLabel}</caption>
@@ -696,6 +700,89 @@ function DataTableContent<T>({
         })}
       </ul>
     </>
+  );
+}
+
+function DataTableScrollControls({
+  ariaLabel,
+  scrollId,
+  scrollRef,
+  tableRef,
+}: {
+  readonly ariaLabel: string;
+  readonly scrollId: string;
+  readonly scrollRef: RefObject<HTMLElement | null>;
+  readonly tableRef: RefObject<HTMLTableElement | null>;
+}) {
+  const [canScroll, setCanScroll] = useState({ left: false, right: false });
+  const leftRef = useRef<HTMLButtonElement>(null);
+  const rightRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const viewport = scrollRef.current;
+    const table = tableRef.current;
+    if (!viewport || !table) return;
+
+    const update = () => {
+      const max = viewport.scrollWidth - viewport.clientWidth;
+      const rtl = getComputedStyle(viewport).direction === "rtl";
+      const left = max > 1 && viewport.scrollLeft > (rtl ? -max : 0) + 1;
+      const right = max > 1 && viewport.scrollLeft < (rtl ? 0 : max) - 1;
+      const focused = viewport.ownerDocument.activeElement;
+      if (
+        (!left && focused === leftRef.current) ||
+        (!right && focused === rightRef.current)
+      ) {
+        viewport.focus({ preventScroll: true });
+      }
+      setCanScroll((current) =>
+        current.left === left && current.right === right
+          ? current
+          : { left, right },
+      );
+    };
+
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    observer.observe(table);
+    viewport.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      viewport.removeEventListener("scroll", update);
+    };
+  }, [scrollRef, tableRef]);
+
+  if (!canScroll.left && !canScroll.right) return null;
+
+  return (
+    <div className="od-data-table-scroll-controls">
+      {canScroll.left ? (
+        <button
+          aria-controls={scrollId}
+          aria-label={`Scroll ${ariaLabel} left`}
+          onClick={() => {
+            scrollRef.current?.scrollBy({ behavior: "smooth", left: -320 });
+          }}
+          ref={leftRef}
+          type="button"
+        >
+          <span aria-hidden="true">←</span>
+        </button>
+      ) : null}
+      {canScroll.right ? (
+        <button
+          aria-controls={scrollId}
+          aria-label={`Scroll ${ariaLabel} right`}
+          onClick={() => {
+            scrollRef.current?.scrollBy({ behavior: "smooth", left: 320 });
+          }}
+          ref={rightRef}
+          type="button"
+        >
+          <span aria-hidden="true">→</span>
+        </button>
+      ) : null}
+    </div>
   );
 }
 
