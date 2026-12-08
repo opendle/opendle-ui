@@ -166,6 +166,7 @@ export { calendarHeaderLabels, emptyTagFilter, postDetailLabels, tagFilterLabels
 export { PostDetailDialog, PostDetailSection, type PostDetailDialogProps, type PostDetailMedia, type PostDetailMetric, type PostDetailSectionProps, type PostDetailTarget, } from "./components/PostDetailDialog.js";
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption, } from "./components/SegmentedControl.js";
 export { SearchField, type SearchFieldProps, } from "./components/SearchField.js";
+export { QuickSwitcher, useQuickSwitcherShortcut, type QuickSwitcherItem, type QuickSwitcherProps, type QuickSwitcherSection, } from "./components/QuickSwitcher.js";
 export { FilterToolbar, type FilterToolbarProps, } from "./components/FilterToolbar.js";
 export { TagFilterBar, type TagFilterBarProps, } from "./components/TagFilterBar.js";
 export { Card, type CardProps } from "./components/Card.js";

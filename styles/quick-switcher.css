@@ -1,0 +1,208 @@
+/* Quick switcher: a centred search dialog that jumps to a record. */
+.od-quick-switcher {
+  --od-dialog-width: 40rem;
+  --od-quick-switcher-height: min(34rem, calc(100dvh - 2rem));
+
+  /* The complete panel is centred. Fewer results do not move the input. */
+  max-height: var(--od-quick-switcher-height);
+  margin: max(1rem, calc((100dvh - var(--od-quick-switcher-height)) / 2)) auto
+    auto;
+  border-color: var(--od-color-border);
+  background: var(--od-color-surface-raised);
+  box-shadow:
+    0 28px 80px rgb(0 0 0 / 26%),
+    0 2px 8px rgb(0 0 0 / 8%);
+}
+
+.od-quick-switcher[open] {
+  animation: od-quick-switcher-in 160ms cubic-bezier(0.2, 0.9, 0.3, 1.1);
+}
+
+.od-quick-switcher[open]::backdrop {
+  animation: od-quick-switcher-fade 160ms ease-out;
+}
+
+@keyframes od-quick-switcher-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.97);
+  }
+}
+
+@keyframes od-quick-switcher-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .od-quick-switcher[open],
+  .od-quick-switcher[open]::backdrop {
+    animation: none;
+  }
+}
+
+.od-quick-switcher-frame {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.od-quick-switcher-search {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 1.125rem;
+  color: var(--od-color-muted);
+}
+
+.od-quick-switcher-search > input {
+  min-width: 0;
+  height: 3.5rem;
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  outline: none;
+  color: var(--od-color-foreground);
+  background: transparent;
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.od-quick-switcher-search > input::-webkit-search-cancel-button,
+.od-quick-switcher-search > input::-webkit-search-decoration {
+  appearance: none;
+}
+
+.od-quick-switcher-search > input::placeholder {
+  color: var(--od-color-muted);
+  opacity: 1;
+}
+
+.od-quick-switcher-results {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 0.375rem 0.5rem 0.5rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--od-color-border);
+  scroll-padding-block: 0.5rem;
+  transition: opacity 120ms ease;
+}
+
+.od-quick-switcher-results[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+.od-quick-switcher-results > .od-no-results {
+  padding-block: 1.25rem;
+}
+
+.od-quick-switcher-section h3 {
+  margin: 0;
+  font-family: var(--od-font-body);
+  padding: 0.625rem 0.625rem 0.375rem;
+  color: var(--od-color-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.od-quick-switcher-section ul {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.od-quick-switcher-option {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4375rem 0.625rem;
+  border-radius: var(--od-radius-md);
+  outline: none;
+  color: var(--od-color-foreground);
+  text-decoration: none;
+  scroll-margin-block: 0.5rem;
+}
+
+.od-quick-switcher-option:hover {
+  background: var(--od-color-hover);
+}
+
+.od-quick-switcher-option:focus,
+.od-quick-switcher-option:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--od-color-brand) 45%, transparent);
+  outline-offset: -1px;
+  background: var(--od-color-brand-soft);
+}
+
+.od-quick-switcher-picture {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border-radius: var(--od-radius-sm);
+  color: var(--od-color-muted-strong);
+  background: var(--od-color-sunken);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.od-quick-switcher-text {
+  display: grid;
+  min-width: 0;
+  gap: 0.0625rem;
+}
+
+.od-quick-switcher-label,
+.od-quick-switcher-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.od-quick-switcher-label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.od-quick-switcher-description {
+  color: var(--od-color-muted);
+  font-size: 0.8125rem;
+}
+
+.od-quick-switcher-meta {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--od-color-border);
+  border-radius: 999px;
+  color: var(--od-color-muted-strong);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.od-quick-switcher-option:focus .od-quick-switcher-meta {
+  border-color: color-mix(in srgb, var(--od-color-brand) 35%, transparent);
+  color: var(--od-color-brand-text);
+}
+
+@media (max-width: 40rem) {
+  .od-quick-switcher {
+    margin-top: 0.75rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .od-quick-switcher-option:focus {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

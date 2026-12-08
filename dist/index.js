@@ -164,6 +164,7 @@ export { calendarHeaderLabels, emptyTagFilter, postDetailLabels, tagFilterLabels
 export { PostDetailDialog, PostDetailSection, } from "./components/PostDetailDialog.js";
 export { SegmentedControl, } from "./components/SegmentedControl.js";
 export { SearchField, } from "./components/SearchField.js";
+export { QuickSwitcher, useQuickSwitcherShortcut, } from "./components/QuickSwitcher.js";
 export { FilterToolbar, } from "./components/FilterToolbar.js";
 export { TagFilterBar, } from "./components/TagFilterBar.js";
 export { Card } from "./components/Card.js";

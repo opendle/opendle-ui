@@ -1,6 +1,10 @@
 import { type DialogHTMLAttributes, type ReactNode, type RefObject } from "react";
 export type DialogSize = "narrow" | "default" | "wide";
-export type DialogAppearance = "default" | "form";
+/**
+ * `bare` shows only the children: no header, close button or footer. The
+ * title stays the accessible name. Escape and a click outside still close it.
+ */
+export type DialogAppearance = "default" | "form" | "bare";
 export interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "children" | "onCancel" | "onClick" | "onClose" | "open" | "title"> {
     readonly open: boolean;
     readonly title: ReactNode;

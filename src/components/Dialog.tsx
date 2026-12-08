@@ -12,7 +12,11 @@ import { Icon } from "./Icon.js";
 import { IconButton } from "./IconButton.js";
 
 export type DialogSize = "narrow" | "default" | "wide";
-export type DialogAppearance = "default" | "form";
+/**
+ * `bare` shows only the children: no header, close button or footer. The
+ * title stays the accessible name. Escape and a click outside still close it.
+ */
+export type DialogAppearance = "default" | "form" | "bare";
 
 const focusableSelector =
   'button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, iframe, audio[controls], video[controls], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
@@ -390,7 +394,19 @@ export function Dialog({
         ref={dialogRef}
         tabIndex={props.tabIndex ?? -1}
       >
-        {open ? (
+        {open && appearance === "bare" ? (
+          <>
+            <Heading className="od-visually-hidden" id={titleId}>
+              {title}
+            </Heading>
+            {description === undefined ? null : (
+              <div className="od-visually-hidden" id={descriptionId}>
+                {description}
+              </div>
+            )}
+            {children}
+          </>
+        ) : open ? (
           <>
             <header className={classes("od-dialog-header", headerClassName)}>
               <div>

@@ -590,6 +590,13 @@ export {
   type SearchFieldProps,
 } from "./components/SearchField.js";
 export {
+  QuickSwitcher,
+  useQuickSwitcherShortcut,
+  type QuickSwitcherItem,
+  type QuickSwitcherProps,
+  type QuickSwitcherSection,
+} from "./components/QuickSwitcher.js";
+export {
   FilterToolbar,
   type FilterToolbarProps,
 } from "./components/FilterToolbar.js";

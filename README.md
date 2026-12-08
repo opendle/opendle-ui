@@ -760,6 +760,16 @@ Cancel and Save. Keep detailed record facts in `AdvancedFieldsDisclosure` so
 the fields are visible first. Set `data-dialog-initial-focus` on the first
 editable field when the dialog opens.
 `Dialog.headerActions` puts context actions beside Close in the fixed header.
+`Dialog appearance="bare"` shows only the children, with no header, close
+button or footer. The title stays the accessible name.
+
+`QuickSwitcher` is a centred search dialog that jumps to a record. The input
+has the focus when it opens. Enter in the input calls `onSearch` and keeps the
+focus there; the arrow keys move between the input and the result links in a
+loop; a typed letter on a result goes back to the input; Escape closes it. The
+host supplies the sections (for example recent items before a search), runs
+the search, and handles `onSelect`. `useQuickSwitcherShortcut` calls a
+function for Ctrl+K or Command+K anywhere in the page.
 
 Use `CheckboxChipGroup label="Requirements"` with
 `CheckboxControl appearance="chip"` for compact wrapping choices. Each choice
