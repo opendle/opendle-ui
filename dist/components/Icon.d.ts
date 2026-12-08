@@ -24,6 +24,7 @@ declare const extraIconPaths: {
     readonly clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M12 7v5l3 2";
     readonly close: "M6 6l12 12M6 18 18 6";
     readonly cloud: "M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 8a5 5 0 0 0 1 10";
+    readonly cube: "m12 3 8 4.5v9L12 21l-8-4.5v-9Z M12 12 4 7.5 M12 12l8-4.5 M12 12v9";
     readonly database: "M4 5c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2z M4 5v7c0 1.1 3.6 2 8 2s8-.9 8-2V5 M4 12v7c0 1.1 3.6 2 8 2s8-.9 8-2v-7";
     readonly edit: "m16 3 5 5-12 12-6 1 1-6 12-12z M14 5l5 5";
     readonly eye: "M3 12s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5Zm9 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4";
@@ -38,6 +39,7 @@ declare const extraIconPaths: {
     readonly list: "M8 6h12M8 12h12M8 18h12M4 6h.1M4 12h.1M4 18h.1";
     readonly lock: "M5 10h14v10H5zM8 10V7a4 4 0 0 1 8 0v3";
     readonly logout: "M10 17l5-5-5-5 M15 12H3 M21 19V5a2 2 0 0 0-2-2h-5";
+    readonly maximize: "M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7";
     readonly menu: "M4 6h16 M4 12h16 M4 18h16";
     readonly more: "M5 12h.1M12 12h.1M19 12h.1";
     readonly moon: "M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5z";
