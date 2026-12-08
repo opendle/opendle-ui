@@ -80,3 +80,30 @@ test("QuickSwitcher shows the empty state only when nothing loads", () => {
   assert.doesNotMatch(loading, /Nothing/);
   assert.match(loading, /aria-label="Searching"/);
 });
+
+test("QuickSwitcher columns show an empty section label beside results", () => {
+  const markup = render(QuickSwitcher, {
+    open: true,
+    label: "Search",
+    layout: "columns",
+    query: "pier",
+    onQueryChange: () => {},
+    onSearch: () => {},
+    onSelect: () => {},
+    onClose: () => {},
+    sections: [
+      { id: "projects", label: "Projects", items: [], emptyLabel: "None" },
+      {
+        id: "assets",
+        label: "Assets",
+        items: [{ id: "a1", label: "Pier", href: "/assets/a1" }],
+      },
+    ],
+  });
+  assert.match(markup, /<dialog[^>]*data-layout="columns"/);
+  assert.match(
+    markup,
+    /<h3[^>]*>Projects<\/h3><p class="od-quick-switcher-section-empty">None<\/p>/,
+  );
+  assert.match(markup, /<h3[^>]*>Assets<\/h3><ul>/);
+});

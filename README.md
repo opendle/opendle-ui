@@ -766,9 +766,14 @@ button or footer. The title stays the accessible name.
 `QuickSwitcher` is a centred search dialog that jumps to a record. The input
 has the focus when it opens. Enter in the input calls `onSearch` and keeps the
 focus there; the arrow keys move between the input and the result links in a
-loop; a typed letter on a result goes back to the input; Escape closes it. The
-host supplies the sections (for example recent items before a search), runs
-the search, and handles `onSelect`. `useQuickSwitcherShortcut` calls a
+loop; a typed letter on a result goes back to the input; Escape closes it. With
+`searchDelay`, a pause in typing also calls `onSearch`, but not again for the
+same words. `layout="columns"` puts the sections side by side, and Left and
+Right move between them; a narrow screen stacks them. A section with
+`emptyLabel` shows that label when it is empty and another section has
+results. A narrow screen shows the dialog as a full-screen sheet with a close
+button. The host supplies the sections (for example recent items before a
+search), runs the search, and handles `onSelect`. `useQuickSwitcherShortcut` calls a
 function for Ctrl+K or Command+K anywhere in the page.
 
 Use `CheckboxChipGroup label="Requirements"` with

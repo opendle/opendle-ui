@@ -15,6 +15,11 @@ export interface QuickSwitcherSection {
     readonly id: string;
     readonly label: string;
     readonly items: readonly QuickSwitcherItem[];
+    /**
+     * Shown in place of the items when the section is empty and another
+     * section has items. Without it, an empty section is hidden.
+     */
+    readonly emptyLabel?: string;
 }
 export interface QuickSwitcherProps {
     readonly open: boolean;
@@ -24,11 +29,27 @@ export interface QuickSwitcherProps {
     readonly placeholder?: string;
     readonly query: string;
     readonly onQueryChange: (query: string) => void;
-    /** Enter in the input. The focus stays in the input. */
+    /**
+     * Enter in the input, or a pause of `searchDelay` after a change. The
+     * focus stays in the input.
+     */
     readonly onSearch: (query: string) => void;
+    /**
+     * Milliseconds without a change in the input before `onSearch`. Without
+     * it, only Enter starts the search.
+     */
+    readonly searchDelay?: number;
+    /**
+     * `list` (the default) puts the sections one below the other. `columns`
+     * puts them side by side; Left and Right move between the columns. A
+     * narrow screen stacks the columns.
+     */
+    readonly layout?: "list" | "columns";
     readonly sections: readonly QuickSwitcherSection[];
     readonly loading?: boolean;
     readonly loadingLabel?: string;
+    /** The close button. It shows only on a narrow screen, without Escape. */
+    readonly closeLabel?: string;
     /** Shown when no section has an item and nothing loads. */
     readonly empty?: ReactNode;
     /**
@@ -40,11 +61,12 @@ export interface QuickSwitcherProps {
 }
 /**
  * A centred search dialog that jumps to a record. The input has the focus
- * when it opens. The arrow keys move between the input and the results in a
- * loop, Enter in the input starts the search, Enter on a result opens it, and
- * Escape closes the dialog. The host owns the data and the search.
+ * when it opens. Up and Down move between the input and the results in a
+ * loop, Left and Right move between columns, Enter in the input starts the
+ * search, Enter on a result opens it, and Escape closes the dialog. The host
+ * owns the data and the search.
  */
-export declare function QuickSwitcher({ empty, label, loading, loadingLabel, onClose, onQueryChange, onSearch, onSelect, open, placeholder, query, sections, }: QuickSwitcherProps): import("react").JSX.Element;
+export declare function QuickSwitcher({ closeLabel, empty, label, layout, loading, loadingLabel, onClose, onQueryChange, onSearch, onSelect, open, placeholder, query, searchDelay, sections, }: QuickSwitcherProps): import("react").JSX.Element;
 /**
  * Call `onTrigger` for Ctrl+K, or Command+K on a Mac, anywhere in the page,
  * also in a text field. The browser action of the keys does not occur.
