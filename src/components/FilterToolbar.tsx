@@ -9,24 +9,29 @@ export interface FilterToolbarProps {
   readonly children?: ReactNode;
   /** A `SearchField`, always at the end of the row, in a compact width. */
   readonly end?: ReactNode;
+  /** Page actions or trailing controls at the end of the row, after `end`. */
+  readonly actions?: ReactNode;
   readonly className?: string;
 }
 
 const isEmpty = (node: ReactNode) => node === undefined || node === null;
 
 /**
- * The one toolbar of a list view: tabs, then filters, then search. When the
- * row has no room, the tabs stay above the content and the filters and the
- * search go on the line above them. A narrow toolbar puts each part on its
- * own line.
+ * The one toolbar of a list view: tabs, then filters, then search and actions.
+ * When the row has no room, the tabs stay above the content and the filters,
+ * the search and the actions go on the line above them. A narrow toolbar puts
+ * each part on its own line.
  */
 export function FilterToolbar({
+  actions,
   children,
   className,
   end,
   start,
 }: FilterToolbarProps) {
   const hasTabs = !isEmpty(start);
+  const hasEnd = !isEmpty(end);
+  const hasActions = !isEmpty(actions);
   return (
     <div
       className={classes("od-filter-toolbar", className)}
@@ -36,9 +41,16 @@ export function FilterToolbar({
         {hasTabs ? <div className="od-filter-toolbar-tabs">{start}</div> : null}
         <div className="od-filter-toolbar-controls">
           <div className="od-filter-toolbar-filters">{children}</div>
-          {isEmpty(end) ? null : (
-            <div className="od-filter-toolbar-search">{end}</div>
-          )}
+          {hasEnd || hasActions ? (
+            <div className="od-filter-toolbar-end" data-search={hasEnd}>
+              {hasEnd ? (
+                <div className="od-filter-toolbar-search">{end}</div>
+              ) : null}
+              {hasActions ? (
+                <div className="od-filter-toolbar-actions">{actions}</div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

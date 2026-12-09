@@ -6,13 +6,15 @@ export interface FilterToolbarProps {
     readonly children?: ReactNode;
     /** A `SearchField`, always at the end of the row, in a compact width. */
     readonly end?: ReactNode;
+    /** Page actions or trailing controls at the end of the row, after `end`. */
+    readonly actions?: ReactNode;
     readonly className?: string;
 }
 /**
- * The one toolbar of a list view: tabs, then filters, then search. When the
- * row has no room, the tabs stay above the content and the filters and the
- * search go on the line above them. A narrow toolbar puts each part on its
- * own line.
+ * The one toolbar of a list view: tabs, then filters, then search and actions.
+ * When the row has no room, the tabs stay above the content and the filters,
+ * the search and the actions go on the line above them. A narrow toolbar puts
+ * each part on its own line.
  */
-export declare function FilterToolbar({ children, className, end, start, }: FilterToolbarProps): import("react").JSX.Element;
+export declare function FilterToolbar({ actions, children, className, end, start, }: FilterToolbarProps): import("react").JSX.Element;
 //# sourceMappingURL=FilterToolbar.d.ts.map

@@ -307,16 +307,21 @@ test("CalendarViewTabs selects the view of the calendar", () => {
   );
 });
 
-test("FilterToolbar puts the tabs first and the search last", () => {
+test("FilterToolbar puts the tabs first and the search and actions last", () => {
   const search = React.createElement("input", { type: "search" });
+  const action = React.createElement("button", { type: "button" }, "New");
   const full = render(
     FilterToolbar,
-    { start: React.createElement("span", null, "tabs"), end: search },
+    {
+      start: React.createElement("span", null, "tabs"),
+      end: search,
+      actions: action,
+    },
     React.createElement("span", null, "filters"),
   );
   assert.equal(
     full,
-    '<div class="od-filter-toolbar" data-tabs="true"><div class="od-filter-toolbar-row"><div class="od-filter-toolbar-tabs"><span>tabs</span></div><div class="od-filter-toolbar-controls"><div class="od-filter-toolbar-filters"><span>filters</span></div><div class="od-filter-toolbar-search"><input type="search"/></div></div></div></div>',
+    '<div class="od-filter-toolbar" data-tabs="true"><div class="od-filter-toolbar-row"><div class="od-filter-toolbar-tabs"><span>tabs</span></div><div class="od-filter-toolbar-controls"><div class="od-filter-toolbar-filters"><span>filters</span></div><div class="od-filter-toolbar-end" data-search="true"><div class="od-filter-toolbar-search"><input type="search"/></div><div class="od-filter-toolbar-actions"><button type="button">New</button></div></div></div></div></div>',
   );
   const plain = render(FilterToolbar, {
     className: "page-filters",
@@ -327,6 +332,12 @@ test("FilterToolbar puts the tabs first and the search last", () => {
     /class="od-filter-toolbar page-filters" data-tabs="false"/,
   );
   assert.doesNotMatch(plain, /od-filter-toolbar-tabs/);
+  assert.doesNotMatch(plain, /od-filter-toolbar-actions/);
+  const actionsOnly = render(FilterToolbar, {
+    actions: action,
+  });
+  assert.doesNotMatch(actionsOnly, /od-filter-toolbar-search/);
+  assert.match(actionsOnly, /od-filter-toolbar-actions/);
 });
 
 test("SegmentedControl marks the selected choice", () => {

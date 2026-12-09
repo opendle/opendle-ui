@@ -246,10 +246,11 @@ The host owns the data and the requests.
 
 `FilterToolbar` is the one filter row of a list view. `start` takes the tabs
 of the view, the children are its filters (for example `TagFilterBar` or a
-`SegmentedControl`), and `end` takes a `SearchField`, which is always at the
-right end in a compact width. When the row has no room, the filters and the
-search go on a line above the tabs. A toolbar narrower than 60rem puts each
-part on its own line; on a phone the filters scroll on one line.
+`SegmentedControl`), `end` takes a `SearchField` in a compact width, and
+`actions` takes trailing controls or page actions at the right end. When the
+row has no room, the filters, the search and the actions go on a line above
+the tabs. A toolbar narrower than 60rem puts each part on its own line; on a
+phone the filters scroll on one line.
 `CalendarViewTabs` are the month, week and timeline tabs for `start`. Wrap
 the `CalendarBoard` in a `TabPanel` with the same `idBase`. `CalendarHeader`
 has no view switch. `TagFilterBar` has no `controls` prop: put the other
