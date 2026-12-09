@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { CalendarEntry } from "./CalendarEntry.js";
+import { CalendarBoardEntry, } from "./CalendarBoardEntry.js";
 import { Icon } from "./Icon.js";
 import { calendarDayDate, calendarDayKey, calendarGridDays, } from "./calendarDates.js";
 import { timeZoneParts } from "./timeZones.js";
@@ -13,7 +13,7 @@ function slotOf(item, timeZone) {
  * One week against a time axis of 24 hours. A row is one half hour. A row
  * grows with its entries, and a row without entries stays thin.
  */
-export function CalendarWeek({ anchor, drag, formats, groups, labels, now, onCreate, onSelect, today, timeZone, }) {
+export function CalendarWeek({ anchor, drag, formats, groups, labels, now, onCreate, onSelect, renderItem, today, timeZone, }) {
     const clock = useMinute();
     const present = now ?? clock;
     const days = calendarGridDays("week", anchor);
@@ -40,7 +40,7 @@ export function CalendarWeek({ anchor, drag, formats, groups, labels, now, onCre
                                         }
                                         : undefined, children: [onCreate === undefined || past ? null : (_jsx("button", { "aria-hidden": "true", className: "od-calendar-week-slot", onClick: () => {
                                                 onCreate(day, slot);
-                                            }, tabIndex: -1, title: `${labels.create ?? "New post"} · ${(formats.hour ?? formats.time).format(new Date(2000, 0, 1, hour, (slot % 2) * 30))}`, type: "button" })), entries.length === 0 ? null : (_jsx("div", { className: "od-calendar-week-cell", children: entries.map((item) => (_jsx(CalendarEntry, { item: item, drag: drag.entry(item), onSelect: onSelect, followUpLabels: labels.followUps, stateLabels: labels.states, time: formats.time.format(new Date(item.start)) }, item.id))) }))] }, day));
+                                            }, tabIndex: -1, title: `${labels.create ?? "New post"} · ${(formats.hour ?? formats.time).format(new Date(2000, 0, 1, hour, (slot % 2) * 30))}`, type: "button" })), entries.length === 0 ? null : (_jsx("div", { className: "od-calendar-week-cell", children: entries.map((item) => (_jsx(CalendarBoardEntry, { drag: drag.entry(item), item: item, labels: labels, onSelect: onSelect, renderItem: renderItem, time: formats.time.format(new Date(item.start)) }, item.id))) }))] }, day));
                             })] }, slot));
                 }) })] }));
 }

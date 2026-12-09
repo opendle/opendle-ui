@@ -205,6 +205,58 @@ test("the timeline shows the days with entries and marks the present", () => {
   assert.doesNotMatch(markup, />Later<\/button>/);
 });
 
+test("renderItem draws host entries and keeps the standard entry for the others", () => {
+  const seen = [];
+  const renderItem = (item, context) => {
+    seen.push([item.id, context.layout, context.time, context.drag]);
+    return item.id === "g1"
+      ? React.createElement("article", { className: "host-card" }, item.title)
+      : undefined;
+  };
+  // The week of 2026-11-14 has g1 only, in the table and in the phone list.
+  const expected = {
+    month: { host: 1, standard: 1 },
+    week: { host: 2, standard: 0 },
+    timeline: { host: 1, standard: 1 },
+  };
+  for (const [mode, count] of Object.entries(expected)) {
+    seen.length = 0;
+    const markup = render(CalendarBoard, {
+      mode,
+      anchor: "2026-11-14",
+      today: "2026-11-14",
+      items,
+      locale: "en-GB",
+      onSelect: () => undefined,
+      onMove: () => undefined,
+      canMove: (item) => item.id === "g1",
+      allowPastMove: true,
+      renderItem,
+    });
+    assert.equal(
+      markup.match(
+        /<div class="od-calendar-custom-entry" data-layout="(card|row)"><article class="host-card">Take Me With You<\/article><\/div>/g,
+      )?.length,
+      count.host,
+      mode,
+    );
+    assert.equal(
+      markup.match(/class="od-calendar-item"/g)?.length ?? 0,
+      count.standard,
+      mode,
+    );
+    const host = seen.find(([id]) => id === "g1");
+    assert.equal(host[1], mode === "timeline" ? "row" : "card");
+    assert.equal(host[2], "18:30");
+    // The timeline has no drag. The other views give the drag of a movable entry.
+    assert.equal(
+      typeof host[3]?.onStart,
+      mode === "timeline" ? "undefined" : "function",
+    );
+    assert.equal(seen.find(([id]) => id === "g2")?.[3], undefined);
+  }
+});
+
 test("an empty calendar has its empty text and no entry", () => {
   const markup = render(CalendarBoard, {
     mode: "month",

@@ -122,7 +122,9 @@ export { AccountMenu, type AccountMenuBadge, type AccountMenuItem, type AccountM
 export { AgentSidebar, type AgentSidebarProps, } from "./components/AgentSidebar.js";
 export { AttentionRow, type AttentionRowProps, type AttentionTone, } from "./components/AttentionRow.js";
 export { CalendarBoard, type CalendarBoardProps, } from "./components/CalendarBoard.js";
+export { type CalendarItemRenderContext, type CalendarItemRenderer, } from "./components/CalendarBoardEntry.js";
 export { CalendarEntry, type CalendarEntryProps, } from "./components/CalendarEntry.js";
+export type { CalendarEntryDrag } from "./components/useCalendarDrag.js";
 export { ChannelList, type ChannelListProps, } from "./components/ChannelList.js";
 export { MemberList, type MemberListProps } from "./components/MemberList.js";
 export { InviteMemberDialog, type InviteMemberDialogProps, } from "./components/InviteMemberDialog.js";

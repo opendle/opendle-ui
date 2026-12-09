@@ -1,5 +1,6 @@
 import { type DragEvent } from "react";
 import { type CalendarMode } from "./calendarDates.js";
+import { type CalendarItemRenderer } from "./CalendarBoardEntry.js";
 import { type CalendarBoardLabels, type CalendarItem } from "./calendarItems.js";
 export interface CalendarBoardProps {
     readonly mode: CalendarMode;
@@ -42,11 +43,16 @@ export interface CalendarBoardProps {
     /** The present time of the week view. The default is the browser clock. */
     readonly now?: Date;
     readonly labels?: CalendarBoardLabels;
+    /**
+     * Draws the entries of the host in all views. Return `undefined` for an
+     * entry to show the standard entry.
+     */
+    readonly renderItem?: CalendarItemRenderer;
     readonly className?: string;
 }
 /**
  * A calendar of entries that go to one or more networks. It has a month
  * view, a week view and a continuous timeline. The host owns the data.
  */
-export declare function CalendarBoard({ allowPastMove, anchor, canMove, className, externalDragging, externalDropLabel, hasEarlier, hasLater, items, labels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, today, timeZone, }: CalendarBoardProps): import("react").JSX.Element;
+export declare function CalendarBoard({ allowPastMove, anchor, canMove, className, externalDragging, externalDropLabel, hasEarlier, hasLater, items, labels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, renderItem, today, timeZone, }: CalendarBoardProps): import("react").JSX.Element;
 //# sourceMappingURL=CalendarBoard.d.ts.map

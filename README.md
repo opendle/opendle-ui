@@ -274,6 +274,12 @@ entries. A month drop keeps the local time. A week drop uses a half-hour
 slot. The host decides which entries can move and stores the new ISO time.
 The date controls of the host remain available for keyboard and touch use.
 
+Set `CalendarBoard.renderItem(item, context)` to show an entry of the host,
+for example a project card, in all views. `context.drag` has the drag
+handlers of a movable entry: put `onStart` and `onEnd` on the draggable root
+of the card. `context.layout` is `row` in the timeline. Return `undefined` to
+show the standard entry.
+
 Set `CalendarBoard.timeZone` to a named IANA zone for day grouping, displayed
 times, week slots and drag actions. Omit it to follow the browser. Pass the
 same optional zone to `calendarDayKey` and `calendarPeriod` for data requests.

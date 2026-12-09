@@ -65,3 +65,14 @@
   width: 68px;
   height: 38px;
 }
+
+/* A custom entry of the host fills the width of its day. */
+.od-calendar-custom-entry {
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  .od-calendar-grid .od-calendar-custom-entry {
+    grid-column: 2;
+  }
+}

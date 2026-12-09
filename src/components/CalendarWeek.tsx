@@ -1,6 +1,9 @@
 import type { CSSProperties } from "react";
 
-import { CalendarEntry } from "./CalendarEntry.js";
+import {
+  CalendarBoardEntry,
+  type CalendarItemRenderer,
+} from "./CalendarBoardEntry.js";
 import { Icon } from "./Icon.js";
 import {
   calendarDayDate,
@@ -33,6 +36,8 @@ export interface CalendarWeekProps {
   /** The present time. Without it, the clock of the browser gives it. */
   readonly now?: Date | undefined;
   readonly timeZone?: string | undefined;
+  /** Draws the entries of the host. `undefined` gives the standard entry. */
+  readonly renderItem?: CalendarItemRenderer | undefined;
 }
 
 const halfHours = Array.from({ length: 48 }, (_, index) => index);
@@ -55,6 +60,7 @@ export function CalendarWeek({
   now,
   onCreate,
   onSelect,
+  renderItem,
   today,
   timeZone,
 }: CalendarWeekProps) {
@@ -161,13 +167,13 @@ export function CalendarWeek({
                     {entries.length === 0 ? null : (
                       <div className="od-calendar-week-cell">
                         {entries.map((item) => (
-                          <CalendarEntry
-                            item={item}
+                          <CalendarBoardEntry
                             drag={drag.entry(item)}
+                            item={item}
                             key={item.id}
+                            labels={labels}
                             onSelect={onSelect}
-                            followUpLabels={labels.followUps}
-                            stateLabels={labels.states}
+                            renderItem={renderItem}
                             time={formats.time.format(new Date(item.start))}
                           />
                         ))}

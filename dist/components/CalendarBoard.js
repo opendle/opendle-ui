@@ -1,7 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useLayoutEffect, useMemo, useRef, } from "react";
 import { calendarDayDate, calendarDayKey, calendarGridDays, } from "./calendarDates.js";
-import { CalendarEntry } from "./CalendarEntry.js";
+import { CalendarBoardEntry, } from "./CalendarBoardEntry.js";
 import { CalendarWeek } from "./CalendarWeek.js";
 import { Icon } from "./Icon.js";
 import { calendarBoardLabels, } from "./calendarItems.js";
@@ -20,7 +20,7 @@ function groupByDay(items, timeZone) {
     }
     return groups;
 }
-function Grid({ anchor, drag, formats, groups, labels, mode, onCreate, onSelect, today, }) {
+function Grid({ anchor, drag, formats, groups, labels, mode, onCreate, onSelect, renderItem, today, }) {
     const days = calendarGridDays(mode, anchor);
     const anchorMonth = anchor.slice(0, 7);
     const hasItems = days.some((day) => groups.has(day));
@@ -29,10 +29,10 @@ function Grid({ anchor, drag, formats, groups, labels, mode, onCreate, onSelect,
                     const items = groups.get(day) ?? [];
                     return (_jsxs("li", { className: "od-calendar-day", "data-empty": items.length === 0, "data-outside": mode === "month" && day.slice(0, 7) !== anchorMonth, "data-past": day < today, "data-today": day === today, ...drag.target(day, formats.time), children: [_jsxs("time", { "aria-current": day === today ? "date" : undefined, "aria-label": formats.fullDay.format(date), className: "od-calendar-day-head", dateTime: day, children: [_jsx("span", { className: "od-calendar-day-weekday", children: formats.weekday.format(date) }), _jsx("span", { className: "od-calendar-day-number", children: date.getDate() })] }), onCreate === undefined || day < today ? null : (_jsx("button", { "aria-label": `${labels.create ?? "New post"}: ${formats.fullDay.format(date)}`, className: "od-calendar-create", onClick: () => {
                                     onCreate(day);
-                                }, title: labels.create ?? "New post", type: "button", children: _jsx(Icon, { name: "plus", size: 14 }) })), items.map((item) => (_jsx(CalendarEntry, { item: item, drag: drag.entry(item), onSelect: onSelect, followUpLabels: labels.followUps, stateLabels: labels.states, time: formats.time.format(new Date(item.start)) }, item.id)))] }, day));
+                                }, title: labels.create ?? "New post", type: "button", children: _jsx(Icon, { name: "plus", size: 14 }) })), items.map((item) => (_jsx(CalendarBoardEntry, { drag: drag.entry(item), item: item, labels: labels, onSelect: onSelect, renderItem: renderItem, time: formats.time.format(new Date(item.start)) }, item.id)))] }, day));
                 }) }), hasItems ? null : _jsx("p", { className: "od-calendar-empty", children: labels.empty })] }));
 }
-function Timeline({ formats, groups, hasEarlier, hasLater, labels, onLoadEarlier, onLoadLater, onSelect, today, }) {
+function Timeline({ formats, groups, hasEarlier, hasLater, labels, onLoadEarlier, onLoadLater, onSelect, renderItem, today, }) {
     const days = useMemo(() => {
         const keys = new Set(groups.keys());
         keys.add(today);
@@ -82,14 +82,14 @@ function Timeline({ formats, groups, hasEarlier, hasLater, labels, onLoadEarlier
     const laterRef = useMemo(() => observe(onLoadLater), [observe, onLoadLater]);
     return (_jsxs("div", { className: "od-calendar-timeline", ref: rootRef, children: [hasEarlier ? (_jsx("button", { className: "od-calendar-more", onClick: onLoadEarlier, ref: earlierRef, type: "button", children: labels.earlier })) : null, _jsx("ol", { className: "od-calendar-timeline-days", children: days.map(({ day, items, startsMonth }) => {
                     const date = calendarDayDate(day);
-                    return (_jsxs("li", { className: "od-calendar-timeline-day", "data-empty": items.length === 0, "data-past": day < today, "data-today": day === today, children: [startsMonth ? (_jsx("h2", { className: "od-calendar-timeline-month", children: formats.month.format(date) })) : null, _jsxs("time", { "aria-current": day === today ? "date" : undefined, "aria-label": formats.fullDay.format(date), className: "od-calendar-day-head", dateTime: day, children: [_jsx("span", { className: "od-calendar-day-weekday", children: formats.weekday.format(date) }), _jsx("span", { className: "od-calendar-day-number", children: date.getDate() })] }), _jsx("div", { className: "od-calendar-timeline-items", children: items.length === 0 ? (_jsx("span", { className: "od-calendar-timeline-now", children: labels.today })) : (items.map((item) => (_jsx(CalendarEntry, { item: item, layout: "row", onSelect: onSelect, followUpLabels: labels.followUps, stateLabels: labels.states, time: formats.time.format(new Date(item.start)) }, item.id)))) })] }, day));
+                    return (_jsxs("li", { className: "od-calendar-timeline-day", "data-empty": items.length === 0, "data-past": day < today, "data-today": day === today, children: [startsMonth ? (_jsx("h2", { className: "od-calendar-timeline-month", children: formats.month.format(date) })) : null, _jsxs("time", { "aria-current": day === today ? "date" : undefined, "aria-label": formats.fullDay.format(date), className: "od-calendar-day-head", dateTime: day, children: [_jsx("span", { className: "od-calendar-day-weekday", children: formats.weekday.format(date) }), _jsx("span", { className: "od-calendar-day-number", children: date.getDate() })] }), _jsx("div", { className: "od-calendar-timeline-items", children: items.length === 0 ? (_jsx("span", { className: "od-calendar-timeline-now", children: labels.today })) : (items.map((item) => (_jsx(CalendarBoardEntry, { item: item, labels: labels, layout: "row", onSelect: onSelect, renderItem: renderItem, time: formats.time.format(new Date(item.start)) }, item.id)))) })] }, day));
                 }) }), hasLater ? (_jsx("button", { className: "od-calendar-more", onClick: onLoadLater, ref: laterRef, type: "button", children: labels.later })) : null] }));
 }
 /**
  * A calendar of entries that go to one or more networks. It has a month
  * view, a week view and a continuous timeline. The host owns the data.
  */
-export function CalendarBoard({ allowPastMove = false, anchor, canMove, className, externalDragging = false, externalDropLabel, hasEarlier = false, hasLater = false, items, labels = calendarBoardLabels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, today, timeZone, }) {
+export function CalendarBoard({ allowPastMove = false, anchor, canMove, className, externalDragging = false, externalDropLabel, hasEarlier = false, hasLater = false, items, labels = calendarBoardLabels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, renderItem, today, timeZone, }) {
     const formats = useMemo(() => ({
         time: new Intl.DateTimeFormat(locale, {
             timeZone,
@@ -127,6 +127,6 @@ export function CalendarBoard({ allowPastMove = false, anchor, canMove, classNam
         onMove,
         timeZone,
     });
-    return (_jsx("section", { "aria-label": labels.board, className: classes("od-calendar", className), "data-mode": mode, "data-dragging": drag.dragging || undefined, children: mode === "timeline" ? (_jsx(Timeline, { formats: formats, groups: groups, hasEarlier: hasEarlier, hasLater: hasLater, labels: labels, onLoadEarlier: onLoadEarlier, onLoadLater: onLoadLater, onSelect: onSelect, today: today })) : (_jsxs(_Fragment, { children: [mode === "week" ? (_jsx(CalendarWeek, { anchor: anchor, drag: drag, formats: formats, groups: groups, labels: labels, now: now, onCreate: onCreate, onSelect: onSelect, today: today, timeZone: timeZone })) : null, _jsx(Grid, { anchor: anchor, drag: drag, formats: formats, groups: groups, labels: labels, mode: mode, onCreate: onCreate, onSelect: onSelect, today: today })] })) }));
+    return (_jsx("section", { "aria-label": labels.board, className: classes("od-calendar", className), "data-mode": mode, "data-dragging": drag.dragging || undefined, children: mode === "timeline" ? (_jsx(Timeline, { formats: formats, groups: groups, hasEarlier: hasEarlier, hasLater: hasLater, labels: labels, onLoadEarlier: onLoadEarlier, onLoadLater: onLoadLater, onSelect: onSelect, renderItem: renderItem, today: today })) : (_jsxs(_Fragment, { children: [mode === "week" ? (_jsx(CalendarWeek, { anchor: anchor, drag: drag, formats: formats, groups: groups, labels: labels, now: now, onCreate: onCreate, onSelect: onSelect, renderItem: renderItem, today: today, timeZone: timeZone })) : null, _jsx(Grid, { anchor: anchor, drag: drag, formats: formats, groups: groups, labels: labels, mode: mode, onCreate: onCreate, onSelect: onSelect, renderItem: renderItem, today: today })] })) }));
 }
 //# sourceMappingURL=CalendarBoard.js.map

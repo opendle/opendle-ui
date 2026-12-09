@@ -1,7 +1,7 @@
 import { type DragEvent } from "react";
 import type { CalendarItem } from "./calendarItems.js";
 export interface CalendarEntryDrag {
-    readonly onStart: (event: DragEvent<HTMLButtonElement>) => void;
+    readonly onStart: (event: DragEvent<HTMLElement>) => void;
     readonly onEnd: () => void;
 }
 interface CalendarDragOptions {

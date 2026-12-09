@@ -365,9 +365,14 @@ export {
   type CalendarBoardProps,
 } from "./components/CalendarBoard.js";
 export {
+  type CalendarItemRenderContext,
+  type CalendarItemRenderer,
+} from "./components/CalendarBoardEntry.js";
+export {
   CalendarEntry,
   type CalendarEntryProps,
 } from "./components/CalendarEntry.js";
+export type { CalendarEntryDrag } from "./components/useCalendarDrag.js";
 export {
   ChannelList,
   type ChannelListProps,

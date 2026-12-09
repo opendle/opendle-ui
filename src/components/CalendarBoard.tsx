@@ -12,7 +12,10 @@ import {
   calendarGridDays,
   type CalendarMode,
 } from "./calendarDates.js";
-import { CalendarEntry } from "./CalendarEntry.js";
+import {
+  CalendarBoardEntry,
+  type CalendarItemRenderer,
+} from "./CalendarBoardEntry.js";
 import { CalendarWeek } from "./CalendarWeek.js";
 import { Icon } from "./Icon.js";
 import {
@@ -68,6 +71,11 @@ export interface CalendarBoardProps {
   /** The present time of the week view. The default is the browser clock. */
   readonly now?: Date;
   readonly labels?: CalendarBoardLabels;
+  /**
+   * Draws the entries of the host in all views. Return `undefined` for an
+   * entry to show the standard entry.
+   */
+  readonly renderItem?: CalendarItemRenderer;
   readonly className?: string;
 }
 
@@ -113,6 +121,7 @@ interface GridProps {
   readonly labels: CalendarBoardLabels;
   readonly onSelect: (item: CalendarItem) => void;
   readonly onCreate: ((day: string, slot?: number) => void) | undefined;
+  readonly renderItem: CalendarItemRenderer | undefined;
 }
 
 function Grid({
@@ -124,6 +133,7 @@ function Grid({
   mode,
   onCreate,
   onSelect,
+  renderItem,
   today,
 }: GridProps) {
   const days = calendarGridDays(mode, anchor);
@@ -175,13 +185,13 @@ function Grid({
                 </button>
               )}
               {items.map((item) => (
-                <CalendarEntry
-                  item={item}
+                <CalendarBoardEntry
                   drag={drag.entry(item)}
+                  item={item}
                   key={item.id}
+                  labels={labels}
                   onSelect={onSelect}
-                  followUpLabels={labels.followUps}
-                  stateLabels={labels.states}
+                  renderItem={renderItem}
                   time={formats.time.format(new Date(item.start))}
                 />
               ))}
@@ -204,6 +214,7 @@ interface TimelineProps {
   readonly hasLater: boolean;
   readonly onLoadEarlier: (() => void) | undefined;
   readonly onLoadLater: (() => void) | undefined;
+  readonly renderItem: CalendarItemRenderer | undefined;
 }
 
 function Timeline({
@@ -215,6 +226,7 @@ function Timeline({
   onLoadEarlier,
   onLoadLater,
   onSelect,
+  renderItem,
   today,
 }: TimelineProps) {
   const days = useMemo<readonly DayGroup[]>(() => {
@@ -321,13 +333,13 @@ function Timeline({
                   </span>
                 ) : (
                   items.map((item) => (
-                    <CalendarEntry
+                    <CalendarBoardEntry
                       item={item}
-                      layout="row"
                       key={item.id}
+                      labels={labels}
+                      layout="row"
                       onSelect={onSelect}
-                      followUpLabels={labels.followUps}
-                      stateLabels={labels.states}
+                      renderItem={renderItem}
                       time={formats.time.format(new Date(item.start))}
                     />
                   ))
@@ -376,6 +388,7 @@ export function CalendarBoard({
   onLoadLater,
   onMove,
   onSelect,
+  renderItem,
   today,
   timeZone,
 }: CalendarBoardProps) {
@@ -436,6 +449,7 @@ export function CalendarBoard({
           onLoadEarlier={onLoadEarlier}
           onLoadLater={onLoadLater}
           onSelect={onSelect}
+          renderItem={renderItem}
           today={today}
         />
       ) : (
@@ -450,6 +464,7 @@ export function CalendarBoard({
               now={now}
               onCreate={onCreate}
               onSelect={onSelect}
+              renderItem={renderItem}
               today={today}
               timeZone={timeZone}
             />
@@ -463,6 +478,7 @@ export function CalendarBoard({
             mode={mode}
             onCreate={onCreate}
             onSelect={onSelect}
+            renderItem={renderItem}
             today={today}
           />
         </>

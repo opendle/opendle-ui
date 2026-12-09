@@ -1,3 +1,4 @@
+import { type CalendarItemRenderer } from "./CalendarBoardEntry.js";
 import type { CalendarBoardLabels, CalendarItem } from "./calendarItems.js";
 import type { CalendarDrag } from "./useCalendarDrag.js";
 export interface CalendarWeekFormats {
@@ -20,10 +21,12 @@ export interface CalendarWeekProps {
     /** The present time. Without it, the clock of the browser gives it. */
     readonly now?: Date | undefined;
     readonly timeZone?: string | undefined;
+    /** Draws the entries of the host. `undefined` gives the standard entry. */
+    readonly renderItem?: CalendarItemRenderer | undefined;
 }
 /**
  * One week against a time axis of 24 hours. A row is one half hour. A row
  * grows with its entries, and a row without entries stays thin.
  */
-export declare function CalendarWeek({ anchor, drag, formats, groups, labels, now, onCreate, onSelect, today, timeZone, }: CalendarWeekProps): import("react").JSX.Element;
+export declare function CalendarWeek({ anchor, drag, formats, groups, labels, now, onCreate, onSelect, renderItem, today, timeZone, }: CalendarWeekProps): import("react").JSX.Element;
 //# sourceMappingURL=CalendarWeek.d.ts.map

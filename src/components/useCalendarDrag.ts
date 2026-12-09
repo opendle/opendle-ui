@@ -4,7 +4,7 @@ import { calendarDropTime } from "./calendarDropTime.js";
 import type { CalendarItem } from "./calendarItems.js";
 
 export interface CalendarEntryDrag {
-  readonly onStart: (event: DragEvent<HTMLButtonElement>) => void;
+  readonly onStart: (event: DragEvent<HTMLElement>) => void;
   readonly onEnd: () => void;
 }
 
@@ -23,7 +23,7 @@ interface CalendarDragOptions {
   readonly timeZone?: string | undefined;
 }
 
-function attachCardDragImage(event: DragEvent<HTMLButtonElement>) {
+function attachCardDragImage(event: DragEvent<HTMLElement>) {
   const el = event.currentTarget;
   const rect = el.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return;
