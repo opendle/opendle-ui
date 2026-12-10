@@ -6,7 +6,7 @@ const HEADER_BASE_HEIGHT = 54;
 const SUBTITLE_EXTRA_HEIGHT = 18;
 const ITEMS_CONTAINER_PADDING = 10;
 const SUB_ITEM_ROW_HEIGHT = 30;
-const SELF_LOOP_MARGIN = 76;
+const SELF_LOOP_MARGIN = 64;
 
 export interface CardGraphLayoutItem {
   readonly id: string;
@@ -185,10 +185,37 @@ function layoutConnectedComponent(
 
   const posX = new Map<string, number>();
   const posY = new Map<string, number>();
-  const colStep = cardWidth + horizontalGap + 24;
+  const colStep = cardWidth + horizontalGap;
   const sortedLayers = [...layers.keys()].sort((a, b) => a - b);
+
+  // Balance hub-and-spoke roots: when layer 1 has several nodes, place half of
+  // its leaf neighbors to the left of the root so the component stays compact.
+  const layer1 = layers.get(1);
+  if (layer1 && layer1.length >= 4) {
+    const layer1Leaves = layer1.filter(
+      (id) => (neighbors.get(id)?.size ?? 0) === 1,
+    );
+    const leftCount = Math.min(
+      layer1Leaves.length,
+      Math.floor(layer1.length / 2),
+    );
+    if (leftCount > 0) {
+      const leftSet = new Set(layer1Leaves.slice(0, leftCount));
+      layers.set(
+        -1,
+        layer1.filter((id) => leftSet.has(id)),
+      );
+      layers.set(
+        1,
+        layer1.filter((id) => !leftSet.has(id)),
+      );
+      sortedLayers.unshift(-1);
+    }
+  }
+
   for (const layer of sortedLayers) {
     const ids = layers.get(layer) ?? [];
+    if (ids.length === 0) continue;
     const totalHeight = ids.reduce(
       (sum, id) => sum + (sizes[id]?.height ?? 160) + verticalGap,
       -verticalGap,
@@ -202,17 +229,25 @@ function layoutConnectedComponent(
     }
   }
 
-  // Deterministic force-directed relaxation for natural clustering without overlap.
-  const idealDistance = cardWidth + horizontalGap + 30;
-  const iterations = 90;
+  // Deterministic bounding-box force relaxation: keeps linked cards close
+  // enough to read comfortably while preventing overlap and long-range sprawl.
+  const iterations = 80;
   for (let step = 0; step < iterations; step += 1) {
     const cooling = 1 - step / iterations;
     const forceX = new Map<string, number>();
     const forceY = new Map<string, number>();
+    let sumCx = 0;
+    let sumCy = 0;
     for (const id of componentIds) {
       forceX.set(id, 0);
       forceY.set(id, 0);
+      const size = sizes[id] ?? { width: cardWidth, height: 160 };
+      const extra = (selfLinkCount.get(id) ?? 0) > 0 ? SELF_LOOP_MARGIN : 0;
+      sumCx += (posX.get(id) ?? 0) + (size.width + extra) / 2;
+      sumCy += (posY.get(id) ?? 0) + size.height / 2;
     }
+    const centroidX = sumCx / componentIds.length;
+    const centroidY = sumCy / componentIds.length;
 
     for (let i = 0; i < componentIds.length; i += 1) {
       const idA = componentIds[i];
@@ -234,40 +269,52 @@ function layoutConnectedComponent(
 
         let dx = cxB - cxA;
         let dy = cyB - cyA;
-        const distSq = dx * dx + dy * dy;
-        const dist = Math.sqrt(distSq) || 1;
         if (dx === 0 && dy === 0) {
           dx = 1;
           dy = 0.5;
         }
+        const dist = Math.hypot(dx, dy) || 1;
         const ux = dx / dist;
         const uy = dy / dist;
 
-        const minX =
+        const reqX =
           (sizeA.width + extraRightA + sizeB.width + extraRightB) / 2 +
           horizontalGap;
-        const minY = (sizeA.height + sizeB.height) / 2 + verticalGap;
-        const overlapX = minX - Math.abs(dx);
-        const overlapY = minY - Math.abs(dy);
+        const reqY = (sizeA.height + sizeB.height) / 2 + verticalGap;
+        const overlapX = reqX - Math.abs(dx);
+        const overlapY = reqY - Math.abs(dy);
+        const gapX = Math.max(0, Math.abs(dx) - reqX);
+        const gapY = Math.max(0, Math.abs(dy) - reqY);
+        const clearDist = Math.hypot(gapX, gapY);
 
-        // Repulsion between all nodes, stronger when bounding boxes encroach.
-        const repulse =
-          (idealDistance * idealDistance * 0.22) / Math.max(dist, 48);
-        let fx = -ux * repulse;
-        let fy = -uy * repulse;
+        let fx = 0;
+        let fy = 0;
+
+        // Resolve padded bounding-box encroachment directly along the shortest exit.
         if (overlapX > 0 && overlapY > 0) {
-          if (overlapX < overlapY) {
-            fx += (dx >= 0 ? -1 : 1) * overlapX * 0.45;
+          if (overlapX <= overlapY) {
+            fx += (dx >= 0 ? -1 : 1) * overlapX * 0.5;
           } else {
-            fy += (dy >= 0 ? -1 : 1) * overlapY * 0.45;
+            fy += (dy >= 0 ? -1 : 1) * overlapY * 0.5;
           }
+        } else if (clearDist < 32) {
+          // Local breathing room only; zero long-range repulsion across the graph.
+          const nudge = (32 - clearDist) * 0.03;
+          fx -= ux * nudge;
+          fy -= uy * nudge;
         }
 
-        // Spring attraction along edges.
+        // Spring attraction along edges keeps linked cards comfortably close.
         if (neighbors.get(idA)?.has(idB)) {
-          const pull = (dist - idealDistance) * 0.09;
-          fx += ux * pull;
-          fy += uy * pull;
+          if (gapX > 0) {
+            fx += (dx >= 0 ? 1 : -1) * gapX * 0.22;
+          }
+          if (gapY > 0) {
+            fy += (dy >= 0 ? 1 : -1) * gapY * 0.22;
+          }
+          if (Math.abs(dx) >= reqX * 0.8 && Math.abs(dy) > 8) {
+            fy += dy * 0.035;
+          }
         }
 
         forceX.set(idA, (forceX.get(idA) ?? 0) + fx);
@@ -275,9 +322,13 @@ function layoutConnectedComponent(
         forceX.set(idB, (forceX.get(idB) ?? 0) - fx);
         forceY.set(idB, (forceY.get(idB) ?? 0) - fy);
       }
+
+      // Gentle gravity toward the component centroid keeps branches compact.
+      forceX.set(idA, (forceX.get(idA) ?? 0) + (centroidX - cxA) * 0.015);
+      forceY.set(idA, (forceY.get(idA) ?? 0) + (centroidY - cyA) * 0.015);
     }
 
-    const maxStep = 34 * (0.25 + 0.75 * cooling);
+    const maxStep = 28 * (0.2 + 0.8 * cooling);
     for (const id of componentIds) {
       const fx = forceX.get(id) ?? 0;
       const fy = forceY.get(id) ?? 0;
@@ -360,9 +411,9 @@ export function layoutCardGraph(
   options: CardGraphLayoutOptions = {},
 ): CardGraphLayoutResult {
   const cardWidth = options.cardWidth ?? CARD_GRAPH_DEFAULT_WIDTH;
-  const padding = options.padding ?? 80;
-  const horizontalGap = options.horizontalGap ?? 104;
-  const verticalGap = options.verticalGap ?? 64;
+  const padding = options.padding ?? 48;
+  const horizontalGap = options.horizontalGap ?? 72;
+  const verticalGap = options.verticalGap ?? 36;
 
   const seen = new Set<string>();
   const sizes: Record<string, GraphSize> = {};
@@ -401,11 +452,11 @@ export function layoutCardGraph(
   connected.sort((a, b) => b.length - a.length);
 
   const positions: Record<string, GraphPoint> = {};
-  const componentGapX = 120;
-  const componentGapY = 96;
+  const componentGapX = 72;
+  const componentGapY = 52;
   const maxRowWidth = Math.max(
-    1280,
-    Math.round(Math.sqrt(nodes.length) * (cardWidth + horizontalGap) * 1.4),
+    1120,
+    Math.round(Math.sqrt(nodes.length) * (cardWidth + horizontalGap) * 1.25),
   );
 
   let cursorX = padding;
@@ -451,8 +502,8 @@ export function layoutCardGraph(
       2,
       Math.min(5, Math.ceil(Math.sqrt(isolated.length * 1.4))),
     );
-    const isoGapX = 48;
-    const isoGapY = 48;
+    const isoGapX = 28;
+    const isoGapY = 28;
     let rowTop = startY;
     for (let index = 0; index < isolated.length; index += cols) {
       const slice = isolated.slice(index, index + cols);

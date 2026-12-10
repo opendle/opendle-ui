@@ -3841,6 +3841,15 @@ samp {
   background: var(--od-color-amber);
 }
 
+@media (prefers-color-scheme: dark) {
+  .od-graph-node[data-tone="lime"] .od-graph-node-icon,
+  .od-graph-inspector[data-tone="lime"] .od-graph-inspector-icon,
+  .od-graph-node[data-tone="purple"] .od-graph-node-icon,
+  .od-graph-inspector[data-tone="purple"] .od-graph-inspector-icon {
+    color: var(--od-color-foreground);
+  }
+}
+
 .od-graph-node-copy {
   min-width: 0;
   display: flex;
@@ -3894,7 +3903,11 @@ samp {
   border: 1px solid var(--od-color-border);
   border-radius: 0.9375rem;
   color: var(--od-color-foreground);
-  background: rgb(255 255 255 / 97%);
+  background: color-mix(
+    in srgb,
+    var(--od-color-surface-raised) 97%,
+    transparent
+  );
   box-shadow: 0 1.25rem 3.25rem rgb(4 8 10 / 34%);
 }
 
@@ -3915,6 +3928,7 @@ samp {
   border-block: 0;
   border-inline-end: 0;
   border-radius: 0;
+  background: var(--od-color-surface-raised);
 }
 
 .od-graph-inspector[data-mode="overlay"] {
@@ -4206,7 +4220,7 @@ samp {
 
 .od-graph-inspector-close:hover:not(:disabled) {
   color: var(--od-color-foreground);
-  background: var(--od-color-surface);
+  background: var(--od-color-hover);
 }
 
 .od-graph-inspector-content {

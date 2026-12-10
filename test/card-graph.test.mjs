@@ -71,6 +71,41 @@ test("layoutCardGraph places every node once without bounding-box overlap", () =
   }
 });
 
+test("layoutCardGraph keeps linked cards compact without sprawling apart", () => {
+  const nodes = [
+    {
+      id: "hub",
+      hasMedia: true,
+      hasSubtitle: true,
+      items: [{ id: "sg-1" }, { id: "sg-2" }],
+    },
+    { id: "n1", hasMedia: true },
+    { id: "n2", hasMedia: true },
+    { id: "n3", hasMedia: true },
+    { id: "n4", hasMedia: true },
+  ];
+  const edges = [
+    { id: "e1", sourceNodeId: "hub", targetNodeId: "n1" },
+    { id: "e2", sourceNodeId: "hub", targetNodeId: "n2" },
+    { id: "e3", sourceNodeId: "hub", targetNodeId: "n3" },
+    { id: "e4", sourceNodeId: "hub", targetNodeId: "n4" },
+  ];
+  const layout = layoutCardGraph(nodes, edges);
+  for (const edge of edges) {
+    const a = layout.positions[edge.sourceNodeId];
+    const sa = layout.sizes[edge.sourceNodeId];
+    const b = layout.positions[edge.targetNodeId];
+    const sb = layout.sizes[edge.targetNodeId];
+    const gapX = Math.max(0, b.x - (a.x + sa.width), a.x - (b.x + sb.width));
+    const gapY = Math.max(0, b.y - (a.y + sa.height), a.y - (b.y + sb.height));
+    const edgeGap = Math.hypot(gapX, gapY);
+    assert.ok(
+      edgeGap >= 30 && edgeGap <= 150,
+      `Expected compact edge gap (30..150px) for ${edge.id}, got ${edgeGap}`,
+    );
+  }
+});
+
 test("layoutCardGraph rejects duplicate node IDs", () => {
   assert.throws(
     () => layoutCardGraph([{ id: "dup" }, { id: "dup" }], []),

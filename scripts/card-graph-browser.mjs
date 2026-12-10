@@ -198,12 +198,42 @@ try {
     "Self-link edge renders",
   );
 
-  // Accessibility check
+  // Accessibility check (light mode with open inspector)
+  await page
+    .locator(
+      '.od-card-graph-card[data-node-id="stadium"] .od-card-graph-inspect-btn',
+    )
+    .click();
+  const inspector = page.locator(".od-graph-inspector");
+  await inspector.waitFor();
   const axe = await new AxeBuilder({ page }).analyze();
   assert.deepEqual(
     axe.violations,
     [],
-    `Axe violations: ${JSON.stringify(axe.violations, null, 2)}`,
+    `Axe violations (light): ${JSON.stringify(axe.violations, null, 2)}`,
+  );
+
+  // Dark mode check: inspector sidebar must use a dark surface and pass contrast checks
+  await page.emulateMedia({ colorScheme: "dark" });
+  const darkBg = await inspector.evaluate(
+    (el) => getComputedStyle(el).backgroundColor,
+  );
+  const rgbMatch = darkBg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+  assert.ok(rgbMatch, `Expected rgb() background color, got ${darkBg}`);
+  const maxChannel = Math.max(
+    Number(rgbMatch[1]),
+    Number(rgbMatch[2]),
+    Number(rgbMatch[3]),
+  );
+  assert.ok(
+    maxChannel < 80,
+    `Expected dark inspector background in dark mode, got ${darkBg}`,
+  );
+  const darkAxe = await new AxeBuilder({ page }).analyze();
+  assert.deepEqual(
+    darkAxe.violations,
+    [],
+    `Axe violations (dark): ${JSON.stringify(darkAxe.violations, null, 2)}`,
   );
 } finally {
   await browser.close();
