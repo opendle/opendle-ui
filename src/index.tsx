@@ -931,3 +931,27 @@ export {
   languageOptions,
   type LanguageOption,
 } from "./components/languages.js";
+
+export {
+  CARD_GRAPH_DEFAULT_WIDTH,
+  cardGraphEdgeGeometry,
+  estimateCardGraphMetrics,
+  layoutCardGraph,
+  type CardGraphEdgeGeometry,
+  type CardGraphLayoutEdge,
+  type CardGraphLayoutItem,
+  type CardGraphLayoutNode,
+  type CardGraphLayoutOptions,
+  type CardGraphLayoutResult,
+  type CardGraphMeasuredMetrics,
+} from "./CardGraphLayout.js";
+
+export {
+  CardGraph,
+  type CardGraphEdge,
+  type CardGraphLinkTarget,
+  type CardGraphNode,
+  type CardGraphProps,
+  type CardGraphSelection,
+  type CardGraphSubItem,
+} from "./components/CardGraph.js";
