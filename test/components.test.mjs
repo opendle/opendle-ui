@@ -71,8 +71,21 @@ import {
   zoomGraphViewportAtPoint,
 } from "../dist/index.js";
 
-test("Icon has download, cpu, film, cube and maximize icons", () => {
-  for (const name of ["download", "cpu", "film", "cube", "maximize"]) {
+test("Icon has download, cpu, film, cube, maximize and media icons", () => {
+  for (const name of [
+    "download",
+    "cpu",
+    "film",
+    "cube",
+    "maximize",
+    "minimize",
+    "pause",
+    "skip-back",
+    "skip-forward",
+    "volume",
+    "volume-mute",
+    "waveform",
+  ]) {
     const markup = renderToStaticMarkup(React.createElement(Icon, { name }));
     assert.match(markup, /<path d="[Mm][^"]+"/);
   }

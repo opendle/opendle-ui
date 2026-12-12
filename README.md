@@ -688,8 +688,11 @@ render beside the selection control as independent buttons. Hosts supply their
 labels and Tab order. A host can omit `onNodeActivate` for selection-only card
 clicks and open the shared `Dialog` from an explicit edit action. The `edit`
 icon is available through `Icon`. `Icon` also has `download`, `cpu` (a
-GPU or processor), `film`, `cube` (a 3D model), and `maximize` (full
-screen) icons.
+GPU or processor), `film`, `cube` (a 3D model), `maximize` (full
+screen), and `minimize` (leave full screen) icons. The media icons are
+`play`, `pause`, `skip-back`, `skip-forward`, `volume`, `volume-mute`, and
+`waveform` (audio). A host can fill `play` and `pause` with CSS
+`fill: currentColor`.
 
 Background pointer actions clear the graph selection. Node controls, fields,
 links, and actions keep their own behavior. Controlled graphs receive
