@@ -1,3 +1,8 @@
+/**
+ * The index that a key moves the cursor of a chart to: the arrow keys go one
+ * step, Home and End go to the ends. `undefined` for another key.
+ */
+export declare function chartKeyIndex(key: string, active: number | null, length: number): number | undefined;
 /** Round axis steps for a chart that starts at zero. */
 export declare function chartTicks(max: number, count?: number): readonly number[];
 export interface ChartSeries {
@@ -20,4 +25,9 @@ export declare const chartSlots = 9;
  * no colour repeats.
  */
 export declare function foldSeries(series: readonly ChartSeries[], otherLabel: string): readonly ChartSeries[];
+/**
+ * Round axis steps that cover `low` to `high`, for a chart that does not
+ * start at zero.
+ */
+export declare function chartRangeTicks(low: number, high: number, count?: number): readonly number[];
 //# sourceMappingURL=chartScale.d.ts.map

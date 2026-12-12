@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useCallback, useMemo, useState, } from "react";
-import { chartTicks, foldSeries } from "./chartScale.js";
+import { chartKeyIndex, chartTicks, foldSeries, } from "./chartScale.js";
 import { classes } from "./classes.js";
 const left = 44;
 const top = 8;
@@ -137,19 +137,10 @@ export function StackedBarChart({ className, dayLabel = "Day", days, formatValue
         setActiveSeries(under?.entry.id ?? null);
     };
     const keyDown = (event) => {
-        const last = days.length - 1;
-        const next = event.key === "ArrowRight"
-            ? Math.min(last, (active ?? -1) + 1)
-            : event.key === "ArrowLeft"
-                ? Math.max(0, (active ?? days.length) - 1)
-                : event.key === "Home"
-                    ? 0
-                    : event.key === "End"
-                        ? last
-                        : null;
+        const next = chartKeyIndex(event.key, active, days.length);
         if (event.key === "Escape")
             setActive(null);
-        if (next === null || last < 0)
+        if (next === undefined)
             return;
         event.preventDefault();
         setActiveSeries(null);

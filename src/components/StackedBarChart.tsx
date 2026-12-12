@@ -7,7 +7,12 @@ import {
   type PointerEvent,
 } from "react";
 
-import { chartTicks, foldSeries, type ChartSeries } from "./chartScale.js";
+import {
+  chartKeyIndex,
+  chartTicks,
+  foldSeries,
+  type ChartSeries,
+} from "./chartScale.js";
 import { classes } from "./classes.js";
 
 export interface StackedBarChartProps {
@@ -357,19 +362,9 @@ export function StackedBarChart({
     setActiveSeries(under?.entry.id ?? null);
   };
   const keyDown = (event: KeyboardEvent<SVGSVGElement>) => {
-    const last = days.length - 1;
-    const next =
-      event.key === "ArrowRight"
-        ? Math.min(last, (active ?? -1) + 1)
-        : event.key === "ArrowLeft"
-          ? Math.max(0, (active ?? days.length) - 1)
-          : event.key === "Home"
-            ? 0
-            : event.key === "End"
-              ? last
-              : null;
+    const next = chartKeyIndex(event.key, active, days.length);
     if (event.key === "Escape") setActive(null);
-    if (next === null || last < 0) return;
+    if (next === undefined) return;
     event.preventDefault();
     setActiveSeries(null);
     setActive(next);

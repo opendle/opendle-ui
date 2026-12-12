@@ -11375,6 +11375,43 @@ button.od-message-action:hover {
   }
 }
 
+/* Lines over time: a light wash under each line and dashed limits. */
+.od-time-series .od-chart-plot svg {
+  touch-action: pan-y;
+}
+
+.od-time-series .od-chart-area {
+  fill-opacity: 0.1;
+}
+
+.od-time-series .od-chart-line {
+  stroke-width: 2;
+}
+
+.od-chart-reference {
+  fill: none;
+  stroke: var(--od-chart-color);
+  stroke-dasharray: 4 4;
+  stroke-opacity: 0.75;
+  stroke-width: 1.5;
+}
+
+.od-chart-dot {
+  fill: var(--od-chart-color);
+}
+
+.od-chart-reference-label {
+  fill: var(--od-color-muted);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.od-chart-key[data-kind="reference"] {
+  height: 0;
+  border-top: 2px dashed var(--od-chart-color);
+  background: none;
+}
+
 .od-chart-legend b {
   color: var(--od-color-foreground);
   font-weight: 600;

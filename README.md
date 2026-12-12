@@ -165,7 +165,15 @@ the tenth and later series become one neutral series. `variant="area"` draws
 a level that continues, for example followers, as a stacked area; a day
 without a value keeps the last value. The values of the hovered day list the
 top of the stack first and mark the series under the pointer. `ChartLegend` is one
-legend for several charts. `DonutChart` shows the share of each item in a
+legend for several charts. `TimeSeriesChart` shows lines of values over time on one value axis: each
+line has a light wash below it, a `reference` series is a dashed limit with
+its label and last value at its right end, and a line breaks at a missing
+value or where two times are more than `maxGap` apart. `domain="fit"` fits
+the value axis to the values; `max` sets the smallest top. Charts in a stack
+share one cursor with `active` and `onActiveChange`; set `timeAxis={false}`
+on the upper charts. The chart under the pointer shows the values of the time.
+A hidden table gives the last, lowest, and highest value of each series.
+`DonutChart` shows the share of each item in a
 total: one slice for each item with a value, in the colour of its `slot` (the
 same colours as `StackedBarChart`), and a legend with the value and the
 percentage of each item. A small share keeps a visible slice and its true

@@ -151,12 +151,13 @@ export { SocialPostPreview, type SocialPostPreviewProps, type SocialPreviewLayou
 export { socialPreviewLabels, type SocialPreviewLabels, } from "./components/socialPreviewLabels.js";
 export { MetricGrid, MetricTile, type MetricGridProps, type MetricTileProps, } from "./components/MetricTile.js";
 export { balancedColumns } from "./components/metricColumns.js";
-export { chartSlots, chartTicks, foldSeries, type ChartSeries, } from "./components/chartScale.js";
+export { chartRangeTicks, chartSlots, chartTicks, foldSeries, type ChartSeries, } from "./components/chartScale.js";
 export { DateRangeControl, type DateRangeControlProps, } from "./components/DateRangeControl.js";
 export { lastDays, type DateRange, type DateRangePreset, } from "./components/dateRange.js";
 export { RecordTable, type RecordTableColumn, type RecordTableProps, type RecordTableRow, } from "./components/RecordTable.js";
 export { ChartLegend, type ChartLegendItem, type ChartLegendProps, } from "./components/ChartLegend.js";
 export { StackedBarChart, type StackedBarChartProps, } from "./components/StackedBarChart.js";
+export { TimeSeriesChart, type TimeSeriesChartProps, type TimeSeriesLine, type TimeSeriesSummaryLabels, } from "./components/TimeSeriesChart.js";
 export { RankedPostList, type RankedPost, type RankedPostListProps, type RankedPostMetric, } from "./components/RankedPostList.js";
 export { DonutChart, type DonutChartItem, type DonutChartProps, } from "./components/DonutChart.js";
 export { UsageMeter, type UsageMeterItem, type UsageMeterLabels, type UsageMeterProps, } from "./components/UsageMeter.js";

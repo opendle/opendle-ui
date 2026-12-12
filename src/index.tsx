@@ -489,6 +489,7 @@ export {
 } from "./components/MetricTile.js";
 export { balancedColumns } from "./components/metricColumns.js";
 export {
+  chartRangeTicks,
   chartSlots,
   chartTicks,
   foldSeries,
@@ -518,6 +519,12 @@ export {
   StackedBarChart,
   type StackedBarChartProps,
 } from "./components/StackedBarChart.js";
+export {
+  TimeSeriesChart,
+  type TimeSeriesChartProps,
+  type TimeSeriesLine,
+  type TimeSeriesSummaryLabels,
+} from "./components/TimeSeriesChart.js";
 export {
   RankedPostList,
   type RankedPost,
