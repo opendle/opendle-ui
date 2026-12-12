@@ -6,6 +6,10 @@ export interface CalendarBoardProps {
     readonly mode: CalendarMode;
     /** A `YYYY-MM-DD` day in the month or week to show. */
     readonly anchor: string;
+    /** Scroll through consecutive weeks in month view. */
+    readonly continuousMonth?: boolean;
+    /** The first and last rendered days (inclusive) of a continuous month grid. */
+    readonly onMonthRangeChange?: (first: string, last: string) => void;
     /** The current `YYYY-MM-DD` day. */
     readonly today: string;
     readonly items: readonly CalendarItem[];
@@ -54,5 +58,5 @@ export interface CalendarBoardProps {
  * A calendar of entries that go to one or more networks. It has a month
  * view, a week view and a continuous timeline. The host owns the data.
  */
-export declare function CalendarBoard({ allowPastMove, anchor, canMove, className, externalDragging, externalDropLabel, hasEarlier, hasLater, items, labels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMove, onSelect, renderItem, today, timeZone, }: CalendarBoardProps): import("react").JSX.Element;
+export declare function CalendarBoard({ allowPastMove, anchor, canMove, className, continuousMonth, externalDragging, externalDropLabel, hasEarlier, hasLater, items, labels, locale, mode, now, onDragItemChange, onExternalDrop, onLoadEarlier, onCreate, onLoadLater, onMonthRangeChange, onMove, onSelect, renderItem, today, timeZone, }: CalendarBoardProps): import("react").JSX.Element;
 //# sourceMappingURL=CalendarBoard.d.ts.map

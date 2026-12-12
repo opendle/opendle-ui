@@ -51,6 +51,8 @@ function Mark() {
   return <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="11" fill="currentColor"/></svg>;
 }
 function App() {
+  const [reset, setReset] = useState(0);
+  const continuous = location.hash === "#continuous";
   const empty = location.hash === "#empty";
   const [mode, setMode] = useState("month");
   const [search, setSearch] = useState("");
@@ -92,7 +94,7 @@ function App() {
       account={<AccountMenu href="#settings" avatar={<Avatar name="Vincent"/>} name="Vincent"/>}>
       <CalendarHeader
         title={mode === "timeline" ? "Timeline" : calendarTitle(mode, anchor, "en-GB")}
-        onToday={() => setAnchor(today)}
+        onToday={() => {setAnchor(today); setReset(n => n + 1);}}
         {...(mode === "timeline" ? {} : {
           onPrevious: () => setAnchor(shiftCalendarAnchor(mode, anchor, -1)),
           onNext: () => setAnchor(shiftCalendarAnchor(mode, anchor, 1)),
@@ -103,7 +105,7 @@ function App() {
           tagColors={{short: 8, long: 3, "take-me-with-you": 1, "paper-lanterns": 5, "low-tide": 7}} value={filter} onChange={setFilter}/>
       </FilterToolbar>
       <TabPanel idBase="calendar" id={mode}>
-        <CalendarBoard mode={mode} anchor={anchor} today={today} items={items} locale="en-GB" now={new Date(2026, 10, 14, 13, 20)}
+        <CalendarBoard mode={mode} key={reset} continuousMonth={continuous} onMonthRangeChange={(first, last) => { window.range = {first, last}; }} anchor={anchor} today={today} items={items} locale="en-GB" now={new Date(2026, 10, 14, 13, 20)}
           onSelect={(item) => { setRetried(false); setSelected(item); }}
           canMove={(item) => item.targets.every((target) => target.state === "scheduled")}
           onMove={(item, start) => setMoved((current) => ({...current, [item.id]: start}))}
@@ -741,6 +743,68 @@ try {
         );
         await audit(page, `${name}-empty`);
 
+        if (colorScheme === "dark") {
+          await page.goto(`${pageUrl}#continuous`);
+          await page.reload();
+          const grid = page.locator(".od-calendar-grid");
+          const present = grid.locator("time[aria-current=date]");
+          const inView = () =>
+            present.evaluate((date) => {
+              const rect = date.getBoundingClientRect();
+              const parent = date.closest("ol").getBoundingClientRect();
+              return rect.top >= parent.top && rect.bottom <= parent.bottom;
+            });
+          await page.waitForFunction(() => window.range !== undefined);
+          assert.ok(await inView());
+          assert.ok(
+            await grid
+              .locator(".od-calendar-day")
+              .evaluateAll((days) =>
+                days.every((day) => day.scrollHeight <= day.clientHeight + 1),
+              ),
+            "each day has room for all its entries",
+          );
+          const count = await grid.locator("li.od-calendar-day").count();
+          for (const forward of [true, true, false, false, false]) {
+            const previous = await page.evaluate(() => window.range.first);
+            const pinned = await grid.evaluate((list, down) => {
+              list.scrollTop = down ? list.scrollHeight : 0;
+              const y =
+                list.getBoundingClientRect().top + list.clientHeight / 3;
+              const cell = [...list.children].find(
+                (el) => el.getBoundingClientRect().bottom > y,
+              );
+              return {
+                day: cell.querySelector("time").dateTime,
+                y: cell.getBoundingClientRect().top,
+              };
+            }, forward);
+            await page.waitForFunction(
+              ({ previous, forward }) =>
+                forward
+                  ? window.range.first > previous
+                  : window.range.first < previous,
+              { previous, forward },
+            );
+            const cell = grid.locator(
+              `li.od-calendar-day:has(> time[datetime="${pinned.day}"])`,
+            );
+            assert.ok(
+              Math.abs((await cell.boundingBox()).y - pinned.y) <= 1,
+              "the visible date stays in place",
+            );
+            assert.equal(
+              await grid.locator("li.od-calendar-day").count(),
+              count,
+            );
+          }
+          await page
+            .getByRole("button", { name: "Today", exact: true })
+            .click();
+          await present.waitFor();
+          assert.ok(await inView());
+          await audit(page, `${name}-continuous`);
+        }
         assert.deepEqual(errors, []);
         await context.close();
       }),

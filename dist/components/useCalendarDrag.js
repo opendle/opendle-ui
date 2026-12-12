@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { calendarDayKey } from "./calendarDates.js";
 import { calendarDropTime } from "./calendarDropTime.js";
 function attachCardDragImage(event) {
     const el = event.currentTarget;
@@ -38,6 +39,7 @@ export function useCalendarDrag({ allowPast = false, canMove, externalDragging =
         onDragItemChange?.(null);
     };
     return {
+        sourceDay: dragged && calendarDayKey(new Date(dragged.start), timeZone),
         dragging: dragged !== undefined || externalDragging,
         entry(item) {
             if (!movable(item))

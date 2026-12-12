@@ -1,8 +1,10 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
   type DragEvent,
 } from "react";
 
@@ -10,6 +12,7 @@ import {
   calendarDayDate,
   calendarDayKey,
   calendarGridDays,
+  shiftCalendarAnchor,
   type CalendarMode,
 } from "./calendarDates.js";
 import {
@@ -30,6 +33,10 @@ export interface CalendarBoardProps {
   readonly mode: CalendarMode;
   /** A `YYYY-MM-DD` day in the month or week to show. */
   readonly anchor: string;
+  /** Scroll through consecutive weeks in month view. */
+  readonly continuousMonth?: boolean;
+  /** The first and last rendered days (inclusive) of a continuous month grid. */
+  readonly onMonthRangeChange?: (first: string, last: string) => void;
   /** The current `YYYY-MM-DD` day. */
   readonly today: string;
   readonly items: readonly CalendarItem[];
@@ -108,10 +115,172 @@ interface Formats {
   readonly hour: Intl.DateTimeFormat;
   readonly weekday: Intl.DateTimeFormat;
   readonly fullDay: Intl.DateTimeFormat;
+  readonly shortMonth: Intl.DateTimeFormat;
   readonly month: Intl.DateTimeFormat;
 }
 
+// Keep a buffer on each side so the user can scroll across a month boundary.
+const bufferWeeks = 10;
+
+function monthDays(
+  center: string,
+  source: string | undefined,
+): readonly string[] {
+  // Keep the source in the DOM during long drags. Drop the extra weeks on release.
+  const before = shiftCalendarAnchor("week", center, -bufferWeeks);
+  const after = shiftCalendarAnchor("week", center, bufferWeeks);
+  const first = source && source < before ? source : before;
+  const last = source && source > after ? source : after;
+  const day = calendarDayDate(calendarGridDays("week", first)[0] ?? first);
+  const end = calendarDayDate(calendarGridDays("week", last)[6] ?? last);
+  const days: string[] = [];
+  while (day <= end) {
+    days.push(calendarDayKey(day));
+    day.setDate(day.getDate() + 1);
+  }
+  return days;
+}
+
+// Rows can grow as posts load. Track a date and its position, not a row height.
+function visibleDay(list: HTMLOListElement, days: readonly string[]) {
+  const y = list.scrollTop + list.clientHeight / 3;
+  let low = 0;
+  let high = list.children.length;
+  while (low < high) {
+    const mid = Math.floor((high + low) / 2);
+    const cell = list.children[mid] as HTMLElement;
+    if (cell.offsetTop + cell.offsetHeight <= y) low = mid + 1;
+    else high = mid;
+  }
+  const cell = list.children[low] as HTMLElement | undefined;
+  const day = days[low];
+  return cell && day
+    ? {
+        day,
+        offset: cell.offsetTop - list.scrollTop,
+        week: Math.floor(low / 7),
+      }
+    : null;
+}
+
+function useMonthScroll({
+  anchor,
+  continuous,
+  drag,
+  groups,
+  mode,
+  onMonthRangeChange,
+  renderItem,
+}: GridProps) {
+  const [scrolledDay, setCenter] = useState<string | null>(null);
+  const center = scrolledDay ?? anchor;
+  const days = useMemo(
+    () =>
+      continuous
+        ? monthDays(center, drag.sourceDay)
+        : calendarGridDays(mode, anchor),
+    [anchor, center, continuous, mode, drag.sourceDay],
+  );
+  const listRef = useRef<HTMLOListElement>(null);
+  const position = useRef<ReturnType<typeof visibleDay>>(null);
+  const restoredTop = useRef(-1);
+  const first = days[0] ?? anchor;
+  const last = days.at(-1) ?? anchor;
+  const attach = useCallback(
+    (list: HTMLOListElement | null) => {
+      listRef.current = list;
+      if (list) onMonthRangeChange?.(first, last);
+    },
+    [first, last, onMonthRangeChange],
+  );
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const saved = position.current;
+    const cell = list.children[days.indexOf(saved?.day ?? anchor)] as
+      HTMLElement | undefined;
+    if (!cell) return;
+    if (saved) {
+      list.scrollTop =
+        cell.offsetTop -
+        (saved.offset <= -cell.offsetHeight ? 0 : saved.offset);
+    } else {
+      // Open on a whole row. Leave some previous days in view when they fit.
+      const top =
+        cell.offsetTop -
+        Math.max(0, (list.clientHeight - cell.offsetHeight) / 3);
+      let start = cell;
+      while (
+        start.previousElementSibling instanceof HTMLElement &&
+        start.previousElementSibling.offsetTop >= top
+      ) {
+        start = start.previousElementSibling;
+      }
+      list.scrollTop = start.offsetTop;
+    }
+    restoredTop.current = list.scrollTop;
+  }, [anchor, days, groups, renderItem]);
+
+  function onScroll() {
+    const list = listRef.current;
+    // A layout update must not replace the date the user chose.
+    if (!list || list.scrollTop === restoredTop.current) return;
+    restoredTop.current = -1;
+    const current = visibleDay(list, days);
+    position.current = current;
+    if (
+      current &&
+      Math.abs(current.week - Math.floor(days.indexOf(center) / 7)) >= 4
+    ) {
+      setCenter(current.day);
+    }
+  }
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || !drag.dragging) return;
+    let frame = 0;
+    let speed = 0;
+    const scroll = () => {
+      list.scrollTop += speed;
+      frame = requestAnimationFrame(scroll);
+    };
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const over = (event: globalThis.DragEvent) => {
+      const { top, bottom } = list.getBoundingClientRect();
+      const distance = Math.min(event.clientY - top, bottom - event.clientY);
+      if (distance >= 48) {
+        stop();
+        return;
+      }
+      speed = (event.clientY < top + 48 ? -1 : 1) * (1 + (48 - distance) / 6);
+      if (!frame) frame = requestAnimationFrame(scroll);
+    };
+    const leave = (event: globalThis.DragEvent) => {
+      if (!(
+        event.relatedTarget instanceof Node &&
+        list.contains(event.relatedTarget)
+      ))
+        stop();
+    };
+    list.addEventListener("dragover", over);
+    list.addEventListener("dragleave", leave);
+    return () => {
+      stop();
+      list.removeEventListener("dragover", over);
+      list.removeEventListener("dragleave", leave);
+    };
+  }, [drag.dragging]);
+  return { days, scroll: { ref: attach, onScroll, tabIndex: 0 } };
+}
+
 interface GridProps {
+  readonly continuous: boolean;
+  readonly onMonthRangeChange: CalendarBoardProps["onMonthRangeChange"];
   readonly drag: CalendarDrag;
   readonly mode: "month" | "week";
   readonly anchor: string;
@@ -124,19 +293,21 @@ interface GridProps {
   readonly renderItem: CalendarItemRenderer | undefined;
 }
 
-function Grid({
-  anchor,
-  drag,
-  formats,
-  groups,
-  labels,
-  mode,
-  onCreate,
-  onSelect,
-  renderItem,
-  today,
-}: GridProps) {
-  const days = calendarGridDays(mode, anchor);
+function Grid(props: GridProps) {
+  const {
+    anchor,
+    continuous,
+    drag,
+    formats,
+    groups,
+    labels,
+    mode,
+    onCreate,
+    onSelect,
+    renderItem,
+    today,
+  } = props;
+  const { days, scroll } = useMonthScroll(props);
   const anchorMonth = anchor.slice(0, 7);
   const hasItems = days.some((day) => groups.has(day));
   return (
@@ -146,7 +317,7 @@ function Grid({
           <span key={day}>{formats.weekday.format(calendarDayDate(day))}</span>
         ))}
       </div>
-      <ol className="od-calendar-grid">
+      <ol className="od-calendar-grid" {...(continuous ? scroll : {})}>
         {days.map((day) => {
           const date = calendarDayDate(day);
           const items = groups.get(day) ?? [];
@@ -154,7 +325,14 @@ function Grid({
             <li
               className="od-calendar-day"
               data-empty={items.length === 0}
-              data-outside={mode === "month" && day.slice(0, 7) !== anchorMonth}
+              data-month-start={
+                (continuous && date.getDate() === 1) || undefined
+              }
+              data-outside={
+                !continuous &&
+                mode === "month" &&
+                day.slice(0, 7) !== anchorMonth
+              }
               data-past={day < today}
               data-today={day === today}
               key={day}
@@ -170,6 +348,11 @@ function Grid({
                   {formats.weekday.format(date)}
                 </span>
                 <span className="od-calendar-day-number">{date.getDate()}</span>
+                {continuous ? (
+                  <span className="od-calendar-month-label">
+                    {formats.shortMonth.format(date)}
+                  </span>
+                ) : null}
               </time>
               {onCreate === undefined || day < today ? null : (
                 <button
@@ -199,7 +382,9 @@ function Grid({
           );
         })}
       </ol>
-      {hasItems ? null : <p className="od-calendar-empty">{labels.empty}</p>}
+      {continuous || hasItems ? null : (
+        <p className="od-calendar-empty">{labels.empty}</p>
+      )}
     </>
   );
 }
@@ -372,6 +557,7 @@ export function CalendarBoard({
   anchor,
   canMove,
   className,
+  continuousMonth = false,
   externalDragging = false,
   externalDropLabel,
   hasEarlier = false,
@@ -386,6 +572,7 @@ export function CalendarBoard({
   onLoadEarlier,
   onCreate,
   onLoadLater,
+  onMonthRangeChange,
   onMove,
   onSelect,
   renderItem,
@@ -410,6 +597,10 @@ export function CalendarBoard({
         weekday: "long",
         day: "numeric",
         month: "long",
+        year: "numeric",
+      }),
+      shortMonth: new Intl.DateTimeFormat(locale, {
+        month: "short",
         year: "numeric",
       }),
       month: new Intl.DateTimeFormat(locale, {
@@ -437,6 +628,7 @@ export function CalendarBoard({
       aria-label={labels.board}
       className={classes("od-calendar", className)}
       data-mode={mode}
+      data-continuous={(mode === "month" && continuousMonth) || undefined}
       data-dragging={drag.dragging || undefined}
     >
       {mode === "timeline" ? (
@@ -471,6 +663,9 @@ export function CalendarBoard({
           ) : null}
           <Grid
             anchor={anchor}
+            continuous={mode === "month" && continuousMonth}
+            key={mode === "month" && continuousMonth ? anchor : mode}
+            onMonthRangeChange={onMonthRangeChange}
             drag={drag}
             formats={formats}
             groups={groups}

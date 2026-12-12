@@ -274,6 +274,12 @@ Set `active` for the open group. Each nested `NavigationLink` keeps its own
 current-page state. In the bottom bar of a phone, a group of the main
 navigation shows its parent link only: show the child destinations in the page.
 
+Set `CalendarBoard.continuousMonth` to scroll through weeks in both
+directions. The grid opens at `anchor`. Use a new React key to return to
+the same anchor. `onMonthRangeChange(first, last)` gives the inclusive
+day keys of the rendered weeks, including the weeks outside the viewport.
+Set `--od-calendar-height` to the space available for the board.
+
 Set `CalendarBoard.canMove` and `onMove` to enable drag and drop for future
 entries. A month drop keeps the local time. A week drop uses a half-hour
 slot. The host decides which entries can move and stores the new ISO time.

@@ -18,6 +18,7 @@ interface CalendarDragOptions {
 }
 /** Native drag state is local to one board. The host owns persistence. */
 export declare function useCalendarDrag({ allowPast, canMove, externalDragging, externalDropLabel, items, now, onDragItemChange, onExternalDrop, onMove, timeZone, }: CalendarDragOptions): {
+    sourceDay: string | undefined;
     dragging: boolean;
     entry(item: CalendarItem): CalendarEntryDrag | undefined;
     target(day: string, time: Intl.DateTimeFormat, slot?: number): {

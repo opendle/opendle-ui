@@ -76,3 +76,136 @@
     grid-column: 2;
   }
 }
+
+/* Continuous months keep the column headings above the scroll area. */
+.od-calendar[data-continuous="true"] {
+  display: flex;
+  flex-direction: column;
+  block-size: var(--od-calendar-height, max(20rem, 74dvh));
+  border-top: 0;
+}
+
+.od-calendar[data-continuous] .od-calendar-weekdays {
+  padding-top: 0;
+}
+
+.od-calendar[data-continuous] .od-calendar-weekdays span {
+  padding-inline: 8px;
+}
+
+.od-calendar[data-continuous] .od-calendar-grid {
+  position: relative;
+  flex: 1;
+  grid-auto-rows: max-content;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
+.od-calendar[data-continuous] .od-calendar-grid:focus-visible {
+  outline: 2px solid var(--od-color-focus);
+  outline-offset: -2px;
+}
+
+.od-calendar[data-continuous] .od-calendar-day {
+  min-height: max(6rem, 10dvh);
+  padding: 4px 5px 6px;
+  gap: 3px;
+}
+
+.od-calendar[data-continuous] .od-calendar-day-head {
+  height: 18px;
+  gap: 4px;
+  line-height: 1;
+}
+
+.od-calendar[data-continuous] .od-calendar-day-number {
+  min-width: 19px;
+  height: 18px;
+  padding-inline: 3px;
+  font-size: 0.71875rem;
+  font-weight: 650;
+}
+
+.od-calendar-month-label {
+  overflow: hidden;
+  color: var(--od-color-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.od-calendar-day[data-month-start] .od-calendar-day-head {
+  width: fit-content;
+  max-width: 100%;
+  border-radius: var(--od-radius-sm);
+  padding-right: 5px;
+  background: var(--od-color-brand-soft);
+}
+
+.od-calendar-day[data-month-start]
+  :is(.od-calendar-month-label, .od-calendar-day-weekday),
+.od-calendar-day[data-month-start][data-today="false"] .od-calendar-day-number {
+  color: var(--od-color-brand-text);
+  font-weight: 700;
+}
+
+.od-calendar[data-continuous] .od-calendar-day[data-today="true"] {
+  box-shadow: inset 0 2px var(--od-color-brand);
+  background-color: var(--od-color-selected);
+}
+
+.od-calendar[data-continuous] .od-calendar-create {
+  top: 0;
+  right: 1px;
+}
+
+@media (min-width: 721px) {
+  .od-calendar-day:not(:nth-child(7n + 1), [data-month-start])
+    .od-calendar-month-label {
+    display: none;
+  }
+
+  .od-calendar[data-continuous]
+    .od-calendar-day:has(.od-calendar-create)
+    .od-calendar-day-head {
+    max-width: calc(100% - 20px);
+  }
+}
+
+@media (max-width: 720px) {
+  .od-calendar[data-continuous] .od-calendar-day,
+  .od-calendar[data-continuous] .od-calendar-day[data-empty="true"] {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    min-height: 44px;
+    padding: 5px 2px;
+    align-items: center;
+  }
+  .od-calendar[data-continuous] .od-calendar-day-head {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: center;
+    width: 100%;
+    height: auto;
+    padding: 2px;
+    gap: 2px;
+    align-self: center;
+  }
+  .od-calendar[data-continuous] .od-calendar-month-label {
+    width: 100%;
+    text-align: center;
+  }
+  .od-calendar[data-continuous] .od-calendar-create {
+    top: 50%;
+    transform: translateY(-50%);
+    right: 4px;
+    width: 32px;
+    height: 32px;
+  }
+  .od-calendar[data-continuous] .od-calendar-day:has(.od-calendar-create) {
+    padding-right: 40px;
+  }
+}

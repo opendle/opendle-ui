@@ -1,5 +1,6 @@
 import { useState, type DragEvent } from "react";
 
+import { calendarDayKey } from "./calendarDates.js";
 import { calendarDropTime } from "./calendarDropTime.js";
 import type { CalendarItem } from "./calendarItems.js";
 
@@ -73,6 +74,7 @@ export function useCalendarDrag({
     onDragItemChange?.(null);
   };
   return {
+    sourceDay: dragged && calendarDayKey(new Date(dragged.start), timeZone),
     dragging: dragged !== undefined || externalDragging,
     entry(item: CalendarItem): CalendarEntryDrag | undefined {
       if (!movable(item)) return undefined;
