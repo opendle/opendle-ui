@@ -1,13 +1,5 @@
-import type { AriaAttributes, ChangeEventHandler, FieldsetHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
-import { type FieldRequirement } from "./Form.js";
-interface ControlFieldProps {
-    readonly className?: string;
-    readonly controlClassName?: string;
-    readonly error?: ReactNode;
-    readonly help?: ReactNode;
-    readonly label: ReactNode;
-    readonly requirement?: FieldRequirement;
-}
+import type { AriaAttributes, ChangeEventHandler, FieldsetHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import { type ControlFieldProps } from "./controlField.js";
 interface ControlledInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "children" | "className" | "defaultChecked" | "defaultValue" | "type"> {
     readonly "aria-invalid"?: AriaAttributes["aria-invalid"];
 }
@@ -36,11 +28,6 @@ export interface SelectControlProps extends Omit<SelectHTMLAttributes<HTMLSelect
     readonly value: string | number | readonly string[];
 }
 export declare function SelectControl({ children, className, controlClassName: controlClass, error, help, label, requirement, required, ...props }: SelectControlProps): import("react").JSX.Element;
-export interface TextareaControlProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "className" | "defaultValue">, ControlFieldProps {
-    readonly onChange: ChangeEventHandler<HTMLTextAreaElement>;
-    readonly value: string;
-}
-export declare function TextareaControl({ className, controlClassName: controlClass, error, help, label, requirement, required, ...props }: TextareaControlProps): import("react").JSX.Element;
 export interface CheckboxControlProps extends Omit<ControlledInputProps, "checked" | "value">, ControlFieldProps {
     readonly checked: boolean;
     readonly appearance?: "default" | "chip";

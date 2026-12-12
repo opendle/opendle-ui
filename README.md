@@ -23,6 +23,10 @@ light and a dark theme that follow `prefers-color-scheme`.
 | Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                         |
 | Marks                 | `Icon`, `NetworkIcon`, `DateTime`, `RelativeTime`, `formatRelativeTime`, `formatAge`                                                                       |
 
+`TextareaControl` grows with its text up to `maxHeight` (240 px by default).
+Set `maxHeight={null}` to show all lines. With `maxLength`, the field shows
+the current count and limit in UTF-16 code units, as the browser counts them.
+
 `ApplicationShell` is a left sidebar with icons. It becomes an icon rail below
 1100 px and a bottom bar below 720 px. The host owns routes: give each
 `NavigationLink` an `href` and handle the click in the host router.

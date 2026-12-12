@@ -6115,9 +6115,14 @@ samp {
   opacity: 0.72;
 }
 
-.od-textarea-control-input {
-  min-height: 7rem;
-  resize: vertical;
+.od-textarea-control .od-field-help:has(> .od-character-count) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--od-space-sm);
+}
+
+.od-textarea-control .od-field-help > .od-character-count {
+  margin-inline-start: auto;
 }
 
 .od-form-field[data-orientation="inline"] {

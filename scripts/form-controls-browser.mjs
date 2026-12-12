@@ -344,6 +344,8 @@ function Fixture() {
         error="Review the details."
         help="Enter shared details."
         label="Shared details"
+        maxHeight={null}
+        maxLength={200}
         onChange={(event) => setTextareaValue(event.currentTarget.value)}
         required
         value={textareaValue}
@@ -1189,7 +1191,17 @@ try {
   await sharedControls[0].fill("Changed text");
   await sharedControls[1].fill("8");
   await sharedControls[2].selectOption("gamma");
-  await sharedControls[3].fill("Changed details");
+  const details = sharedControls[3];
+  const initialHeight = (await details.boundingBox()).height;
+  await details.fill("Line\n".repeat(20));
+  assert.ok((await details.boundingBox()).height > initialHeight);
+  assert.ok(
+    await details.evaluate((area) => area.scrollHeight <= area.clientHeight),
+  );
+  await desktop.getByText("100 / 200", { exact: true }).waitFor();
+  await details.fill("Changed details");
+  assert.equal((await details.boundingBox()).height, initialHeight);
+  await desktop.getByText("15 / 200", { exact: true }).waitFor();
   await sharedControls[4].focus();
   await desktop.keyboard.press("Space");
   await sharedControls[5].focus();

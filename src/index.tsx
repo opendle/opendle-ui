@@ -157,16 +157,18 @@ export {
   NumberControl,
   SelectControl,
   SwitchControl,
-  TextareaControl,
   TextControl,
   type CheckboxControlProps,
   type CheckboxChipGroupProps,
   type NumberControlProps,
   type SelectControlProps,
   type SwitchControlProps,
-  type TextareaControlProps,
   type TextControlProps,
 } from "./components/FormControls.js";
+export {
+  TextareaControl,
+  type TextareaControlProps,
+} from "./components/TextareaControl.js";
 export {
   CompactCheckboxGroup,
   type CompactCheckboxGroupOption,

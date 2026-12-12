@@ -18,9 +18,11 @@ function resizeTextarea(
   if (!textarea) return;
   const limit = maxHeight ?? Number.POSITIVE_INFINITY;
   textarea.style.height = "auto";
-  const nextHeight = Math.min(textarea.scrollHeight, limit);
-  textarea.style.height = `${String(nextHeight)}px`;
-  textarea.style.overflowY = textarea.scrollHeight > limit ? "auto" : "hidden";
+  // scrollHeight includes padding but excludes the border.
+  const border = textarea.offsetHeight - textarea.clientHeight;
+  const height = textarea.scrollHeight + border;
+  textarea.style.height = `${String(Math.min(height, limit))}px`;
+  textarea.style.overflowY = height > limit ? "auto" : "hidden";
 }
 
 export function AutoGrowTextarea({

@@ -5,46 +5,21 @@ import type {
   InputHTMLAttributes,
   ReactNode,
   SelectHTMLAttributes,
-  TextareaHTMLAttributes,
 } from "react";
 
-import { FormField, type FieldRequirement } from "./Form.js";
-
-interface ControlFieldProps {
-  readonly className?: string;
-  readonly controlClassName?: string;
-  readonly error?: ReactNode;
-  readonly help?: ReactNode;
-  readonly label: ReactNode;
-  readonly requirement?: FieldRequirement;
-}
+import {
+  controlClassName,
+  isControlRequired,
+  requirementProps,
+  type ControlFieldProps,
+} from "./controlField.js";
+import { FormField } from "./Form.js";
 
 interface ControlledInputProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "children" | "className" | "defaultChecked" | "defaultValue" | "type"
 > {
   readonly "aria-invalid"?: AriaAttributes["aria-invalid"];
-}
-
-function controlClassName(name: string, className?: string): string {
-  return ["od-form-control", name, className].filter(Boolean).join(" ");
-}
-
-function isControlRequired(
-  required: boolean | undefined,
-  requirement: FieldRequirement | undefined,
-): boolean {
-  return required === true || requirement === "required";
-}
-
-function requirementProps(
-  required: boolean | undefined,
-  requirement: FieldRequirement | undefined,
-): { readonly requirement?: FieldRequirement } {
-  const value = isControlRequired(required, requirement)
-    ? "required"
-    : requirement;
-  return value ? { requirement: value } : {};
 }
 
 interface TextControlFieldProps
@@ -164,44 +139,6 @@ export function SelectControl({
       >
         {children}
       </select>
-    </FormField>
-  );
-}
-
-export interface TextareaControlProps
-  extends
-    Omit<
-      TextareaHTMLAttributes<HTMLTextAreaElement>,
-      "className" | "defaultValue"
-    >,
-    ControlFieldProps {
-  readonly onChange: ChangeEventHandler<HTMLTextAreaElement>;
-  readonly value: string;
-}
-
-export function TextareaControl({
-  className,
-  controlClassName: controlClass,
-  error,
-  help,
-  label,
-  requirement,
-  required,
-  ...props
-}: TextareaControlProps) {
-  return (
-    <FormField
-      className={["od-textarea-control", className].filter(Boolean).join(" ")}
-      error={error}
-      help={help}
-      label={label}
-      {...requirementProps(required, requirement)}
-    >
-      <textarea
-        {...props}
-        className={controlClassName("od-textarea-control-input", controlClass)}
-        required={isControlRequired(required, requirement)}
-      />
     </FormField>
   );
 }
