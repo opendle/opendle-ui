@@ -154,13 +154,20 @@ function ToastLayer({ children }: ToastLayerProps) {
 
   useLayoutEffect(() => {
     if (!hasHydrated) return;
-    const target = activeDialog ?? inlineHostRef.current;
+    // The dialog can leave the page in this commit, before the tracking
+    // sees it go.
+    const dialog =
+      activeDialog?.isConnected === true && activeDialog.matches(":modal")
+        ? activeDialog
+        : null;
+    const target = dialog ?? inlineHostRef.current;
     if (portalContainer === null || target === null) return;
     target.append(portalContainer);
     // A move in the document closes a popover, so show it again.
     const popover = portalContainer.firstElementChild;
     if (
       popover instanceof HTMLElement &&
+      popover.isConnected &&
       typeof popover.showPopover === "function" &&
       !popover.matches(":popover-open")
     ) {

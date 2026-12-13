@@ -19,12 +19,22 @@ import {createRoot} from "react-dom/client";
 import {Dialog, ToastStack, useToastQueue} from "./dist/index.js";
 function App() {
   const {toasts, showToast, dismissToast, pauseToasts} = useToastQueue();
+  const alerts = useToastQueue();
   const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState(false);
   window.showToast = showToast;
+  window.showAlert = alerts.showToast;
   window.openDialog = () => setOpen(true);
+  window.openReason = () => setReason(true);
+  window.submitReason = (message) => {
+    setReason(false);
+    showToast(message);
+  };
   return <main><h1>Toasts</h1>
     <Dialog open={open} onClose={() => setOpen(false)} title="Settings"><p>Body</p></Dialog>
+    {reason ? <Dialog open onClose={() => setReason(false)} title="Reason"><p>Why</p></Dialog> : null}
     <ToastStack toasts={toasts} onDismiss={dismissToast} onPause={pauseToasts}/>
+    <ToastStack toasts={alerts.toasts} onDismiss={alerts.dismissToast} placement="end"/>
   </main>;
 }
 createRoot(document.getElementById("root")).render(<App/>);`;
@@ -153,6 +163,27 @@ try {
       [box.x + box.width / 2, box.y + box.height / 2],
     );
     assert.equal(top, "Over the dialog");
+    await page.keyboard.press("Escape");
+    await page.clock.runFor(4300);
+    assert.deepEqual(await shown(), []);
+
+    // A dialog that leaves the page in the commit that shows the first toast
+    // of a stack: the stack shows on the page.
+    await page.evaluate(() => window.showAlert("Alert", "neutral"));
+    await page.evaluate(() => window.openReason());
+    await page.getByRole("dialog", { name: "Reason" }).waitFor();
+    await page.evaluate(() => window.submitReason("Rejected"));
+    await page.getByRole("dialog", { name: "Reason" }).waitFor({
+      state: "detached",
+    });
+    assert.deepEqual(errors, []);
+    assert.equal(
+      await page
+        .locator(".od-toast-stack", { hasText: "Rejected" })
+        .evaluate((node) => node.isConnected && node.matches(":popover-open")),
+      true,
+    );
+    await page.clock.runFor(8300);
 
     assert.deepEqual(errors, []);
     await page.close();
