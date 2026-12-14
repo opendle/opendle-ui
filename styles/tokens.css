@@ -10749,7 +10749,6 @@ html:has(.od-dialog:modal) {
 
 .od-message[data-selected="true"] {
   background: var(--od-color-selected);
-  box-shadow: inset 2px 0 0 var(--od-color-brand);
 }
 
 .od-message[data-own="true"] {
@@ -11098,7 +11097,6 @@ button.od-message-action:hover {
 
 .od-inbox-row[aria-current="true"] {
   background: var(--od-color-selected);
-  box-shadow: inset 2px 0 0 var(--od-color-brand);
 }
 
 .od-inbox-avatar {

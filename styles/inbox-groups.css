@@ -61,6 +61,18 @@
 }
 
 .od-inbox-group-comments .od-inbox-row {
+  position: relative;
   padding-inline: 8px;
   border-radius: var(--od-radius-md);
+}
+
+/* The group line takes the brand colour next to the selected row. */
+.od-inbox-group-comments .od-inbox-row[aria-current="true"]::before {
+  position: absolute;
+  inset-block: 6px;
+  left: -8px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--od-color-brand);
+  content: "";
 }
