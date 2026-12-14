@@ -1,0 +1,13 @@
+/* ProviderSignInButton: a secondary button that starts a provider sign-in. */
+.od-provider-sign-in {
+  gap: 10px;
+  text-decoration: none;
+}
+
+/* The provider mark keeps its brand colours in both themes. */
+.od-provider-sign-in-mark,
+.od-provider-sign-in > .od-loading-ring {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}

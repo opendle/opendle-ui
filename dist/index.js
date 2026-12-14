@@ -198,6 +198,7 @@ export { ReviewPlanCard, } from "./components/ReviewPlanCard.js";
 export { ShellErrorBoundary, } from "./components/ShellErrorBoundary.js";
 export { SessionCard, SessionPage, } from "./components/SessionPage.js";
 export { SignInCard } from "./components/SignInCard.js";
+export { ProviderSignInButton, } from "./components/ProviderSignInButton.js";
 export { SessionFormCard, } from "./components/SessionFormCard.js";
 export { FormDialog } from "./components/FormDialog.js";
 export { StatCard } from "./components/StatCard.js";

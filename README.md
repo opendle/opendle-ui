@@ -13,15 +13,15 @@ style sheet contains the tokens (`--od-*`), the self-hosted DM Sans and
 Playfair Display fonts, the base rules, and the component rules. It has a
 light and a dark theme that follow `prefers-color-scheme`.
 
-| Area                  | Components                                                                                                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`           |
-| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                         |
-| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel` |
-| Identity              | `SessionPage`, `SignInCard`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet`             |
-| Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                            |
-| Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                         |
-| Marks                 | `Icon`, `NetworkIcon`, `DateTime`, `RelativeTime`, `formatRelativeTime`, `formatAge`                                                                       |
+| Area                  | Components                                                                                                                                                             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`                       |
+| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                     |
+| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`             |
+| Identity              | `SessionPage`, `SignInCard`, `ProviderSignInButton`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet` |
+| Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                                        |
+| Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                                     |
+| Marks                 | `Icon`, `NetworkIcon`, `DateTime`, `RelativeTime`, `formatRelativeTime`, `formatAge`                                                                                   |
 
 `TextareaControl` grows with its text up to `maxHeight` (240 px by default).
 Set `maxHeight={null}` to show all lines. With `maxLength`, the field shows
@@ -94,6 +94,13 @@ closes it; Escape returns the focus to the button. In `ApplicationShell.actions`
 on a phone, the panel is a full-width sheet below the top bar. `formatAge`
 gives a short age such as `5m ago`. `Section.id` makes a section the target of
 a fragment link.
+
+`ProviderSignInButton` is a link with the button look that opens the sign-in
+address (`href`) of an identity provider (`provider`, now only `google`). It
+shows the brand mark of the provider in its brand colours. Put it in
+`SignInCard.otherActions`. After a click, it calls `onNavigate`, shows the
+loading sign and stops more clicks. When the user comes back with the Back
+button from the back-forward cache, the link is usable again.
 
 `PullToRefresh` reloads the page when the user pulls down at the top of it in
 an installed web app (`display-mode: standalone` or `fullscreen`), which has no

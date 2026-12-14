@@ -202,6 +202,7 @@ export { ReviewPlanCard, type ReviewPlanCardProps, type ReviewPlanDetail, type R
 export { ShellErrorBoundary, type ShellErrorBoundaryProps, } from "./components/ShellErrorBoundary.js";
 export { SessionCard, SessionPage, type SessionCardProps, type SessionPageProps, } from "./components/SessionPage.js";
 export { SignInCard, type SignInCardProps } from "./components/SignInCard.js";
+export { ProviderSignInButton, type ProviderSignInButtonProps, type SignInProvider, } from "./components/ProviderSignInButton.js";
 export { SessionFormCard, type SessionFormCardProps, } from "./components/SessionFormCard.js";
 export { FormDialog, type FormDialogProps } from "./components/FormDialog.js";
 export { StatCard, type StatCardProps } from "./components/StatCard.js";

@@ -826,6 +826,11 @@ export {
 } from "./components/SessionPage.js";
 export { SignInCard, type SignInCardProps } from "./components/SignInCard.js";
 export {
+  ProviderSignInButton,
+  type ProviderSignInButtonProps,
+  type SignInProvider,
+} from "./components/ProviderSignInButton.js";
+export {
   SessionFormCard,
   type SessionFormCardProps,
 } from "./components/SessionFormCard.js";
