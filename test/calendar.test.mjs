@@ -664,6 +664,20 @@ test("TagInput with the @ prefix shows account handles", () => {
   assert.doesNotMatch(markup, /#/);
 });
 
+test("TagInput hides its input when the value has max tags", () => {
+  const props = {
+    value: ["elise"],
+    onChange: () => undefined,
+    label: "YouTube account",
+    removeLabel: "Remove",
+    prefix: "@",
+  };
+  assert.match(render(TagInput, { ...props, max: 2 }), /<input /);
+  const full = render(TagInput, { ...props, max: 1 });
+  assert.doesNotMatch(full, /<input /);
+  assert.match(full, /aria-label="Remove: elise"/);
+});
+
 test("PostDetailDialog tags are editable only with onTagsChange", () => {
   const props = {
     open: true,

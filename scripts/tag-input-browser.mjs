@@ -21,6 +21,7 @@ const colors = {short: 2, "shoot-day": 5, reel: 8, "long-form": 11};
 function App() {
   const [tags, setTags] = useState(["long-form"]);
   const [dialogTags, setDialogTags] = useState([]);
+  const [handle, setHandle] = useState([]);
   const [open, setOpen] = useState(false);
   const [changes, setChanges] = useState(0);
   return (
@@ -30,6 +31,10 @@ function App() {
         onChange={(value) => { setTags(value); setChanges((count) => count + 1); }}/>
       <output id="tags">{tags.join(" ")}</output>
       <output id="changes">{changes}</output>
+      <TagInput label="YouTube account" removeLabel="Remove account" prefix="@" max={1}
+        suggestions={["clairevoyer", "elisebelai"]} details={{clairevoyer: "Claire Voyer", elisebelai: "Elise Belai"}}
+        value={handle} onChange={setHandle}/>
+      <output id="handle">{handle.join(" ")}</output>
       <p><button type="button" onClick={() => setOpen(true)}>Open dialog</button></p>
       <Dialog open={open} onClose={() => setOpen(false)} title="Post">
         <TagInput label="Post tags" removeLabel="Remove tag" colors={colors} suggestions={known} value={dialogTags} onChange={setDialogTags}/>
@@ -198,6 +203,28 @@ try {
         await tags.textContent(),
         "long-form short reel tour-diary live",
       );
+
+      // A handle input finds a known handle by its detail text, shows the
+      // detail in the option, and hides its input when it has its one handle.
+      const handleField = page.getByRole("combobox", {
+        name: "YouTube account",
+      });
+      await handleField.fill("elise b");
+      const handleList = page.getByRole("listbox", { name: "YouTube account" });
+      await handleList.waitFor();
+      assert.deepEqual(await optionNames(handleList), [
+        "@elisebelaiElise Belai",
+        "Create @elise b",
+      ]);
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      assert.equal(await page.locator("#handle").textContent(), "elisebelai");
+      assert.equal(await handleField.count(), 0);
+      await page
+        .getByRole("button", { name: "Remove account: elisebelai" })
+        .click();
+      assert.equal(await page.locator("#handle").textContent(), "");
+      assert.equal(await handleField.count(), 1);
 
       // In a modal dialog, the list shows above the dialog, and Escape closes
       // the list before the dialog.

@@ -25,6 +25,16 @@ export interface TagInputProps {
   readonly prefix?: "#" | "@";
   /** The accessible name of the option that adds a new tag, before the tag. */
   readonly createLabel?: string;
+  /**
+   * The most tags. When the value has them, the input does not show: a
+   * remove makes room. Use `max={1}` for one account handle.
+   */
+  readonly max?: number;
+  /**
+   * A short text after each known tag in the list, for example the name of
+   * the account of a handle. The text also matches a search.
+   */
+  readonly details?: Readonly<Record<string, string>>;
   readonly disabled?: boolean;
   readonly className?: string;
 }
@@ -53,13 +63,17 @@ function tagChoices(
   value: readonly string[],
   query: string,
   prefix: "#" | "@",
+  details: Readonly<Record<string, string>> | undefined,
 ): readonly Choice[] {
   const offered = [...new Set(suggestions)].filter(
     (tag) => !value.includes(tag),
   );
   const starts = offered.filter((tag) => clean(tag, prefix).startsWith(query));
   const contains = offered.filter(
-    (tag) => !starts.includes(tag) && clean(tag, prefix).includes(query),
+    (tag) =>
+      !starts.includes(tag) &&
+      (clean(tag, prefix).includes(query) ||
+        (details?.[tag] ?? "").toLowerCase().includes(query)),
   );
   const found = [...starts, ...contains];
   const creates =
@@ -74,6 +88,7 @@ function tagChoices(
 
 interface TagOptionProps {
   readonly choice: Choice;
+  readonly detail: string | undefined;
   readonly active: boolean;
   readonly id: string;
   readonly color: number | undefined;
@@ -87,6 +102,7 @@ function TagOption({
   active,
   choice,
   color,
+  detail,
   createLabel,
   id,
   onPick,
@@ -112,6 +128,9 @@ function TagOption({
         {prefix}
         {choice.tag}
       </span>
+      {detail ? (
+        <span className="od-tag-input-option-detail">{detail}</span>
+      ) : null}
     </li>
   );
 }
@@ -128,8 +147,10 @@ export function TagInput({
   className,
   colors,
   createLabel = "Create",
+  details,
   disabled = false,
   label,
+  max = Number.POSITIVE_INFINITY,
   onChange,
   prefix = "#",
   removeLabel,
@@ -143,8 +164,9 @@ export function TagInput({
   const entryRef = useRef<HTMLLabelElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const query = clean(draft, prefix);
-  const choices = tagChoices(suggestions, value, query, prefix);
-  const open = !disabled && expanded && choices.length > 0;
+  const full = value.length >= max;
+  const choices = tagChoices(suggestions, value, query, prefix, details);
+  const open = !disabled && !full && expanded && choices.length > 0;
   const current = open && active < choices.length ? active : -1;
   const optionId = (index: number) => `${listId}-${String(index)}`;
 
@@ -165,7 +187,7 @@ export function TagInput({
     const tag = clean(text, prefix);
     setDraft("");
     close();
-    if (tag === "") return;
+    if (tag === "" || full) return;
     const known =
       suggestions.find((entry) => clean(entry, prefix) === tag) ?? tag;
     if (!value.includes(known)) onChange([...value, known]);
@@ -223,7 +245,7 @@ export function TagInput({
           )}
         </span>
       ))}
-      {disabled ? null : (
+      {disabled || full ? null : (
         <label className="od-tag-input-entry" ref={entryRef}>
           <span aria-hidden="true" className="od-tag-input-hash">
             {prefix}
@@ -283,6 +305,7 @@ export function TagInput({
               choice={choice}
               color={colors?.[choice.tag]}
               createLabel={createLabel}
+              detail={choice.created ? undefined : details?.[choice.tag]}
               id={optionId(index)}
               key={choice.created ? "" : choice.tag}
               onPick={add}

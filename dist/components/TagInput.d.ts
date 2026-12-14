@@ -18,6 +18,16 @@ export interface TagInputProps {
     readonly prefix?: "#" | "@";
     /** The accessible name of the option that adds a new tag, before the tag. */
     readonly createLabel?: string;
+    /**
+     * The most tags. When the value has them, the input does not show: a
+     * remove makes room. Use `max={1}` for one account handle.
+     */
+    readonly max?: number;
+    /**
+     * A short text after each known tag in the list, for example the name of
+     * the account of a handle. The text also matches a search.
+     */
+    readonly details?: Readonly<Record<string, string>>;
     readonly disabled?: boolean;
     readonly className?: string;
 }
@@ -28,5 +38,5 @@ export interface TagInputProps {
  * adds the active tag or else the typed tag, and a comma adds the typed tag. A typed tag that is a known tag adds
  * the known tag. Backspace in the empty input removes the last tag.
  */
-export declare function TagInput({ addLabel, className, colors, createLabel, disabled, label, onChange, prefix, removeLabel, suggestions, value, }: TagInputProps): import("react").JSX.Element;
+export declare function TagInput({ addLabel, className, colors, createLabel, details, disabled, label, max, onChange, prefix, removeLabel, suggestions, value, }: TagInputProps): import("react").JSX.Element;
 //# sourceMappingURL=TagInput.d.ts.map

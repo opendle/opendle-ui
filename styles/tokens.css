@@ -9991,6 +9991,15 @@ html:has(.od-dialog:modal) {
   color: var(--od-color-foreground);
 }
 
+.od-tag-input-option-detail {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (forced-colors: active) {
   .od-tag-input-option[aria-selected="true"] {
     outline: 2px solid Highlight;

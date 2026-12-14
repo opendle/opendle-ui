@@ -355,7 +355,10 @@ group as its second argument. A group shows as chosen when all its enabled
 channels are selected, or as its `pressed` value says. `TagInput` shows a fixed
 `#` before its text and `addLabel` (default `add tag`) in the empty input; a
 typed `#` is removed. With `prefix="@"`, it edits account handles: a fixed
-`@` in place of the `#`, a typed `@` is removed, and spaces stay. It is a combobox: while the user types, a list shows the
+`@` in place of the `#`, a typed `@` is removed, and spaces stay. `max`
+limits the tags: a full value hides the input (`max={1}` for one handle).
+`details` gives a short text after a known tag in the list, for example the
+account name of a handle; a search also matches it. It is a combobox: while the user types, a list shows the
 known tags of `suggestions` that match, the tags that start with the text
 first, in their colours, and a last option creates the typed tag. ArrowDown
 opens the list also with no text. The arrow keys move in the list, Enter adds
