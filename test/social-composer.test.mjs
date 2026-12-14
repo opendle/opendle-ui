@@ -63,6 +63,11 @@ test("ChannelChip is static text, a button or a toggle", () => {
   assert.match(still, /class="od-channel-avatar"/);
   assert.match(still, /<span class="od-channel-chip-name">Studio<\/span>/);
   assert.doesNotMatch(still, /<button/);
+  const small = renderToStaticMarkup(
+    element(ChannelChip, { name: "Studio", network: "x", size: "small" }),
+  );
+  assert.match(small, /^<span class="od-channel-chip" data-size="small">/);
+  assert.match(small, /class="od-channel-avatar" data-size="small"/);
   const action = renderToStaticMarkup(
     element(ChannelChip, {
       name: "Studio",

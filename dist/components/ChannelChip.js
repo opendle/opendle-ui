@@ -6,10 +6,11 @@ import { classes } from "./classes.js";
  * `onClick`, the chip is a button; with `pressed`, it is a toggle button.
  * Without them, it is static text.
  */
-export function ChannelChip({ avatarUrl, children, className, invalid = false, name, network, pressed, ...props }) {
-    const content = (_jsxs(_Fragment, { children: [_jsx(ChannelAvatar, { name: name, network: network, src: avatarUrl }), _jsx("span", { className: "od-channel-chip-name", children: name }), children] }));
+export function ChannelChip({ avatarUrl, children, className, invalid = false, name, network, pressed, size = "default", ...props }) {
+    const small = size === "small" || undefined;
+    const content = (_jsxs(_Fragment, { children: [_jsx(ChannelAvatar, { name: name, network: network, size: small ? "small" : "default", src: avatarUrl }), _jsx("span", { className: "od-channel-chip-name", children: name }), children] }));
     if (props.onClick === undefined && pressed === undefined)
-        return (_jsx("span", { className: classes("od-channel-chip", className), "data-invalid": invalid || undefined, title: props.title, children: content }));
-    return (_jsx("button", { "aria-pressed": pressed, className: classes("od-channel-chip", className), "data-invalid": invalid || undefined, ...props, type: "button", children: content }));
+        return (_jsx("span", { className: classes("od-channel-chip", className), "data-invalid": invalid || undefined, "data-size": small && "small", title: props.title, children: content }));
+    return (_jsx("button", { "aria-pressed": pressed, className: classes("od-channel-chip", className), "data-invalid": invalid || undefined, "data-size": small && "small", ...props, type: "button", children: content }));
 }
 //# sourceMappingURL=ChannelChip.js.map

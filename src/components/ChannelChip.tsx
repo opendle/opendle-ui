@@ -15,6 +15,11 @@ export interface ChannelChipProps extends Omit<
   readonly pressed?: boolean;
   /** Show the chip in the danger colours. */
   readonly invalid?: boolean;
+  /**
+   * `small` is a compact static chip with a small picture, for a list that
+   * only shows channels. Keep the default size for a button.
+   */
+  readonly size?: "small" | "default";
   /** Content after the name, for example a state mark. */
   readonly children?: ReactNode;
 }
@@ -32,11 +37,18 @@ export function ChannelChip({
   name,
   network,
   pressed,
+  size = "default",
   ...props
 }: ChannelChipProps) {
+  const small = size === "small" || undefined;
   const content = (
     <>
-      <ChannelAvatar name={name} network={network} src={avatarUrl} />
+      <ChannelAvatar
+        name={name}
+        network={network}
+        size={small ? "small" : "default"}
+        src={avatarUrl}
+      />
       <span className="od-channel-chip-name">{name}</span>
       {children}
     </>
@@ -46,6 +58,7 @@ export function ChannelChip({
       <span
         className={classes("od-channel-chip", className)}
         data-invalid={invalid || undefined}
+        data-size={small && "small"}
         title={props.title}
       >
         {content}
@@ -56,6 +69,7 @@ export function ChannelChip({
       aria-pressed={pressed}
       className={classes("od-channel-chip", className)}
       data-invalid={invalid || undefined}
+      data-size={small && "small"}
       {...props}
       type="button"
     >

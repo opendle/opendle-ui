@@ -347,7 +347,8 @@ gives the new `tags`. Without it, the tags are read-only.
 Post composition parts: `ChannelAvatar` is the round channel picture with the
 network badge, in `small`, `default` or `large` size. `ChannelChip` is a pill
 with the `ChannelAvatar` and the channel name: static text, a button with
-`onClick`, or a toggle with `pressed`. `ChannelPicker` is a multiple choice of
+`onClick`, or a toggle with `pressed`. `size="small"` makes a compact chip
+for a list that only shows channels. `ChannelPicker` is a multiple choice of
 channels as `ChannelChip` toggle buttons; `invalid` marks selected
 channels with a problem. `groups` adds tag chips above the channels: a click
 selects or removes all enabled channels of the group, and `onChange` gets the

@@ -8,6 +8,11 @@ export interface ChannelChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
     readonly pressed?: boolean;
     /** Show the chip in the danger colours. */
     readonly invalid?: boolean;
+    /**
+     * `small` is a compact static chip with a small picture, for a list that
+     * only shows channels. Keep the default size for a button.
+     */
+    readonly size?: "small" | "default";
     /** Content after the name, for example a state mark. */
     readonly children?: ReactNode;
 }
@@ -16,5 +21,5 @@ export interface ChannelChipProps extends Omit<ButtonHTMLAttributes<HTMLButtonEl
  * `onClick`, the chip is a button; with `pressed`, it is a toggle button.
  * Without them, it is static text.
  */
-export declare function ChannelChip({ avatarUrl, children, className, invalid, name, network, pressed, ...props }: ChannelChipProps): import("react").JSX.Element;
+export declare function ChannelChip({ avatarUrl, children, className, invalid, name, network, pressed, size, ...props }: ChannelChipProps): import("react").JSX.Element;
 //# sourceMappingURL=ChannelChip.d.ts.map
