@@ -48,6 +48,7 @@ const extraIconPaths = {
   maximize: "M15 3h6v6 M9 21H3v-6 M21 3l-7 7 M3 21l7-7",
   menu: "M4 6h16 M4 12h16 M4 18h16",
   minimize: "M14 10l7-7 M20 10h-6V4 M3 21l7-7 M4 14h6v6",
+  minus: "M5 12h14",
   more: "M5 12h.1M12 12h.1M19 12h.1",
   pause:
     "M6 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M15 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z",

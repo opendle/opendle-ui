@@ -80,6 +80,7 @@ export declare const designTokens: {
 export { AutoGrowTextarea, type AutoGrowTextareaProps, } from "./components/AutoGrowTextarea.js";
 export { AdvancedFieldsDisclosure, FieldError, FieldHelp, FormActions, FormControls, FormField, FormGrid, FormSection, type AdvancedFieldsDisclosureProps, type FieldErrorProps, type FieldHelpProps, type FieldRequirement, type FormActionsAlignment, type FormActionsLayout, type FormActionsProps, type FormControlsProps, type FormFieldOrientation, type FormFieldProps, type FormGridProps, type FormSectionColumns, type FormSectionProps, type FormSectionVariant, } from "./components/Form.js";
 export { CheckboxChipGroup, CheckboxControl, NumberControl, SelectControl, SwitchControl, TextControl, type CheckboxControlProps, type CheckboxChipGroupProps, type NumberControlProps, type SelectControlProps, type SwitchControlProps, type TextControlProps, } from "./components/FormControls.js";
+export { StepperControl, type StepperControlProps, } from "./components/StepperControl.js";
 export { TextareaControl, type TextareaControlProps, } from "./components/TextareaControl.js";
 export { CompactCheckboxGroup, type CompactCheckboxGroupOption, type CompactCheckboxGroupProps, } from "./components/CompactCheckboxGroup.js";
 export { DateTime, type DateTimeProps } from "./components/DateTime.js";

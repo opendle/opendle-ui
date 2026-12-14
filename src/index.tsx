@@ -167,6 +167,10 @@ export {
   type TextControlProps,
 } from "./components/FormControls.js";
 export {
+  StepperControl,
+  type StepperControlProps,
+} from "./components/StepperControl.js";
+export {
   TextareaControl,
   type TextareaControlProps,
 } from "./components/TextareaControl.js";

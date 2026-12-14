@@ -23,6 +23,7 @@ import {
   SearchableSelect,
   SelectControl,
   SecretRevealPanel,
+  StepperControl,
   SwitchControl,
   TextareaControl,
   TextControl,
@@ -651,4 +652,48 @@ test("OverrideField marks an own value and offers the inherited value", () => {
   const inline = render(true, undefined);
   assert.match(inline, /data-layout="inline"/);
   assert.doesNotMatch(inline, /od-override-field-heading/);
+});
+
+test("StepperControl labels one number field and stops its buttons at the range ends", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(StepperControl, {
+      help: "Up to eight.",
+      id: "servers",
+      label: "Start",
+      max: 8,
+      min: 1,
+      onChange: () => undefined,
+      value: 1,
+    }),
+  );
+  assert.match(
+    markup,
+    /<label class="od-form-field-label" for="servers">Start<\/label>/,
+  );
+  assert.match(markup, /<input[^>]*id="servers"/);
+  assert.match(markup, /<input[^>]*aria-describedby="[^"]+"/);
+  assert.match(markup, /<input[^>]*inputMode="numeric"/);
+  assert.match(markup, /<input[^>]*max="8"[^>]*min="1"/);
+  assert.match(markup, /<input[^>]*type="number"[^>]*value="1"/);
+  assert.match(
+    markup,
+    /<button aria-label="Decrease Start" class="od-stepper-button" disabled="" tabindex="-1" type="button">/,
+  );
+  assert.match(
+    markup,
+    /<button aria-label="Increase Start" class="od-stepper-button" tabindex="-1" type="button">/,
+  );
+
+  const full = renderToStaticMarkup(
+    React.createElement(StepperControl, {
+      increaseLabel: "More servers",
+      label: "Keep",
+      max: 3,
+      min: 1,
+      onChange: () => undefined,
+      value: 3,
+    }),
+  );
+  assert.match(full, /<button aria-label="More servers"[^>]*disabled=""/);
+  assert.doesNotMatch(full, /aria-label="Decrease Keep"[^>]*disabled=""/);
 });

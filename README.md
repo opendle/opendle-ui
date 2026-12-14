@@ -795,6 +795,10 @@ and one control. `FormSection`, `FormActions`, and
 `AdvancedFieldsDisclosure` supply responsive form structure. The host owns the
 form state, validation rules, submission, and product text.
 
+`StepperControl` is a labelled whole-number field with minus and plus buttons
+for a small count. The value stays between `min` and `max`, and the button at
+a range end is disabled. The arrow keys of the field also change the value.
+
 Use `Dialog appearance="form"` for editing. It uses a compact header, a calm
 body surface, clear field labels, and a fixed footer. Put the main save button
 in `Dialog.actions` and connect it to the form with its native `form` attribute.
