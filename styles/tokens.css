@@ -8593,6 +8593,18 @@ html:has(.od-dialog:modal) {
   border-color: var(--od-color-danger);
 }
 
+.od-stepper {
+  grid-template-columns: 2.375rem minmax(2rem, 1fr) 2.375rem;
+  min-height: 2.375rem;
+  border-radius: var(--od-radius-md);
+  background: var(--od-color-surface);
+}
+
+.od-stepper:focus-within {
+  border-color: var(--od-color-brand);
+  outline: none;
+}
+
 .od-field-error {
   color: var(--od-color-danger);
 }
