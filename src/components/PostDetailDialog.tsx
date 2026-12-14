@@ -51,6 +51,8 @@ export interface PostDetailTarget {
   readonly url?: string | null;
   /** The reason of a failure. */
   readonly error?: string | null;
+  /** A problem of a post that the network has, for example a missing cover. */
+  readonly warning?: string | null;
   readonly text: string;
   /** The time of this network, already formatted. */
   readonly when: string;
@@ -438,6 +440,9 @@ function TargetRow({
         <span className="od-post-detail-target-meta">{meta}</span>
         {failed && target.error ? (
           <p className="od-post-detail-target-error">{target.error}</p>
+        ) : null}
+        {!failed && target.warning ? (
+          <p className="od-post-detail-target-warning">{target.warning}</p>
         ) : null}
       </div>
       <div className="od-post-detail-target-actions">

@@ -390,7 +390,16 @@
   overflow-wrap: anywhere;
 }
 
-.od-post-detail-target[data-state="failed"] {
+.od-post-detail-target-warning {
+  margin: 4px 0 0;
+  color: var(--od-color-warning);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.od-post-detail-target[data-state="failed"],
+.od-post-detail-target:has(.od-post-detail-target-warning) {
   align-items: start;
 }
 

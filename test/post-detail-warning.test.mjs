@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { PostDetailDialog } from "../dist/index.js";
+
+const target = (id, state, extra = {}) => ({
+  id,
+  network: "youtube",
+  name: "YouTube",
+  state,
+  text: "Out now",
+  when: "Thursday 12 November, 18:30",
+  ...extra,
+});
+
+test("PostDetailDialog shows the warning of a sent post, not of a failed one", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(PostDetailDialog, {
+      open: true,
+      onClose: () => undefined,
+      errorMessage: () => "Failed",
+      title: "Take Me With You",
+      targets: [
+        target("p1", "published", { warning: "Thumbnail not set" }),
+        target("p2", "failed", { error: "Board not found", warning: "Hidden" }),
+      ],
+    }),
+  );
+  assert.match(
+    markup,
+    /<p class="od-post-detail-target-warning">Thumbnail not set<\/p>/,
+  );
+  assert.doesNotMatch(markup, /Hidden/);
+});
