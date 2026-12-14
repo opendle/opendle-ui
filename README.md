@@ -95,6 +95,13 @@ on a phone, the panel is a full-width sheet below the top bar. `formatAge`
 gives a short age such as `5m ago`. `Section.id` makes a section the target of
 a fragment link.
 
+`PullToRefresh` reloads the page when the user pulls down at the top of it in
+an installed web app (`display-mode: standalone` or `fullscreen`), which has no
+browser reload control. Render it one time at the root of the host. The pull
+does not start in an editable field, in a scrolled container, in an element
+whose `touch-action` stops a vertical pan, or when a modal dialog is open. In a
+browser tab, it renders nothing.
+
 `ActionMenu` is a "more actions" icon button for one object, for example a
 row. Its menu has buttons (`onSelect`) and links (`href`); set
 `tone: "danger"` on an action that removes something. The arrow keys, Home and

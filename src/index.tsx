@@ -50,6 +50,7 @@ export {
 export { useMediaQuery } from "./components/useMediaQuery.js";
 export { useMinute } from "./components/useMinute.js";
 export { Popover, type PopoverProps } from "./components/Popover.js";
+export { PullToRefresh } from "./components/PullToRefresh.js";
 export {
   ActionMenu,
   type ActionMenuItem,

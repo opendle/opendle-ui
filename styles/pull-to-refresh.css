@@ -1,0 +1,54 @@
+/* PullToRefresh: the mark that follows a pull at the top of an installed app. */
+.od-pull-refresh {
+  --od-pull-distance: 0px;
+  --od-pull-progress: 0;
+
+  position: fixed;
+  z-index: 200;
+  top: env(safe-area-inset-top, 0px);
+  left: 50%;
+  pointer-events: none;
+  opacity: min(1, calc(var(--od-pull-progress) * 2));
+  transform: translate(-50%, calc(var(--od-pull-distance) - 100%));
+}
+
+.od-pull-refresh[data-phase="idle"],
+.od-pull-refresh[data-phase="refreshing"] {
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.od-pull-refresh-mark {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid var(--od-color-border);
+  border-radius: 50%;
+  background: var(--od-color-surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 16%);
+  color: var(--od-color-muted);
+  transform: rotate(calc(var(--od-pull-progress) * 270deg));
+}
+
+.od-pull-refresh:is([data-phase="ready"], [data-phase="refreshing"])
+  .od-pull-refresh-mark {
+  color: var(--od-color-brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .od-pull-refresh[data-phase="refreshing"] .od-pull-refresh-mark {
+    animation: od-pull-refresh-spin 700ms linear infinite;
+  }
+}
+
+@keyframes od-pull-refresh-spin {
+  from {
+    transform: rotate(270deg);
+  }
+
+  to {
+    transform: rotate(630deg);
+  }
+}
