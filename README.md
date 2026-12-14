@@ -354,7 +354,8 @@ selects or removes all enabled channels of the group, and `onChange` gets the
 group as its second argument. A group shows as chosen when all its enabled
 channels are selected, or as its `pressed` value says. `TagInput` shows a fixed
 `#` before its text and `addLabel` (default `add tag`) in the empty input; a
-typed `#` is removed. It is a combobox: while the user types, a list shows the
+typed `#` is removed. With `prefix="@"`, it edits account handles: a fixed
+`@` in place of the `#`, a typed `@` is removed, and spaces stay. It is a combobox: while the user types, a list shows the
 known tags of `suggestions` that match, the tags that start with the text
 first, in their colours, and a last option creates the typed tag. ArrowDown
 opens the list also with no text. The arrow keys move in the list, Enter adds

@@ -16,8 +16,13 @@ export interface TagInputProps {
   readonly colors?: Readonly<Record<string, number>>;
   /** Known tags. The list under the input shows the tags that match the text. */
   readonly suggestions?: readonly string[];
-  /** The text after the fixed `#` in the empty input. */
+  /** The text after the fixed prefix in the empty input. */
   readonly addLabel?: string;
+  /**
+   * The fixed mark before each tag and the input: `#` for a tag (the
+   * default), `@` for an account handle. Spaces in a `#` tag become `-`.
+   */
+  readonly prefix?: "#" | "@";
   /** The accessible name of the option that adds a new tag, before the tag. */
   readonly createLabel?: string;
   readonly disabled?: boolean;
@@ -34,8 +39,9 @@ const noTags: readonly string[] = [];
 /** The approximate height of one option, for the first placement. */
 const optionHeight = 34;
 
-function clean(text: string): string {
-  return text.trim().replace(/^#+/, "").replace(/\s+/g, "-").toLowerCase();
+function clean(text: string, prefix: "#" | "@"): string {
+  const bare = text.trim().replace(prefix === "#" ? /^#+/ : /^@+/, "");
+  return (prefix === "#" ? bare.replace(/\s+/g, "-") : bare).toLowerCase();
 }
 
 /**
@@ -46,19 +52,20 @@ function tagChoices(
   suggestions: readonly string[],
   value: readonly string[],
   query: string,
+  prefix: "#" | "@",
 ): readonly Choice[] {
   const offered = [...new Set(suggestions)].filter(
     (tag) => !value.includes(tag),
   );
-  const starts = offered.filter((tag) => clean(tag).startsWith(query));
+  const starts = offered.filter((tag) => clean(tag, prefix).startsWith(query));
   const contains = offered.filter(
-    (tag) => !starts.includes(tag) && clean(tag).includes(query),
+    (tag) => !starts.includes(tag) && clean(tag, prefix).includes(query),
   );
   const found = [...starts, ...contains];
   const creates =
     query !== "" &&
     !value.includes(query) &&
-    !found.some((tag) => clean(tag) === query);
+    !found.some((tag) => clean(tag, prefix) === query);
   return [
     ...found.map((tag) => ({ tag, created: false })),
     ...(creates ? [{ tag: query, created: true }] : []),
@@ -71,6 +78,7 @@ interface TagOptionProps {
   readonly id: string;
   readonly color: number | undefined;
   readonly createLabel: string;
+  readonly prefix: "#" | "@";
   readonly onPick: (tag: string) => void;
 }
 
@@ -82,11 +90,14 @@ function TagOption({
   createLabel,
   id,
   onPick,
+  prefix,
 }: TagOptionProps) {
   return (
     // react-doctor-disable-next-line react-doctor/no-noninteractive-element-to-interactive-role, react-doctor/click-events-have-key-events -- An option of the ARIA combobox pattern: the keys of the input choose it, and a pointer clicks it.
     <li
-      aria-label={choice.created ? `${createLabel} #${choice.tag}` : undefined}
+      aria-label={
+        choice.created ? `${createLabel} ${prefix}${choice.tag}` : undefined
+      }
       aria-selected={active}
       className="od-tag-input-option"
       data-created={choice.created || undefined}
@@ -98,17 +109,18 @@ function TagOption({
     >
       {choice.created ? <Icon name="plus" size={12} /> : null}
       <span className="od-tag" data-color={choice.created ? undefined : color}>
-        #{choice.tag}
+        {prefix}
+        {choice.tag}
       </span>
     </li>
   );
 }
 
 /**
- * A list of tags that the user edits in place. A fixed `#` comes before the
- * text. While the user types, a list shows the known tags that match. The
- * arrow keys move in the list, Enter adds the active tag or else the typed
- * tag, and a comma adds the typed tag. A typed tag that is a known tag adds
+ * A list of tags that the user edits in place. A fixed `#` (or `@` for
+ * account handles) comes before the text. While the user types, a list
+ * shows the known tags that match. The arrow keys move in the list, Enter
+ * adds the active tag or else the typed tag, and a comma adds the typed tag. A typed tag that is a known tag adds
  * the known tag. Backspace in the empty input removes the last tag.
  */
 export function TagInput({
@@ -119,6 +131,7 @@ export function TagInput({
   disabled = false,
   label,
   onChange,
+  prefix = "#",
   removeLabel,
   suggestions = noTags,
   value,
@@ -129,8 +142,8 @@ export function TagInput({
   const listId = useId();
   const entryRef = useRef<HTMLLabelElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const query = clean(draft);
-  const choices = tagChoices(suggestions, value, query);
+  const query = clean(draft, prefix);
+  const choices = tagChoices(suggestions, value, query, prefix);
   const open = !disabled && expanded && choices.length > 0;
   const current = open && active < choices.length ? active : -1;
   const optionId = (index: number) => `${listId}-${String(index)}`;
@@ -149,11 +162,12 @@ export function TagInput({
   }
 
   function add(text: string) {
-    const tag = clean(text);
+    const tag = clean(text, prefix);
     setDraft("");
     close();
     if (tag === "") return;
-    const known = suggestions.find((entry) => clean(entry) === tag) ?? tag;
+    const known =
+      suggestions.find((entry) => clean(entry, prefix) === tag) ?? tag;
     if (!value.includes(known)) onChange([...value, known]);
   }
 
@@ -192,7 +206,8 @@ export function TagInput({
           data-color={colors?.[tag]}
           key={tag}
         >
-          #{tag}
+          {prefix}
+          {tag}
           {disabled ? null : (
             <button
               aria-label={`${removeLabel}: ${tag}`}
@@ -211,7 +226,7 @@ export function TagInput({
       {disabled ? null : (
         <label className="od-tag-input-entry" ref={entryRef}>
           <span aria-hidden="true" className="od-tag-input-hash">
-            #
+            {prefix}
           </span>
           {/* react-doctor-disable-next-line react-doctor/no-redundant-roles -- Without a `list` attribute, a text input is a textbox; the combobox role is necessary. */}
           <input
@@ -226,8 +241,13 @@ export function TagInput({
               add(draft);
             }}
             onChange={(event) => {
-              // The `#` is fixed in front of the text.
-              setDraft(event.currentTarget.value.replace(/^\s*#+/, ""));
+              // The prefix is fixed in front of the text.
+              setDraft(
+                event.currentTarget.value.replace(
+                  prefix === "#" ? /^\s*#+/ : /^\s*@+/,
+                  "",
+                ),
+              );
               setExpanded(true);
               setActive(-1);
             }}
@@ -266,6 +286,7 @@ export function TagInput({
               id={optionId(index)}
               key={choice.created ? "" : choice.tag}
               onPick={add}
+              prefix={prefix}
             />
           ))}
         </ul>

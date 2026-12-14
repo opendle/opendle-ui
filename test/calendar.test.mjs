@@ -648,6 +648,22 @@ test("TagInput is a closed combobox after a fixed # and its add label", () => {
   );
 });
 
+test("TagInput with the @ prefix shows account handles", () => {
+  const markup = render(TagInput, {
+    value: ["elise"],
+    onChange: () => undefined,
+    label: "Collaborators",
+    removeLabel: "Remove",
+    prefix: "@",
+  });
+  assert.match(markup, />@elise</);
+  assert.match(
+    markup,
+    /<span aria-hidden="true" class="od-tag-input-hash">@<\/span>/,
+  );
+  assert.doesNotMatch(markup, /#/);
+});
+
 test("PostDetailDialog tags are editable only with onTagsChange", () => {
   const props = {
     open: true,
