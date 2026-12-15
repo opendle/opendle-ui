@@ -49,10 +49,14 @@ export interface CalendarItem {
     readonly targets: readonly CalendarItemTarget[];
     /** The comments and likes after the publication, on all networks. */
     readonly followUps?: readonly CalendarFollowUp[];
+    /** The account handles that the post invites, each with its `@`. */
+    readonly collaborators?: readonly string[];
 }
 export interface CalendarFollowUpLabels {
     readonly comment: string;
     readonly like: string;
+    /** The name of the collaborators mark. */
+    readonly collaborators?: string;
 }
 export interface CalendarBoardLabels {
     readonly board: string;

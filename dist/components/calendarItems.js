@@ -17,7 +17,11 @@ export const calendarBoardLabels = {
         cancelled: "Cancelled",
         deleted: "Deleted",
     },
-    followUps: { comment: "Comments", like: "Like" },
+    followUps: {
+        comment: "Comments",
+        like: "Like",
+        collaborators: "Collaborators",
+    },
     create: "New post",
 };
 const statePriority = [

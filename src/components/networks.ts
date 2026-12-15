@@ -27,3 +27,28 @@ export function networkLabel(network: NetworkName): string {
   const words = network.replaceAll(/[_-]+/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/** The profile address of each network, before the handle. */
+const profilePrefixes: Readonly<Record<string, string>> = {
+  bluesky: "https://bsky.app/profile/",
+  instagram: "https://www.instagram.com/",
+  threads: "https://www.threads.com/@",
+  tiktok: "https://www.tiktok.com/@",
+  x: "https://x.com/",
+  youtube: "https://www.youtube.com/@",
+};
+
+/**
+ * The public profile address of an account handle, or `null` when the
+ * network has no stable address for a handle. The handle can start with `@`.
+ */
+export function profileUrl(
+  network: NetworkName,
+  handle: string,
+): string | null {
+  const prefix = profilePrefixes[network];
+  const bare = handle.trim().replace(/^@+/, "");
+  if (prefix === undefined || bare === "") return null;
+  const path = encodeURIComponent(bare);
+  return network === "instagram" ? `${prefix}${path}/` : `${prefix}${path}`;
+}

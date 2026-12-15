@@ -518,3 +518,13 @@
     --od-network-size: 28px;
   }
 }
+
+.od-post-detail-target-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 3px;
+  color: var(--od-color-muted);
+  font-size: 0.78125rem;
+}

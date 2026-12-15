@@ -59,8 +59,10 @@ export {
 export {
   networkLabel,
   networkNames,
+  profileUrl,
   type NetworkName,
 } from "./components/networks.js";
+export { HandleList, type HandleListProps } from "./components/HandleList.js";
 
 /** Shared token names. Values are defined in styles/tokens.css. */
 export const designTokens = {

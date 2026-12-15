@@ -61,6 +61,8 @@ export interface PostDetailTarget {
   readonly canReschedule?: boolean;
   /** Not shown: a channel that cannot change its time has no button. */
   readonly scheduleDisabledReason?: string;
+  /** More facts of the channel under its state, for example its collaborators. */
+  readonly detail?: ReactNode;
 }
 
 export interface PostDetailDialogProps {
@@ -438,6 +440,9 @@ function TargetRow({
       <div className="od-post-detail-target-copy">
         <span className="od-post-detail-target-name">{target.name}</span>
         <span className="od-post-detail-target-meta">{meta}</span>
+        {target.detail ? (
+          <div className="od-post-detail-target-detail">{target.detail}</div>
+        ) : null}
         {failed && target.error ? (
           <p className="od-post-detail-target-error">{target.error}</p>
         ) : null}

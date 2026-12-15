@@ -36,6 +36,8 @@ export interface PostDetailTarget {
     readonly canReschedule?: boolean;
     /** Not shown: a channel that cannot change its time has no button. */
     readonly scheduleDisabledReason?: string;
+    /** More facts of the channel under its state, for example its collaborators. */
+    readonly detail?: ReactNode;
 }
 export interface PostDetailDialogProps {
     readonly open: boolean;

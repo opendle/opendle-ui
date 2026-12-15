@@ -342,7 +342,15 @@ time again. Web addresses in the text are links (`LinkedText`, `textParts`).
 Targets with the same text and media share one version tab. Wrap each
 part that the host adds in `PostDetailSection`. With `onTagsChange`, the tags
 are a `TagInput` that suggests `tagSuggestions`; the host saves each change and
-gives the new `tags`. Without it, the tags are read-only.
+gives the new `tags`. Without it, the tags are read-only. A target `detail`
+shows under its state, for example the collaborators of the channel.
+
+`HandleList` shows account handles as `@handle`, in the case that the host
+gives, each one time in any case. `profileUrl(network, handle)` gives the
+profile address of a handle on Bluesky, Instagram, Threads, TikTok, X and
+YouTube, else `null`; `HandleList` makes a link of each handle that has one.
+A `CalendarItem` with `collaborators` shows a people mark with the follow-ups;
+its title lists the handles.
 
 Post composition parts: `ChannelAvatar` is the round channel picture with the
 network badge, in `small`, `default` or `large` size. `ChannelChip` is a pill

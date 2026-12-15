@@ -97,6 +97,11 @@ export function CalendarEntry({
   const when = date === undefined ? time : `${date}, ${time}`;
   const state = calendarItemState(item);
   const marks = followUpMarks(item);
+  const collaborators = item.collaborators ?? [];
+  const people =
+    collaborators.length === 0
+      ? undefined
+      : `${followUpLabels.collaborators ?? "Collaborators"}: ${collaborators.join(", ")}`;
   const progress =
     item.progress?.sent === undefined && item.progress?.failed === undefined
       ? undefined
@@ -117,6 +122,7 @@ export function CalendarEntry({
         ...marks.map(
           (mark) => `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`,
         ),
+        people,
       ]
         .filter(Boolean)
         .join(", ")}
@@ -184,6 +190,15 @@ export function CalendarEntry({
                 {mark.count > 1 ? mark.count : null}
               </span>
             ))}
+            {people === undefined ? null : (
+              <span
+                className="od-calendar-item-follow-up od-calendar-item-collaborators"
+                title={people}
+              >
+                <Icon name="users" size={12} />
+                {collaborators.length > 1 ? collaborators.length : null}
+              </span>
+            )}
           </span>
           {progress === undefined ? null : (
             <span className="od-calendar-item-progress">

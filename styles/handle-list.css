@@ -1,0 +1,28 @@
+/* Account handles on one line: `@handle`, a link to the profile when known. */
+
+.od-handle-list {
+  display: inline-flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.od-handle {
+  color: var(--od-color-foreground);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+a.od-handle {
+  text-decoration: none;
+}
+
+a.od-handle:hover {
+  color: var(--od-color-brand-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

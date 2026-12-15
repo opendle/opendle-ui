@@ -16,4 +16,9 @@ export declare function isKnownNetwork(network: NetworkName): network is KnownNe
  * with a capital letter; a host that has a better label gives it itself.
  */
 export declare function networkLabel(network: NetworkName): string;
+/**
+ * The public profile address of an account handle, or `null` when the
+ * network has no stable address for a handle. The handle can start with `@`.
+ */
+export declare function profileUrl(network: NetworkName, handle: string): string | null;
 //# sourceMappingURL=networks.d.ts.map
