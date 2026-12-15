@@ -376,6 +376,13 @@ try {
               exact: true,
             })
             .waitFor();
+          // The sheet shows one row a link, not the bottom bar row.
+          const rows = await sheet
+            .locator("nav > .od-navigation-item")
+            .evaluateAll((items) =>
+              items.map((item) => item.getBoundingClientRect()),
+            );
+          assert.ok(rows[1].top >= rows[0].bottom);
           await audit(page, `${name}-channels`);
           await sheet
             .getByRole("link", {

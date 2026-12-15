@@ -9890,6 +9890,11 @@ html:has(.od-dialog:modal) {
     left: auto;
   }
 
+  /* The sheet keeps one column: the bottom bar row is for the sidebar only. */
+  .od-application-list .od-application-navigation {
+    display: grid;
+  }
+
   .od-application-list .od-navigation-item {
     width: auto;
     justify-content: flex-start;
