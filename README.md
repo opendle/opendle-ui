@@ -13,15 +13,15 @@ style sheet contains the tokens (`--od-*`), the self-hosted DM Sans and
 Playfair Display fonts, the base rules, and the component rules. It has a
 light and a dark theme that follow `prefers-color-scheme`.
 
-| Area                  | Components                                                                                                                                                             |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`                       |
-| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                     |
-| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`             |
-| Identity              | `SessionPage`, `SignInCard`, `ProviderSignInButton`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet` |
-| Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                                        |
-| Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                                     |
-| Marks                 | `Icon`, `NetworkIcon`, `DateTime`, `RelativeTime`, `formatRelativeTime`, `formatAge`                                                                                   |
+| Area                  | Components                                                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`                                            |
+| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                                          |
+| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`                                  |
+| Identity              | `SessionPage`, `SignInCard`, `ProviderSignInButton`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet`, `WorkspaceLinkGate` |
+| Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                                                             |
+| Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                                                          |
+| Marks                 | `Icon`, `NetworkIcon`, `DateTime`, `RelativeTime`, `formatRelativeTime`, `formatAge`                                                                                                        |
 
 `TextareaControl` grows with its text up to `maxHeight` (240 px by default).
 Set `maxHeight={null}` to show all lines. With `maxLength`, the field shows
@@ -770,6 +770,26 @@ OAuth access of agents. Without `onRevoke`, the rows have no revoke button,
 for example for a role that cannot revoke. `itemIcon` changes the key icon of the rows,
 `ApiTokenItem.lastUsedAt` shows the age of the last use (`null` shows
 `labels.neverUsed`), and `loading` shows a loading sign in place of the rows.
+
+## Workspace links
+
+A link that an app sends (an alert, a push message, an email) names the
+workspace of its target in the `workspace` query parameter. The backend adds
+it with `opendle.workspace_links.workspace_link` of opendle-lib, and
+`workspaceLink(path, workspaceId)` does the same in the browser: the
+parameter goes after the other parameters and before the `#fragment`, and a
+link that has one stays as it is.
+
+Put `WorkspaceLinkGate` around the signed-in app. Give it the
+`currentWorkspaceId`, the `workspaceIds` of the user, and an async
+`select(workspaceId)` that makes a workspace current. When the address names
+a workspace of the user that is not current, the gate calls `select` and
+waits; then it removes the parameter with `history.replaceState`, keeps the
+path, the other parameters and the hash, and shows its children. For a
+workspace of another user, it shows a no-access page with one button that
+continues in the current workspace. A host router can give its own
+`location` and `replace`. `title`, `failedTitle`, `continueLabel`,
+`loadingLabel`, and `loading` change the text and the loading state.
 
 ## Agent connection
 

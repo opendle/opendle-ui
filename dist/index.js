@@ -1,5 +1,7 @@
 export { browserPushRegistration, browserPushSubscription, subscribeBrowserPush, supportsBrowserPush, } from "./browserPush.js";
 export { solvePowChallenge, } from "./pow.js";
+export { workspaceLink } from "./workspaceLink.js";
+export { WorkspaceLinkGate, } from "./components/WorkspaceLinkGate.js";
 export { OrderedChoiceList, } from "./components/OrderedChoiceList.js";
 export { SkipLink } from "./components/SkipLink.js";
 export { CapabilityTag, } from "./components/CapabilityTag.js";

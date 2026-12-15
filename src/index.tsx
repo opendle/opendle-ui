@@ -11,6 +11,11 @@ export {
   type PowSolution,
   type SolvePowOptions,
 } from "./pow.js";
+export { workspaceLink } from "./workspaceLink.js";
+export {
+  WorkspaceLinkGate,
+  type WorkspaceLinkGateProps,
+} from "./components/WorkspaceLinkGate.js";
 export {
   OrderedChoiceList,
   type OrderedChoiceItem,

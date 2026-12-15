@@ -1,5 +1,7 @@
 export { browserPushRegistration, browserPushSubscription, subscribeBrowserPush, supportsBrowserPush, type BrowserPushSubscription, } from "./browserPush.js";
 export { solvePowChallenge, type PowChallenge, type PowSolution, type SolvePowOptions, } from "./pow.js";
+export { workspaceLink } from "./workspaceLink.js";
+export { WorkspaceLinkGate, type WorkspaceLinkGateProps, } from "./components/WorkspaceLinkGate.js";
 export { OrderedChoiceList, type OrderedChoiceItem, type OrderedChoiceListProps, } from "./components/OrderedChoiceList.js";
 export { SkipLink, type SkipLinkProps } from "./components/SkipLink.js";
 export { CapabilityTag, type CapabilityTagProps, type CapabilityTagTone, } from "./components/CapabilityTag.js";
