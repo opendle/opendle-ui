@@ -7,27 +7,37 @@ import { useAnchoredListbox } from "./useAnchoredListbox.js";
 const noTags = [];
 /** The approximate height of one option, for the first placement. */
 const optionHeight = 34;
+/**
+ * The tag of a text without its prefix. A `#` tag is lower case, with `-` for
+ * spaces. An `@` handle keeps its case.
+ */
 function clean(text, prefix) {
     const bare = text.trim().replace(prefix === "#" ? /^#+/ : /^@+/, "");
-    return (prefix === "#" ? bare.replace(/\s+/g, "-") : bare).toLowerCase();
+    return prefix === "#" ? bare.replace(/\s+/g, "-").toLowerCase() : bare;
+}
+/** The comparison key of a tag: the same tag in any case gives one key. */
+function tagKey(text, prefix) {
+    return clean(text, prefix).toLowerCase();
 }
 /**
  * The known tags that contain the text, the tags that start with it first,
  * then the typed tag when it is new.
  */
-function tagChoices(suggestions, value, query, prefix, details) {
-    const offered = [...new Set(suggestions)].filter((tag) => !value.includes(tag));
-    const starts = offered.filter((tag) => clean(tag, prefix).startsWith(query));
+function tagChoices(suggestions, value, typed, prefix, details) {
+    const query = typed.toLowerCase();
+    const taken = new Set(value.map((tag) => tagKey(tag, prefix)));
+    const offered = [...new Set(suggestions)].filter((tag) => !taken.has(tagKey(tag, prefix)));
+    const starts = offered.filter((tag) => tagKey(tag, prefix).startsWith(query));
     const contains = offered.filter((tag) => !starts.includes(tag) &&
-        (clean(tag, prefix).includes(query) ||
+        (tagKey(tag, prefix).includes(query) ||
             (details?.[tag] ?? "").toLowerCase().includes(query)));
     const found = [...starts, ...contains];
     const creates = query !== "" &&
-        !value.includes(query) &&
-        !found.some((tag) => clean(tag, prefix) === query);
+        !taken.has(query) &&
+        !found.some((tag) => tagKey(tag, prefix) === query);
     return [
         ...found.map((tag) => ({ tag, created: false })),
-        ...(creates ? [{ tag: query, created: true }] : []),
+        ...(creates ? [{ tag: typed, created: true }] : []),
     ];
 }
 /** One known tag in its colour, or the option that creates the typed tag. */
@@ -50,9 +60,9 @@ export function TagInput({ addLabel = "add tag", className, colors, createLabel 
     const listId = useId();
     const entryRef = useRef(null);
     const listRef = useRef(null);
-    const query = clean(draft, prefix);
+    const typed = clean(draft, prefix);
     const full = value.length >= max;
-    const choices = tagChoices(suggestions, value, query, prefix, details);
+    const choices = tagChoices(suggestions, value, typed, prefix, details);
     const open = !disabled && !full && expanded && choices.length > 0;
     const current = open && active < choices.length ? active : -1;
     const optionId = (index) => `${listId}-${String(index)}`;
@@ -67,9 +77,11 @@ export function TagInput({ addLabel = "add tag", className, colors, createLabel 
         close();
         if (tag === "" || full)
             return;
-        const known = suggestions.find((entry) => clean(entry, prefix) === tag) ?? tag;
-        if (!value.includes(known))
+        const key = tagKey(tag, prefix);
+        const known = suggestions.find((entry) => tagKey(entry, prefix) === key) ?? tag;
+        if (!value.some((entry) => tagKey(entry, prefix) === key)) {
             onChange([...value, known]);
+        }
     }
     function move(event, down) {
         if (choices.length === 0)

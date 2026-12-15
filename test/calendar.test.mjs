@@ -657,6 +657,14 @@ test("TagInput with the @ prefix shows account handles", () => {
     prefix: "@",
   });
   assert.match(markup, />@elise</);
+  const cased = render(TagInput, {
+    value: ["ClaireVoyer"],
+    onChange: () => undefined,
+    label: "Account",
+    removeLabel: "Remove",
+    prefix: "@",
+  });
+  assert.match(cased, />@ClaireVoyer</);
   assert.match(
     markup,
     /<span aria-hidden="true" class="od-tag-input-hash">@<\/span>/,

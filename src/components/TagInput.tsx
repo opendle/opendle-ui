@@ -49,9 +49,18 @@ const noTags: readonly string[] = [];
 /** The approximate height of one option, for the first placement. */
 const optionHeight = 34;
 
+/**
+ * The tag of a text without its prefix. A `#` tag is lower case, with `-` for
+ * spaces. An `@` handle keeps its case.
+ */
 function clean(text: string, prefix: "#" | "@"): string {
   const bare = text.trim().replace(prefix === "#" ? /^#+/ : /^@+/, "");
-  return (prefix === "#" ? bare.replace(/\s+/g, "-") : bare).toLowerCase();
+  return prefix === "#" ? bare.replace(/\s+/g, "-").toLowerCase() : bare;
+}
+
+/** The comparison key of a tag: the same tag in any case gives one key. */
+function tagKey(text: string, prefix: "#" | "@"): string {
+  return clean(text, prefix).toLowerCase();
 }
 
 /**
@@ -61,28 +70,30 @@ function clean(text: string, prefix: "#" | "@"): string {
 function tagChoices(
   suggestions: readonly string[],
   value: readonly string[],
-  query: string,
+  typed: string,
   prefix: "#" | "@",
   details: Readonly<Record<string, string>> | undefined,
 ): readonly Choice[] {
+  const query = typed.toLowerCase();
+  const taken = new Set(value.map((tag) => tagKey(tag, prefix)));
   const offered = [...new Set(suggestions)].filter(
-    (tag) => !value.includes(tag),
+    (tag) => !taken.has(tagKey(tag, prefix)),
   );
-  const starts = offered.filter((tag) => clean(tag, prefix).startsWith(query));
+  const starts = offered.filter((tag) => tagKey(tag, prefix).startsWith(query));
   const contains = offered.filter(
     (tag) =>
       !starts.includes(tag) &&
-      (clean(tag, prefix).includes(query) ||
+      (tagKey(tag, prefix).includes(query) ||
         (details?.[tag] ?? "").toLowerCase().includes(query)),
   );
   const found = [...starts, ...contains];
   const creates =
     query !== "" &&
-    !value.includes(query) &&
-    !found.some((tag) => clean(tag, prefix) === query);
+    !taken.has(query) &&
+    !found.some((tag) => tagKey(tag, prefix) === query);
   return [
     ...found.map((tag) => ({ tag, created: false })),
-    ...(creates ? [{ tag: query, created: true }] : []),
+    ...(creates ? [{ tag: typed, created: true }] : []),
   ];
 }
 
@@ -163,9 +174,9 @@ export function TagInput({
   const listId = useId();
   const entryRef = useRef<HTMLLabelElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const query = clean(draft, prefix);
+  const typed = clean(draft, prefix);
   const full = value.length >= max;
-  const choices = tagChoices(suggestions, value, query, prefix, details);
+  const choices = tagChoices(suggestions, value, typed, prefix, details);
   const open = !disabled && !full && expanded && choices.length > 0;
   const current = open && active < choices.length ? active : -1;
   const optionId = (index: number) => `${listId}-${String(index)}`;
@@ -188,9 +199,12 @@ export function TagInput({
     setDraft("");
     close();
     if (tag === "" || full) return;
+    const key = tagKey(tag, prefix);
     const known =
-      suggestions.find((entry) => clean(entry, prefix) === tag) ?? tag;
-    if (!value.includes(known)) onChange([...value, known]);
+      suggestions.find((entry) => tagKey(entry, prefix) === key) ?? tag;
+    if (!value.some((entry) => tagKey(entry, prefix) === key)) {
+      onChange([...value, known]);
+    }
   }
 
   function move(event: KeyboardEvent<HTMLInputElement>, down: boolean) {
