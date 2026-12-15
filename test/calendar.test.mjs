@@ -126,6 +126,59 @@ test("the month view groups one entry with a badge for each network", () => {
   assert.match(markup, /data-outside="true"[^>]*data-today="false"/);
 });
 
+test("the month grid marks the edges between two months", () => {
+  const edges = (props) => {
+    const markup = render(CalendarBoard, {
+      today: "2026-11-14",
+      items: [],
+      onSelect: () => undefined,
+      ...props,
+    });
+    const days = [
+      ...markup.matchAll(
+        /<li class="od-calendar-day"([^>]*)><time[^>]*dateTime="([^"]+)"/g,
+      ),
+    ];
+    const pick = (name) =>
+      days
+        .filter(([, attrs]) => attrs.includes(`${name}="true"`))
+        .map(([, , day]) => day);
+    return {
+      end: pick("data-month-end"),
+      below: pick("data-month-end-below"),
+      markup,
+    };
+  };
+  // The grid is 2026-10-26 to 2026-12-06. A day without a next day or a day
+  // under it in the grid has no edge.
+  const month = edges({ mode: "month", anchor: "2026-11-14" });
+  assert.deepEqual(month.end, ["2026-10-31", "2026-11-30"]);
+  assert.deepEqual(month.below, [
+    "2026-10-26",
+    "2026-10-27",
+    "2026-10-28",
+    "2026-10-29",
+    "2026-10-30",
+    "2026-10-31",
+    "2026-11-24",
+    "2026-11-25",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-28",
+    "2026-11-29",
+  ]);
+  // The week table marks the column of the first day of a month, except the
+  // first column.
+  const week = edges({ mode: "week", anchor: "2026-12-01" });
+  assert.deepEqual(week.end, ["2026-11-30"]);
+  assert.deepEqual(week.below, []);
+  assert.equal(week.markup.match(/data-month-start="true"/g).length, 49);
+  assert.doesNotMatch(
+    edges({ mode: "week", anchor: "2026-06-01" }).markup,
+    /data-month-start="true"/,
+  );
+});
+
 test("an entry shows its comments and like with their most urgent state", () => {
   const markup = render(CalendarBoard, {
     mode: "month",

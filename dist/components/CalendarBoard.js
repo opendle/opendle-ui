@@ -155,15 +155,20 @@ function useMonthScroll({ anchor, continuous, drag, groups, mode, onMonthRangeCh
     }, [drag.dragging]);
     return { days, scroll: { ref: attach, onScroll, tabIndex: 0 } };
 }
+/** The day exists and is in another `YYYY-MM` month. */
+function otherMonth(day, month) {
+    return day !== undefined && day.slice(0, 7) !== month;
+}
 function Grid(props) {
     const { anchor, continuous, drag, formats, groups, labels, mode, onCreate, onSelect, renderItem, today, } = props;
     const { days, scroll } = useMonthScroll(props);
     const anchorMonth = anchor.slice(0, 7);
     const hasItems = days.some((day) => groups.has(day));
-    return (_jsxs(_Fragment, { children: [_jsx("div", { "aria-hidden": "true", className: "od-calendar-weekdays", children: days.slice(0, 7).map((day) => (_jsx("span", { children: formats.weekday.format(calendarDayDate(day)) }, day))) }), _jsx("ol", { className: "od-calendar-grid", ...(continuous ? scroll : {}), children: days.map((day) => {
+    return (_jsxs(_Fragment, { children: [_jsx("div", { "aria-hidden": "true", className: "od-calendar-weekdays", children: days.slice(0, 7).map((day) => (_jsx("span", { children: formats.weekday.format(calendarDayDate(day)) }, day))) }), _jsx("ol", { className: "od-calendar-grid", ...(continuous ? scroll : {}), children: days.map((day, index) => {
                     const date = calendarDayDate(day);
                     const items = groups.get(day) ?? [];
-                    return (_jsxs("li", { className: "od-calendar-day", "data-empty": items.length === 0, "data-month-start": (continuous && date.getDate() === 1) || undefined, "data-outside": !continuous &&
+                    const month = day.slice(0, 7);
+                    return (_jsxs("li", { className: "od-calendar-day", "data-empty": items.length === 0, "data-month-end": otherMonth(days[index + 1], month) || undefined, "data-month-end-below": otherMonth(days[index + 7], month) || undefined, "data-month-start": (continuous && date.getDate() === 1) || undefined, "data-outside": !continuous &&
                             mode === "month" &&
                             day.slice(0, 7) !== anchorMonth, "data-past": day < today, "data-today": day === today, ...drag.target(day, formats.time), children: [_jsxs("time", { "aria-current": day === today ? "date" : undefined, "aria-label": formats.fullDay.format(date), className: "od-calendar-day-head", dateTime: day, children: [_jsx("span", { className: "od-calendar-day-weekday", children: formats.weekday.format(date) }), _jsx("span", { className: "od-calendar-day-number", children: date.getDate() }), continuous ? (_jsx("span", { className: "od-calendar-month-label", children: formats.shortMonth.format(date) })) : null] }), onCreate === undefined || day < today ? null : (_jsx("button", { "aria-label": `${labels.create ?? "New post"}: ${formats.fullDay.format(date)}`, className: "od-calendar-create", onClick: () => {
                                     onCreate(day);

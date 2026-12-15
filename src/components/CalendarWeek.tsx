@@ -47,6 +47,11 @@ function slotOf(item: CalendarItem, timeZone?: string): number {
   return start.hour * 2 + (start.minute >= 30 ? 1 : 0);
 }
 
+/** The day starts a month and is not the first column of the week. */
+function monthStart(day: string, days: readonly string[]): boolean {
+  return day.endsWith("-01") && day !== days[0];
+}
+
 /**
  * One week against a time axis of 24 hours. A row is one half hour. A row
  * grows with its entries, and a row without entries stays thin.
@@ -85,6 +90,7 @@ export function CalendarWeek({
               <th
                 aria-current={day === today ? "date" : undefined}
                 aria-label={formats.fullDay.format(date)}
+                data-month-start={monthStart(day, days) || undefined}
                 data-today={day === today}
                 key={day}
                 scope="col"
@@ -137,6 +143,7 @@ export function CalendarWeek({
                   day < today || (day === today && onToday && slot < nowSlot);
                 return (
                   <td
+                    data-month-start={monthStart(day, days) || undefined}
                     data-now={current || undefined}
                     data-past={past}
                     data-today={day === today}

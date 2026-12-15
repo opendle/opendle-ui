@@ -293,6 +293,11 @@ interface GridProps {
   readonly renderItem: CalendarItemRenderer | undefined;
 }
 
+/** The day exists and is in another `YYYY-MM` month. */
+function otherMonth(day: string | undefined, month: string): boolean {
+  return day !== undefined && day.slice(0, 7) !== month;
+}
+
 function Grid(props: GridProps) {
   const {
     anchor,
@@ -318,13 +323,18 @@ function Grid(props: GridProps) {
         ))}
       </div>
       <ol className="od-calendar-grid" {...(continuous ? scroll : {})}>
-        {days.map((day) => {
+        {days.map((day, index) => {
           const date = calendarDayDate(day);
           const items = groups.get(day) ?? [];
+          const month = day.slice(0, 7);
           return (
             <li
               className="od-calendar-day"
               data-empty={items.length === 0}
+              data-month-end={otherMonth(days[index + 1], month) || undefined}
+              data-month-end-below={
+                otherMonth(days[index + 7], month) || undefined
+              }
               data-month-start={
                 (continuous && date.getDate() === 1) || undefined
               }

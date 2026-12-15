@@ -9,6 +9,10 @@ function slotOf(item, timeZone) {
     const start = timeZoneParts(new Date(item.start), timeZone);
     return start.hour * 2 + (start.minute >= 30 ? 1 : 0);
 }
+/** The day starts a month and is not the first column of the week. */
+function monthStart(day, days) {
+    return day.endsWith("-01") && day !== days[0];
+}
 /**
  * One week against a time axis of 24 hours. A row is one half hour. A row
  * grows with its entries, and a row without entries stays thin.
@@ -24,7 +28,7 @@ export function CalendarWeek({ anchor, drag, formats, groups, labels, now, onCre
     const nowPart = (nowParts.minute % 30) / 30;
     return (_jsxs("table", { className: "od-calendar-week", children: [_jsx("thead", { children: _jsxs("tr", { children: [_jsx("th", { className: "od-calendar-week-corner", scope: "col", children: _jsx("span", { className: "od-visually-hidden", children: labels.time }) }), days.map((day) => {
                             const date = calendarDayDate(day);
-                            return (_jsxs("th", { "aria-current": day === today ? "date" : undefined, "aria-label": formats.fullDay.format(date), "data-today": day === today, scope: "col", children: [_jsxs("span", { className: "od-calendar-day-head", children: [_jsx("span", { className: "od-calendar-week-weekday", children: formats.weekday.format(date) }), _jsx("span", { className: "od-calendar-day-number", children: date.getDate() })] }), onCreate === undefined || day < today ? null : (_jsx("button", { "aria-label": `${labels.create ?? "New post"}: ${formats.fullDay.format(date)}`, className: "od-calendar-create", onClick: () => {
+                            return (_jsxs("th", { "aria-current": day === today ? "date" : undefined, "aria-label": formats.fullDay.format(date), "data-month-start": monthStart(day, days) || undefined, "data-today": day === today, scope: "col", children: [_jsxs("span", { className: "od-calendar-day-head", children: [_jsx("span", { className: "od-calendar-week-weekday", children: formats.weekday.format(date) }), _jsx("span", { className: "od-calendar-day-number", children: date.getDate() })] }), onCreate === undefined || day < today ? null : (_jsx("button", { "aria-label": `${labels.create ?? "New post"}: ${formats.fullDay.format(date)}`, className: "od-calendar-create", onClick: () => {
                                             onCreate(day);
                                         }, title: labels.create ?? "New post", type: "button", children: _jsx(Icon, { name: "plus", size: 14 }) }))] }, day));
                         })] }) }), _jsx("tbody", { children: halfHours.map((slot) => {
@@ -34,7 +38,7 @@ export function CalendarWeek({ anchor, drag, formats, groups, labels, now, onCre
                                 const current = day === today && onToday && slot === nowSlot;
                                 const entries = (groups.get(day) ?? []).filter((item) => slotOf(item, timeZone) === slot);
                                 const past = day < today || (day === today && onToday && slot < nowSlot);
-                                return (_jsxs("td", { "data-now": current || undefined, "data-past": past, "data-today": day === today, ...drag.target(day, formats.time, slot), style: current
+                                return (_jsxs("td", { "data-month-start": monthStart(day, days) || undefined, "data-now": current || undefined, "data-past": past, "data-today": day === today, ...drag.target(day, formats.time, slot), style: current
                                         ? {
                                             "--od-calendar-now": `${String(Math.round(nowPart * 1000) / 10)}%`,
                                         }

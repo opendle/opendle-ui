@@ -9406,6 +9406,27 @@ html:has(.od-dialog:modal) {
   background: color-mix(in srgb, var(--od-color-sunken) 45%, transparent);
 }
 
+/* A thick line separates the days of two months. */
+.od-calendar {
+  --od-calendar-month-edge: 2px solid var(--od-color-border-strong);
+}
+
+@media (min-width: 721px) {
+  .od-calendar-day[data-month-end]:not(:nth-child(7n)) {
+    border-right: var(--od-calendar-month-edge);
+  }
+
+  .od-calendar-day[data-month-end-below] {
+    border-bottom: var(--od-calendar-month-edge);
+  }
+}
+
+@media (max-width: 720px) {
+  .od-calendar-grid .od-calendar-day[data-month-end] {
+    border-bottom: var(--od-calendar-month-edge);
+  }
+}
+
 .od-calendar-day-head {
   display: flex;
   height: 24px;
@@ -10489,6 +10510,10 @@ html:has(.od-dialog:modal) {
 
 .od-calendar-week tbody tr[data-half="true"] td {
   border-top: 1px dashed var(--od-color-border);
+}
+
+.od-calendar-week :is(th, td)[data-month-start] {
+  border-left: var(--od-calendar-month-edge);
 }
 
 .od-calendar-week tbody td[data-today="true"] {
