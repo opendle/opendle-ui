@@ -791,6 +791,12 @@ continues in the current workspace. A host router can give its own
 `location` and `replace`. `title`, `failedTitle`, `continueLabel`,
 `loadingLabel`, and `loading` change the text and the loading state.
 
+`saveReturnPage()` keeps the path and query of the page in session storage
+before the browser leaves for an external sign-in.
+`restoreReturnPage()` opens that page again after the return with
+`history.replaceState`, keeps the hash of the return address, and forgets
+it. It opens only a local path. Both take an optional storage key.
+
 ## Agent connection
 
 `McpConnectGuide` helps a user connect an agent to a remote MCP server. It

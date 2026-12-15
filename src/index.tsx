@@ -12,6 +12,7 @@ export {
   type SolvePowOptions,
 } from "./pow.js";
 export { workspaceLink } from "./workspaceLink.js";
+export { restoreReturnPage, saveReturnPage } from "./returnPage.js";
 export {
   WorkspaceLinkGate,
   type WorkspaceLinkGateProps,
