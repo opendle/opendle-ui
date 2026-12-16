@@ -95,8 +95,8 @@ export function ActionMenu({ align = "end", className, disabled = false, icon, i
                 }, ref: buttonRef, title: label, type: "button", children: icon ?? _jsx(Icon, { name: "more" }) }), open ? (_jsx("div", { "aria-label": label, className: "od-action-menu-panel", id: menuId, onKeyDown: keyDown, ref: attachMenu, role: "menu", tabIndex: -1, children: items.map((item) => item.href === undefined ? (_jsxs("button", { "aria-checked": item.checked, className: "od-action-menu-item", "data-tone": item.tone ?? "default", onClick: () => {
                         close(true);
                         item.onSelect?.();
-                    }, role: item.checked === undefined ? "menuitem" : "menuitemradio", tabIndex: -1, type: "button", children: [item.icon, _jsx("span", { children: item.label }), item.checked === true ? (_jsx(Icon, { className: "od-action-menu-check", name: "check", size: 15 })) : null] }, item.id)) : (_jsxs("a", { className: "od-action-menu-item", "data-tone": item.tone ?? "default", href: item.href, onClick: () => {
+                    }, role: item.checked === undefined ? "menuitem" : "menuitemradio", tabIndex: -1, type: "button", children: [item.icon, _jsx("span", { className: "od-action-menu-label", children: item.label }), item.checked === true ? (_jsx(Icon, { className: "od-action-menu-check", name: "check", size: 15 })) : null] }, item.id)) : (_jsxs("a", { className: "od-action-menu-item", "data-tone": item.tone ?? "default", href: item.href, onClick: () => {
                         setOpen(false);
-                    }, role: "menuitem", tabIndex: -1, children: [item.icon, _jsx("span", { children: item.label })] }, item.id))) })) : null] }));
+                    }, role: "menuitem", tabIndex: -1, children: [item.icon, _jsx("span", { className: "od-action-menu-label", children: item.label })] }, item.id))) })) : null] }));
 }
 //# sourceMappingURL=ActionMenu.js.map

@@ -46,7 +46,7 @@
   cursor: pointer;
 }
 
-.od-action-menu-item > span {
+.od-action-menu-label {
   min-width: 0;
   flex: 1;
   display: -webkit-box;

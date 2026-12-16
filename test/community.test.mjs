@@ -615,6 +615,7 @@ test("a reply box with two accounts has a menu that names the first account", ()
   });
   assert.match(markup, /class="od-action-menu od-reply-account"/);
   assert.match(markup, /aria-label="Reply as Studio"/);
+  assert.match(markup, /class="od-avatar" data-shape="circle"/);
   const single = render(Conversation, {
     messages: [message("a")],
     selectedId: "a",

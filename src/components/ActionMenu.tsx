@@ -187,7 +187,7 @@ export function ActionMenu({
                 type="button"
               >
                 {item.icon}
-                <span>{item.label}</span>
+                <span className="od-action-menu-label">{item.label}</span>
                 {item.checked === true ? (
                   <Icon
                     className="od-action-menu-check"
@@ -209,7 +209,7 @@ export function ActionMenu({
                 tabIndex={-1}
               >
                 {item.icon}
-                <span>{item.label}</span>
+                <span className="od-action-menu-label">{item.label}</span>
               </a>
             ),
           )}

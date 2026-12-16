@@ -164,11 +164,23 @@ export function ReplyComposer({
               align="start"
               className="od-reply-account"
               disabled={send.pending}
-              icon={<Avatar name={account.name} src={account.avatarUrl} />}
+              icon={
+                <Avatar
+                  name={account.name}
+                  shape="circle"
+                  src={account.avatarUrl}
+                />
+              }
               items={accounts.map((entry) => ({
                 id: entry.id,
                 label: entry.name,
-                icon: <Avatar name={entry.name} src={entry.avatarUrl} />,
+                icon: (
+                  <Avatar
+                    name={entry.name}
+                    shape="circle"
+                    src={entry.avatarUrl}
+                  />
+                ),
                 checked: entry.id === account.id,
                 onSelect: () => {
                   setAccountId(entry.id);

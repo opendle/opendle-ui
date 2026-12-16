@@ -61,10 +61,10 @@ export function ReplyComposer({ accounts = noAccounts, emoji, errorMessage, labe
                         areaRef.current?.focus();
                     }, type: "button", children: suggestion }, suggestion))) })), _jsxs("div", { className: "od-reply-field", "data-invalid": tooLong, children: [_jsx(AutoGrowTextarea, { "aria-label": label, className: "od-reply-text", disabled: send.pending, onChange: (event) => {
                             setText(event.currentTarget.value);
-                        }, maxHeight: null, onKeyDown: keyDown, ref: focusEnd, rows: 2, value: text }), _jsxs("div", { className: "od-reply-foot", children: [account === null || accounts.length < 2 ? null : (_jsx(ActionMenu, { align: "start", className: "od-reply-account", disabled: send.pending, icon: _jsx(Avatar, { name: account.name, src: account.avatarUrl }), items: accounts.map((entry) => ({
+                        }, maxHeight: null, onKeyDown: keyDown, ref: focusEnd, rows: 2, value: text }), _jsxs("div", { className: "od-reply-foot", children: [account === null || accounts.length < 2 ? null : (_jsx(ActionMenu, { align: "start", className: "od-reply-account", disabled: send.pending, icon: _jsx(Avatar, { name: account.name, shape: "circle", src: account.avatarUrl }), items: accounts.map((entry) => ({
                                     id: entry.id,
                                     label: entry.name,
-                                    icon: _jsx(Avatar, { name: entry.name, src: entry.avatarUrl }),
+                                    icon: (_jsx(Avatar, { name: entry.name, shape: "circle", src: entry.avatarUrl })),
                                     checked: entry.id === account.id,
                                     onSelect: () => {
                                         setAccountId(entry.id);
