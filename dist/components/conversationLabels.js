@@ -7,6 +7,7 @@ export const conversationLabels = {
     emoji: "Emoji",
     suggestions: "Suggestions",
     replyTo: "Reply to",
+    replyAs: "Reply as",
     open: "Open",
 };
 /** The emoji of the picker, most used first. */

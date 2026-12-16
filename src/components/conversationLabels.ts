@@ -40,6 +40,8 @@ export interface ConversationLabels {
   readonly emoji: string;
   readonly suggestions: string;
   readonly replyTo: string;
+  /** The name of the menu that selects the account of a reply. */
+  readonly replyAs: string;
   readonly open: string;
 }
 
@@ -52,6 +54,7 @@ export const conversationLabels: ConversationLabels = {
   emoji: "Emoji",
   suggestions: "Suggestions",
   replyTo: "Reply to",
+  replyAs: "Reply as",
   open: "Open",
 };
 

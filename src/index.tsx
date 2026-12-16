@@ -446,6 +446,7 @@ export {
 } from "./components/InboxList.js";
 export {
   ReplyComposer,
+  type ReplyAccount,
   type ReplyComposerProps,
 } from "./components/ReplyComposer.js";
 export {

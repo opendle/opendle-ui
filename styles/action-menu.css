@@ -57,6 +57,11 @@
   overflow-wrap: anywhere;
 }
 
+.od-action-menu-check {
+  flex: none;
+  color: var(--od-color-brand-text);
+}
+
 .od-action-menu-item > .od-icon:first-child {
   color: var(--od-color-muted);
 }

@@ -7,6 +7,11 @@ export interface ActionMenuItem {
     readonly tone?: "default" | "danger";
     /** Go to this address. Without it, the item calls `onSelect`. */
     readonly href?: string;
+    /**
+     * With it, the item is one choice of a group, and the selected choice has
+     * a check mark.
+     */
+    readonly checked?: boolean;
     readonly onSelect?: () => void;
 }
 export interface ActionMenuProps {

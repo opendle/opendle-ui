@@ -111,7 +111,9 @@ browser tab, it renders nothing.
 
 `ActionMenu` is a "more actions" icon button for one object, for example a
 row. Its menu has buttons (`onSelect`) and links (`href`); set
-`tone: "danger"` on an action that removes something. The arrow keys, Home and
+`tone: "danger"` on an action that removes something. Set `checked` on the
+items of a choice: the selected item has a check mark, and the menu opens at
+it. The arrow keys, Home and
 End move in the menu. Escape returns the focus to the button. The menu is fixed
 to the window, so a container that hides its overflow does not cut it.
 
@@ -169,7 +171,9 @@ character counter; Enter sends and Shift+Enter adds a line). With `onIgnore`,
 a new message has its `Ignore` button next to the send button, and a narrow
 box shows only its icon. A message that cannot have a reply box keeps an
 ignore icon in its action row. A `translation` of a message shows below its
-text, with its `lang`. The emoji
+text, with its `lang`. With two or more `replyAccounts`, the reply box has a
+`Reply as` menu with their pictures; the first account is the default, and
+`onReply` gets the selected account. The emoji
 picker has a search field: each word matches the start of a word of an
 emoji, and Enter takes the first. `ConversationPost` shows the first six
 lines of a long text, with a More button for all of it. `InboxList` lists

@@ -21,6 +21,11 @@ export interface ActionMenuItem {
   readonly tone?: "default" | "danger";
   /** Go to this address. Without it, the item calls `onSelect`. */
   readonly href?: string;
+  /**
+   * With it, the item is one choice of a group, and the selected choice has
+   * a check mark.
+   */
+  readonly checked?: boolean;
   readonly onSelect?: () => void;
 }
 
@@ -36,7 +41,7 @@ export interface ActionMenuProps {
   readonly className?: string;
 }
 
-const itemSelector = '[role="menuitem"]';
+const itemSelector = '[role^="menuitem"]';
 
 /**
  * A "more actions" button that opens a short menu of actions for one object.
@@ -91,9 +96,11 @@ export function ActionMenu({
 
   const attachMenu = useCallback((menu: HTMLDivElement | null) => {
     menuRef.current = menu;
-    menu
-      ?.querySelector<HTMLElement>(itemSelector)
-      ?.focus({ preventScroll: true });
+    // The menu opens at the selected choice, or else at the first item.
+    (
+      menu?.querySelector<HTMLElement>('[aria-checked="true"]') ??
+      menu?.querySelector<HTMLElement>(itemSelector)
+    )?.focus({ preventScroll: true });
   }, []);
 
   const close = (restoreFocus: boolean) => {
@@ -167,6 +174,7 @@ export function ActionMenu({
           {items.map((item) =>
             item.href === undefined ? (
               <button
+                aria-checked={item.checked}
                 className="od-action-menu-item"
                 data-tone={item.tone ?? "default"}
                 key={item.id}
@@ -174,12 +182,19 @@ export function ActionMenu({
                   close(true);
                   item.onSelect?.();
                 }}
-                role="menuitem"
+                role={item.checked === undefined ? "menuitem" : "menuitemradio"}
                 tabIndex={-1}
                 type="button"
               >
                 {item.icon}
                 <span>{item.label}</span>
+                {item.checked === true ? (
+                  <Icon
+                    className="od-action-menu-check"
+                    name="check"
+                    size={15}
+                  />
+                ) : null}
               </button>
             ) : (
               <a

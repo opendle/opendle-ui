@@ -1,6 +1,8 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 
+import { ActionMenu } from "./ActionMenu.js";
 import { AutoGrowTextarea } from "./AutoGrowTextarea.js";
+import { Avatar } from "./Avatar.js";
 import { Button } from "./Button.js";
 import { CharacterCount } from "./CharacterCount.js";
 import { characterCount } from "./characterLength.js";
@@ -10,6 +12,13 @@ import { Icon } from "./Icon.js";
 import { InlineAlert } from "./InlineAlert.js";
 import { SavedReplyPicker } from "./SavedReplyPicker.js";
 import { useAsyncAction } from "./useAsyncAction.js";
+
+/** An account that can send a reply. */
+export interface ReplyAccount {
+  readonly id: string;
+  readonly name: string;
+  readonly avatarUrl: string | null;
+}
 
 export interface ReplyComposerProps {
   /** The accessible name of the textarea. */
@@ -27,8 +36,16 @@ export interface ReplyComposerProps {
   readonly savedRepliesLabel?: string;
   /** The emoji that come first in the emoji picker. */
   readonly emoji?: readonly string[];
-  /** Send the text. A rejection keeps the text and shows the message. */
-  readonly onSend: (text: string) => Promise<void>;
+  /**
+   * The accounts that can send the reply. With two or more, a menu in the
+   * box selects one. The first account is the default.
+   */
+  readonly accounts?: readonly ReplyAccount[];
+  /**
+   * Send the text from the selected account, or from `null` without
+   * accounts. A rejection keeps the text and shows the message.
+   */
+  readonly onSend: (text: string, accountId: string | null) => Promise<void>;
   /** With it, a button next to the send button ignores the message. */
   readonly onIgnore?: () => void;
   readonly errorMessage: (error: unknown) => string | null;
@@ -42,6 +59,7 @@ export interface ReplyComposerProps {
 
 const noSuggestions: readonly string[] = [];
 const noSavedReplies: NonNullable<ReplyComposerProps["savedReplies"]> = [];
+const noAccounts: readonly ReplyAccount[] = [];
 
 /**
  * A reply box: suggestions, a textarea that grows, an emoji button, a
@@ -49,6 +67,7 @@ const noSavedReplies: NonNullable<ReplyComposerProps["savedReplies"]> = [];
  * sends. Shift+Enter adds a line.
  */
 export function ReplyComposer({
+  accounts = noAccounts,
   emoji,
   errorMessage,
   label,
@@ -64,6 +83,9 @@ export function ReplyComposer({
 }: ReplyComposerProps) {
   const prefix = mention === "" ? "" : `${mention} `;
   const [text, setText] = useState(prefix);
+  const [chosenAccount, setAccountId] = useState<string | null>(null);
+  const account =
+    accounts.find((entry) => entry.id === chosenAccount) ?? accounts[0] ?? null;
   const send = useAsyncAction(errorMessage, onError);
   const areaRef = useRef<HTMLTextAreaElement | null>(null);
   const length = characterCount(text);
@@ -79,7 +101,7 @@ export function ReplyComposer({
 
   const submit = () => {
     if (!ready || send.pending) return;
-    void send.run(() => onSend(text.trim()));
+    void send.run(() => onSend(text.trim(), account?.id ?? null));
   };
 
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -137,6 +159,25 @@ export function ReplyComposer({
           value={text}
         />
         <div className="od-reply-foot">
+          {account === null || accounts.length < 2 ? null : (
+            <ActionMenu
+              align="start"
+              className="od-reply-account"
+              disabled={send.pending}
+              icon={<Avatar name={account.name} src={account.avatarUrl} />}
+              items={accounts.map((entry) => ({
+                id: entry.id,
+                label: entry.name,
+                icon: <Avatar name={entry.name} src={entry.avatarUrl} />,
+                checked: entry.id === account.id,
+                onSelect: () => {
+                  setAccountId(entry.id);
+                  areaRef.current?.focus();
+                },
+              }))}
+              label={`${labels.replyAs} ${account.name}`}
+            />
+          )}
           <EmojiPicker
             disabled={send.pending}
             {...(emoji === undefined ? {} : { emoji })}

@@ -144,7 +144,7 @@ export { conversationEmoji, conversationLabels, type ConversationLabels, type Co
 export { ConversationPost, type ConversationPostProps, } from "./components/ConversationPost.js";
 export { EmojiPicker, type EmojiPickerProps, } from "./components/EmojiPicker.js";
 export { InboxList, type InboxEntry, type InboxListProps, } from "./components/InboxList.js";
-export { ReplyComposer, type ReplyComposerProps, } from "./components/ReplyComposer.js";
+export { ReplyComposer, type ReplyAccount, type ReplyComposerProps, } from "./components/ReplyComposer.js";
 export { CharacterCount, type CharacterCountProps, } from "./components/CharacterCount.js";
 export { characterCount } from "./components/characterLength.js";
 export { ChannelAvatar, type ChannelAvatarProps, } from "./components/ChannelAvatar.js";

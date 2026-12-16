@@ -10938,6 +10938,15 @@ button.od-message-action:hover {
   padding: 4px 6px 6px;
 }
 
+/* The menu that selects the account of a reply. */
+.od-reply-account {
+  --od-avatar-size: 24px;
+}
+
+.od-reply-account .od-action-menu-item {
+  --od-avatar-size: 22px;
+}
+
 .od-reply-counter {
   margin-left: auto;
   white-space: nowrap;

@@ -601,3 +601,25 @@ test("saved replies and host message actions are available in the conversation",
   );
   assert.match(markup, />Hide<\/button>/);
 });
+
+test("a reply box with two accounts has a menu that names the first account", () => {
+  const accounts = [
+    { id: "main", name: "Studio", avatarUrl: null },
+    { id: "artist", name: "Elise", avatarUrl: "/elise.png" },
+  ];
+  const markup = render(Conversation, {
+    messages: [message("a")],
+    selectedId: "a",
+    replyAccounts: accounts,
+    onReply: async () => undefined,
+  });
+  assert.match(markup, /class="od-action-menu od-reply-account"/);
+  assert.match(markup, /aria-label="Reply as Studio"/);
+  const single = render(Conversation, {
+    messages: [message("a")],
+    selectedId: "a",
+    replyAccounts: accounts.slice(0, 1),
+    onReply: async () => undefined,
+  });
+  assert.doesNotMatch(single, /od-reply-account/);
+});

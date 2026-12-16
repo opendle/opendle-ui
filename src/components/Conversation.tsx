@@ -13,7 +13,11 @@ import {
   type ConversationMessage,
 } from "./conversationLabels.js";
 import { Icon } from "./Icon.js";
-import { ReplyComposer, type ReplyComposerProps } from "./ReplyComposer.js";
+import {
+  ReplyComposer,
+  type ReplyAccount,
+  type ReplyComposerProps,
+} from "./ReplyComposer.js";
 
 export interface ConversationProps {
   readonly messages: readonly ConversationMessage[];
@@ -31,8 +35,17 @@ export interface ConversationProps {
   /** The emoji that come first in the emoji picker of a reply. */
   readonly emoji?: readonly string[];
   readonly messageActions?: (message: ConversationMessage) => ReactNode;
-  /** Without it, the messages have no reply box. */
-  readonly onReply?: (id: string, text: string) => Promise<void>;
+  /** The accounts that can send a reply. The first one is the default. */
+  readonly replyAccounts?: readonly ReplyAccount[];
+  /**
+   * Without it, the messages have no reply box. `accountId` is the selected
+   * reply account, or `null` without `replyAccounts`.
+   */
+  readonly onReply?: (
+    id: string,
+    text: string,
+    accountId: string | null,
+  ) => Promise<void>;
   /** With it, the reply link calls the host and no reply box opens. */
   readonly onReplyRequest?: (id: string) => void;
   readonly onLike?: (id: string, liked: boolean) => void;
@@ -71,6 +84,7 @@ export function Conversation({
   onReplyRequest,
   onRestore,
   post,
+  replyAccounts,
   selectedId = null,
   suggestions = noSuggestions,
   savedReplies,
@@ -237,6 +251,9 @@ export function Conversation({
                 {open ? (
                   <ReplyComposer
                     key={message.id}
+                    {...(replyAccounts === undefined
+                      ? {}
+                      : { accounts: replyAccounts })}
                     {...(emoji === undefined ? {} : { emoji })}
                     errorMessage={errorMessage}
                     {...(onError === undefined ? {} : { onError })}
@@ -244,8 +261,8 @@ export function Conversation({
                     labels={labels}
                     limit={limit}
                     mention={mention?.(message) ?? ""}
-                    onSend={async (text) => {
-                      await onReply(message.id, text);
+                    onSend={async (text, accountId) => {
+                      await onReply(message.id, text, accountId);
                       setOpenId(null);
                     }}
                     {...(onIgnore === undefined || message.state !== "new"

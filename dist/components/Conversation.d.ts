@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { type ConversationLabels, type ConversationMessage } from "./conversationLabels.js";
-import { type ReplyComposerProps } from "./ReplyComposer.js";
+import { type ReplyAccount, type ReplyComposerProps } from "./ReplyComposer.js";
 export interface ConversationProps {
     readonly messages: readonly ConversationMessage[];
     /** The message that the view opens at, with its reply box open. */
@@ -17,8 +17,13 @@ export interface ConversationProps {
     /** The emoji that come first in the emoji picker of a reply. */
     readonly emoji?: readonly string[];
     readonly messageActions?: (message: ConversationMessage) => ReactNode;
-    /** Without it, the messages have no reply box. */
-    readonly onReply?: (id: string, text: string) => Promise<void>;
+    /** The accounts that can send a reply. The first one is the default. */
+    readonly replyAccounts?: readonly ReplyAccount[];
+    /**
+     * Without it, the messages have no reply box. `accountId` is the selected
+     * reply account, or `null` without `replyAccounts`.
+     */
+    readonly onReply?: (id: string, text: string, accountId: string | null) => Promise<void>;
     /** With it, the reply link calls the host and no reply box opens. */
     readonly onReplyRequest?: (id: string) => void;
     readonly onLike?: (id: string, liked: boolean) => void;
@@ -37,5 +42,5 @@ export interface ConversationProps {
  * The comments of one post, or the messages of one thread, in order. One
  * message at a time has an open reply box.
  */
-export declare function Conversation({ className, emoji, errorMessage, labels, limit, mention, messages, onError, onIgnore, onLike, onReply, onReplyRequest, onRestore, post, selectedId, suggestions, savedReplies, savedRepliesLabel, messageActions, }: ConversationProps): import("react").JSX.Element;
+export declare function Conversation({ className, emoji, errorMessage, labels, limit, mention, messages, onError, onIgnore, onLike, onReply, onReplyRequest, onRestore, post, replyAccounts, selectedId, suggestions, savedReplies, savedRepliesLabel, messageActions, }: ConversationProps): import("react").JSX.Element;
 //# sourceMappingURL=Conversation.d.ts.map

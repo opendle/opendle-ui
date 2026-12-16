@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, } fro
 import { classes } from "./classes.js";
 import { Icon } from "./Icon.js";
 import { placePanel } from "./placePanel.js";
-const itemSelector = '[role="menuitem"]';
+const itemSelector = '[role^="menuitem"]';
 /**
  * A "more actions" button that opens a short menu of actions for one object.
  * The arrow keys, Home and End move in the menu. Escape closes it and returns
@@ -47,9 +47,9 @@ export function ActionMenu({ align = "end", className, disabled = false, icon, i
     }, [open]);
     const attachMenu = useCallback((menu) => {
         menuRef.current = menu;
-        menu
-            ?.querySelector(itemSelector)
-            ?.focus({ preventScroll: true });
+        // The menu opens at the selected choice, or else at the first item.
+        (menu?.querySelector('[aria-checked="true"]') ??
+            menu?.querySelector(itemSelector))?.focus({ preventScroll: true });
     }, []);
     const close = (restoreFocus) => {
         setOpen(false);
@@ -92,10 +92,10 @@ export function ActionMenu({ align = "end", className, disabled = false, icon, i
     };
     return (_jsxs("span", { className: classes("od-action-menu", className), ref: rootRef, children: [_jsx("button", { "aria-controls": open ? menuId : undefined, "aria-expanded": open, "aria-haspopup": "menu", "aria-label": label, className: "od-icon-button od-action-menu-button", disabled: disabled || items.length === 0, onClick: () => {
                     setOpen((value) => !value);
-                }, ref: buttonRef, title: label, type: "button", children: icon ?? _jsx(Icon, { name: "more" }) }), open ? (_jsx("div", { "aria-label": label, className: "od-action-menu-panel", id: menuId, onKeyDown: keyDown, ref: attachMenu, role: "menu", tabIndex: -1, children: items.map((item) => item.href === undefined ? (_jsxs("button", { className: "od-action-menu-item", "data-tone": item.tone ?? "default", onClick: () => {
+                }, ref: buttonRef, title: label, type: "button", children: icon ?? _jsx(Icon, { name: "more" }) }), open ? (_jsx("div", { "aria-label": label, className: "od-action-menu-panel", id: menuId, onKeyDown: keyDown, ref: attachMenu, role: "menu", tabIndex: -1, children: items.map((item) => item.href === undefined ? (_jsxs("button", { "aria-checked": item.checked, className: "od-action-menu-item", "data-tone": item.tone ?? "default", onClick: () => {
                         close(true);
                         item.onSelect?.();
-                    }, role: "menuitem", tabIndex: -1, type: "button", children: [item.icon, _jsx("span", { children: item.label })] }, item.id)) : (_jsxs("a", { className: "od-action-menu-item", "data-tone": item.tone ?? "default", href: item.href, onClick: () => {
+                    }, role: item.checked === undefined ? "menuitem" : "menuitemradio", tabIndex: -1, type: "button", children: [item.icon, _jsx("span", { children: item.label }), item.checked === true ? (_jsx(Icon, { className: "od-action-menu-check", name: "check", size: 15 })) : null] }, item.id)) : (_jsxs("a", { className: "od-action-menu-item", "data-tone": item.tone ?? "default", href: item.href, onClick: () => {
                         setOpen(false);
                     }, role: "menuitem", tabIndex: -1, children: [item.icon, _jsx("span", { children: item.label })] }, item.id))) })) : null] }));
 }
