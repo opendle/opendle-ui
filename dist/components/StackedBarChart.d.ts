@@ -24,6 +24,15 @@ export interface StackedBarChartProps {
      * without a value keeps the last known value.
      */
     readonly variant?: "bar" | "area";
+    /**
+     * Makes the days selectable: a click, Enter, or a second tap selects one
+     * day, and a drag or Shift with the arrow keys selects a range. Gets the
+     * first and the last selected day, as `YYYY-MM-DD`.
+     */
+    readonly onSelectDays?: (selection: {
+        readonly from: string;
+        readonly to: string;
+    }) => void;
     readonly className?: string;
 }
 /**
@@ -32,5 +41,5 @@ export interface StackedBarChartProps {
  * the values of one day, and a table has all values for assistive technology.
  * The series under the pointer is marked in the values of the day.
  */
-export declare function StackedBarChart({ className, dayLabel, days, formatValue, height: tallest, label, legend, locale, otherLabel, series, totalLabel, variant, }: StackedBarChartProps): import("react").JSX.Element;
+export declare function StackedBarChart({ className, dayLabel, days, formatValue, height: tallest, label, legend, locale, onSelectDays, otherLabel, series, totalLabel, variant, }: StackedBarChartProps): import("react").JSX.Element;
 //# sourceMappingURL=StackedBarChart.d.ts.map

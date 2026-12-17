@@ -13,6 +13,7 @@ import {
   languageName,
   languageOptions,
   StackedBarChart,
+  chartSlots,
   chartTicks,
   foldSeries,
   lastDays,
@@ -231,26 +232,82 @@ test("chart ticks are round and include the maximum", () => {
 });
 
 test("the series without a colour become one neutral series", () => {
-  const series = Array.from({ length: 11 }, (_, slot) => ({
+  const series = Array.from({ length: 20 }, (_, slot) => ({
     id: `s${String(slot)}`,
     label: `S${String(slot)}`,
     slot,
     values: [slot, null],
   }));
-  assert.equal(foldSeries(series.slice(0, 9), "Other").length, 9);
+  assert.equal(chartSlots, 18);
+  assert.deepEqual(
+    foldSeries(series.slice(0, 18), "Other"),
+    series.slice(0, 18),
+  );
   const folded = foldSeries(series, "Other");
-  assert.equal(folded.length, 10);
-  assert.deepEqual(folded[9], {
+  assert.equal(folded.length, 19);
+  assert.deepEqual(folded[18], {
     id: "other",
     label: "Other",
-    slot: 9,
-    values: [19, null],
+    slot: 18,
+    values: [37, null],
   });
   // A filter that removes a series does not move the colours of the others.
   assert.deepEqual(
-    foldSeries([series[3], series[8]], "Other").map((entry) => entry.slot),
-    [3, 8],
+    foldSeries([series[3], series[17]], "Other").map((entry) => entry.slot),
+    [3, 17],
   );
+});
+
+test("StackedBarChart gives each of 18 series its own colour slot", () => {
+  const series = Array.from({ length: 19 }, (_, slot) => ({
+    id: `s${String(slot)}`,
+    label: `S${String(slot)}`,
+    slot,
+    values: [1],
+  }));
+  const markup = render(StackedBarChart, {
+    label: "Views",
+    days: ["2026-11-14"],
+    series,
+  });
+  const slots = [...markup.matchAll(/od-chart-swatch" data-slot="(\d+)"/g)];
+  assert.deepEqual(
+    slots.map((slot) => Number(slot[1])),
+    Array.from({ length: 19 }, (_, slot) => slot),
+  );
+  assert.match(markup, /data-slot="18"><\/i><span class="od-chart-name">Other/);
+  assert.doesNotMatch(markup, />S18</);
+});
+
+test("StackedBarChart days are selectable only with onSelectDays", () => {
+  const props = {
+    label: "Views",
+    locale: "en-GB",
+    days: ["2026-11-13", "2026-11-14"],
+    series: [{ id: "a", label: "YouTube", slot: 0, values: [10, 20] }],
+  };
+  const still = render(StackedBarChart, props);
+  assert.match(still, /<svg aria-label="Views"[^>]*role="img"/);
+  assert.doesNotMatch(still, /aria-describedby|data-selectable/);
+  const selectable = render(StackedBarChart, {
+    ...props,
+    onSelectDays: () => undefined,
+  });
+  const id = selectable.match(/aria-describedby="([^"]+)"/)?.[1];
+  assert.ok(id);
+  assert.match(
+    selectable,
+    /<svg [^>]*data-selectable="true"[^>]*role="button"/,
+  );
+  // The description gives the period of the chart.
+  assert.match(
+    selectable,
+    new RegExp(
+      `<span class="od-visually-hidden" id="${id}">13\\s?–\\s?14 Nov 2026<`,
+    ),
+  );
+  // The table of all values stays.
+  assert.match(selectable, /<caption>Views<\/caption>/);
 });
 
 test("StackedBarChart has a legend and a table with all values", () => {
@@ -371,13 +428,13 @@ test("DonutChart draws a full ring for one item and folds the others", () => {
     otherLabel: "Others",
     items: [
       { id: "a", label: "YouTube", value: 5, slot: 0 },
-      { id: "b", label: "X", value: 2, slot: 9 },
-      { id: "c", label: "Threads", value: 3, slot: 12 },
+      { id: "b", label: "X", value: 2, slot: 18 },
+      { id: "c", label: "Threads", value: 3, slot: 21 },
     ],
   });
   assert.match(
     folded,
-    /data-slot="9"[^>]*><\/i><span class="od-chart-name">Others<\/span><b class="od-donut-amount">5<\/b>/,
+    /data-slot="18"[^>]*><\/i><span class="od-chart-name">Others<\/span><b class="od-donut-amount">5<\/b>/,
   );
   assert.doesNotMatch(folded, /Threads/);
 });

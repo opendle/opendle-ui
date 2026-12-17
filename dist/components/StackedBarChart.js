@@ -1,7 +1,8 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
-import { useCallback, useMemo, useState, } from "react";
+import { useCallback, useId, useMemo, useState, } from "react";
 import { chartKeyIndex, chartTicks, foldSeries, } from "./chartScale.js";
 import { classes } from "./classes.js";
+import { useDaySelection } from "./useDaySelection.js";
 const left = 44;
 const top = 8;
 const bottom = 22;
@@ -12,6 +13,8 @@ const lowest = 128;
 function plotHeightFor(width, tallest) {
     return Math.min(tallest, Math.max(lowest, Math.round(width * narrowRatio)));
 }
+/** The smallest width of the tooltip, which stays in the plot. */
+const tooltipWidth = 160;
 /** A segment of this height or more has a line between it and the next. */
 const separatorHeight = 6;
 const compact = new Intl.NumberFormat(undefined, {
@@ -29,9 +32,50 @@ function stackValues(values, length, carry) {
         return value ?? (carry ? last : 0);
     });
 }
+/** The last value of a series up to a day, or `undefined`. */
+function lastKnown(values, day) {
+    return (values.slice(0, day + 1).findLast((known) => known !== null) ?? undefined);
+}
+/**
+ * The value of a series over a range of days: the sum for bars, the change
+ * from the first to the last day for an area. `undefined` without a value.
+ */
+function rangeValue(values, { first, last }, area) {
+    const known = values
+        .slice(first, last + 1)
+        .filter((value) => value !== null);
+    if (!area)
+        return known.length === 0
+            ? undefined
+            : known.reduce((sum, value) => sum + value, 0);
+    const end = lastKnown(values, last);
+    if (end === undefined)
+        return undefined;
+    return end - (lastKnown(values, first) ?? known[0] ?? end);
+}
 function dayDate(day) {
     const [year = 1970, month = 1, date = 1] = day.split("-").map(Number);
     return new Date(year, month - 1, date, 12);
+}
+/** A day, or a range of days, formatted. */
+function rangeText(days, formats, { first, last }) {
+    const from = days[first];
+    const to = days[last];
+    if (from === undefined || to === undefined)
+        return "";
+    return first === last
+        ? formats.full.format(dayDate(from))
+        : formats.range.formatRange(dayDate(from), dayDate(to));
+}
+/**
+ * The position of the tooltip: next to the day, or on the side of a range
+ * with more room, and in the plot.
+ */
+function tooltipPlace({ first, last }, count, band, width) {
+    const before = first === last ? first > count / 2 : first + last > count - 1;
+    return before
+        ? { right: Math.min(width - left - band * first + 8, width - tooltipWidth) }
+        : { left: Math.min(left + band * (last + 1) + 8, width - tooltipWidth) };
 }
 /** The stacked areas, and the marks of the active day. */
 function ChartAreas({ active, activeSeries, bottom, center, plotTop, stacks, y, }) {
@@ -48,16 +92,41 @@ function ChartAreas({ active, activeSeries, bottom, center, plotTop, stacks, y, 
                 return (_jsxs("g", { "data-active": entry.id === activeSeries, "data-slot": entry.slot, children: [_jsx("path", { className: "od-chart-area", d: `${line}${back}Z` }), _jsx("path", { className: "od-chart-line", d: line })] }, entry.id));
             }), active === null ? null : (_jsxs("g", { children: [_jsx("line", { className: "od-chart-cursor", x1: center(active), x2: center(active), y1: plotTop, y2: bottom }), stacks.map(({ entry, from, to }) => (to[active] ?? 0) > (from[active] ?? 0) ? (_jsx("circle", { className: "od-chart-point", cx: center(active), cy: y(to[active] ?? 0), "data-slot": entry.slot, r: entry.id === activeSeries ? 4.5 : 3 }, entry.id)) : null)] }))] }));
 }
-/** The values of the active day. The top of the stack comes first. */
-function ChartTooltip({ active, activeSeries, area, day, formatValue, series, style, }) {
+/** The stacked segments of the bar of one day. */
+function DayBar({ activeSeries, day, series, width, x, y }) {
+    let base = 0;
+    return series.map((entry, order) => {
+        const value = entry.values[day] ?? 0;
+        if (value <= 0)
+            return null;
+        const from = y(base);
+        base += value;
+        const to = y(base);
+        const size = from - to;
+        const last = !series.some((later, place) => place > order && (later.values[day] ?? 0) > 0);
+        // Only the top of the complete bar is round.
+        const radius = last ? Math.min(3, width / 2, size) : 0;
+        return (_jsxs("g", { children: [_jsx("path", { className: "od-chart-bar", "data-active": entry.id === activeSeries, d: `M${String(x)} ${String(from)}V${String(to + radius)}Q${String(x)} ${String(to)} ${String(x + radius)} ${String(to)}H${String(x + width - radius)}Q${String(x + width)} ${String(to)} ${String(x + width)} ${String(to + radius)}V${String(from)}Z`, "data-slot": entry.slot, "data-top": last }), last || size < separatorHeight ? null : (_jsx("line", { className: "od-chart-separator", x1: x, x2: x + width, y1: to, y2: to }))] }, entry.id));
+    });
+}
+/** The band over the days of a selection in progress. */
+function SelectionBand({ band, height, range }) {
+    return (_jsxs("g", { className: "od-chart-selection", children: [_jsx("rect", { height: height, width: band * (range.last - range.first + 1), x: left + band * range.first, y: top }), [range.first, range.last + 1].map((edge) => (_jsx("line", { x1: left + band * edge, x2: left + band * edge, y1: top, y2: top + height }, edge)))] }));
+}
+/**
+ * The values of the active day, or of each series over a range of days. The
+ * top of the stack comes first.
+ */
+function ChartTooltip({ activeSeries, area, day, formatValue, range, series, style, }) {
+    const single = range.first === range.last;
     return (_jsxs("div", { className: "od-chart-tooltip", style: style, children: [_jsx("strong", { children: day }), series.toReversed().map((entry) => {
                 // An area keeps the last known value on a day without one.
-                const value = area
-                    ? entry.values
-                        .slice(0, active + 1)
-                        .findLast((known) => known !== null)
-                    : entry.values[active];
-                return value === null || value === undefined ? null : (_jsxs("span", { className: "od-chart-tooltip-row", "data-active": entry.id === activeSeries, children: [_jsx("i", { className: "od-chart-key", "data-slot": entry.slot }), _jsx("b", { children: formatValue(value) }), _jsx("span", { className: "od-chart-name", children: entry.label })] }, entry.id));
+                const value = !single
+                    ? rangeValue(entry.values, range, area)
+                    : area
+                        ? lastKnown(entry.values, range.first)
+                        : entry.values[range.first];
+                return value === null || value === undefined ? null : (_jsxs("span", { className: "od-chart-tooltip-row", "data-active": entry.id === activeSeries, children: [_jsx("i", { className: "od-chart-key", "data-slot": entry.slot }), _jsxs("b", { children: [!single && area && value > 0 ? "+" : "", formatValue(value)] }), _jsx("span", { className: "od-chart-name", children: entry.label })] }, entry.id));
             })] }));
 }
 /** All values in a table for assistive technology. */
@@ -70,7 +139,7 @@ function ChartTable({ dayLabel, days, label, series, totalLabel, totals, }) {
  * the values of one day, and a table has all values for assistive technology.
  * The series under the pointer is marked in the values of the day.
  */
-export function StackedBarChart({ className, dayLabel = "Day", days, formatValue = defaultFormat, height: tallest = 200, label, legend = true, locale, otherLabel = "Other", series, totalLabel = "Total", variant = "bar", }) {
+export function StackedBarChart({ className, dayLabel = "Day", days, formatValue = defaultFormat, height: tallest = 200, label, legend = true, locale, onSelectDays, otherLabel = "Other", series, totalLabel = "Total", variant = "bar", }) {
     const [width, setWidth] = useState(640);
     const [active, setActive] = useState(null);
     const [activeSeries, setActiveSeries] = useState(null);
@@ -91,6 +160,11 @@ export function StackedBarChart({ className, dayLabel = "Day", days, formatValue
         axis: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }),
         full: new Intl.DateTimeFormat(locale, {
             weekday: "short",
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+        }),
+        range: new Intl.DateTimeFormat(locale, {
             day: "numeric",
             month: "short",
             year: "numeric",
@@ -120,10 +194,33 @@ export function StackedBarChart({ className, dayLabel = "Day", days, formatValue
     const y = (value) => top + plotHeight - (value / max) * plotHeight;
     const labelEvery = Math.max(1, Math.ceil(days.length / Math.floor(plotWidth / 72)));
     const center = (index) => left + band * index + band / 2;
-    const pointer = (event) => {
+    /** The day under the pointer; with `clamp`, the nearest day. */
+    const dayAt = (event, clamp) => {
         const bounds = event.currentTarget.getBoundingClientRect();
         const index = Math.floor((event.clientX - bounds.left - left) / band);
-        if (index < 0 || index >= days.length) {
+        if (clamp && days.length > 0)
+            return Math.min(days.length - 1, Math.max(0, index));
+        return index < 0 || index >= days.length ? null : index;
+    };
+    const selection = useDaySelection({
+        active,
+        count: days.length,
+        dayAt,
+        onSelect: onSelectDays &&
+            (({ first, last }) => {
+                const from = days[first];
+                const to = days[last];
+                if (from !== undefined && to !== undefined)
+                    onSelectDays({ from, to });
+            }),
+        setActive,
+    });
+    const range = selection.range;
+    const descriptionId = useId();
+    const pointer = (event) => {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const index = dayAt(event, false);
+        if (index === null) {
             setActive(null);
             setActiveSeries(null);
             return;
@@ -137,6 +234,8 @@ export function StackedBarChart({ className, dayLabel = "Day", days, formatValue
         setActiveSeries(under?.entry.id ?? null);
     };
     const keyDown = (event) => {
+        if (selection.keyDown(event))
+            return;
         const next = chartKeyIndex(event.key, active, days.length);
         if (event.key === "Escape")
             setActive(null);
@@ -146,35 +245,31 @@ export function StackedBarChart({ className, dayLabel = "Day", days, formatValue
         setActiveSeries(null);
         setActive(next);
     };
-    const activeDay = active === null ? undefined : days[active];
-    return (_jsxs("figure", { className: classes("od-chart", className), children: [_jsxs("div", { className: "od-chart-plot", ref: measure, children: [_jsxs("svg", { "aria-label": label, height: height, "data-variant": variant, onBlur: () => {
+    const selectable = onSelectDays !== undefined;
+    // The tooltip shows a range only when it has more than one day.
+    const shownRange = range !== null && range.first !== range.last
+        ? range
+        : active === null
+            ? null
+            : { first: active, last: active };
+    return (_jsxs("figure", { className: classes("od-chart", className), children: [_jsxs("div", { className: "od-chart-plot", ref: measure, children: [_jsxs("svg", { "aria-describedby": selectable ? descriptionId : undefined, "aria-label": label, height: height, "data-selectable": selectable || undefined, "data-variant": variant, onBlur: () => {
+                            selection.cancel();
                             setActive(null);
                             setActiveSeries(null);
-                        }, onKeyDown: keyDown, onPointerLeave: () => {
+                        }, onKeyDown: keyDown, onPointerCancel: selectable ? selection.cancel : undefined, onPointerDown: selectable ? selection.pointerDown : undefined, onPointerLeave: (event) => {
+                            // A touch leaves at its end: the values of the day stay.
+                            if (selectable && event.pointerType === "touch")
+                                return;
                             setActive(null);
                             setActiveSeries(null);
-                        }, onPointerMove: pointer, role: "img", tabIndex: 0, viewBox: `0 0 ${String(width)} ${String(height)}`, children: [ticks.map((tick) => (_jsxs("g", { children: [_jsx("line", { className: tick === 0 ? "od-chart-axis" : "od-chart-grid", x1: left, x2: width, y1: y(tick), y2: y(tick) }), _jsx("text", { className: "od-chart-tick", dy: "0.32em", textAnchor: "end", x: left - 8, y: y(tick), children: formatValue(tick) })] }, tick))), area ? (_jsx(ChartAreas, { active: active, activeSeries: activeSeries, bottom: top + plotHeight, center: center, plotTop: top, stacks: stacks, y: y })) : null, days.map((day, index) => {
+                        }, onPointerMove: (event) => {
+                            pointer(event);
+                            selection.pointerMove(event);
+                        }, onPointerUp: selectable ? selection.pointerUp : undefined, role: selectable ? "button" : "img", tabIndex: 0, viewBox: `0 0 ${String(width)} ${String(height)}`, children: [ticks.map((tick) => (_jsxs("g", { children: [_jsx("line", { className: tick === 0 ? "od-chart-axis" : "od-chart-grid", x1: left, x2: width, y1: y(tick), y2: y(tick) }), _jsx("text", { className: "od-chart-tick", dy: "0.32em", textAnchor: "end", x: left - 8, y: y(tick), children: formatValue(tick) })] }, tick))), range === null ? null : (_jsx(SelectionBand, { band: band, height: plotHeight, range: range })), area ? (_jsx(ChartAreas, { active: active, activeSeries: activeSeries, bottom: top + plotHeight, center: center, plotTop: top, stacks: stacks, y: y })) : null, days.map((day, index) => {
                                 const x = left + band * index + (band - bar) / 2;
-                                let base = 0;
-                                return (_jsxs("g", { "data-active": index === active, children: [!area && index === active ? (_jsx("rect", { className: "od-chart-band", height: plotHeight, width: band, x: left + band * index, y: top })) : null, area
-                                            ? null
-                                            : shown.map((entry, order) => {
-                                                const value = entry.values[index] ?? 0;
-                                                if (value <= 0)
-                                                    return null;
-                                                const from = y(base);
-                                                base += value;
-                                                const to = y(base);
-                                                const size = from - to;
-                                                const last = !shown.some((later, place) => place > order && (later.values[index] ?? 0) > 0);
-                                                // Only the top of the complete bar is round.
-                                                const radius = last ? Math.min(3, bar / 2, size) : 0;
-                                                return (_jsxs("g", { children: [_jsx("path", { className: "od-chart-bar", "data-active": entry.id === activeSeries, d: `M${String(x)} ${String(from)}V${String(to + radius)}Q${String(x)} ${String(to)} ${String(x + radius)} ${String(to)}H${String(x + bar - radius)}Q${String(x + bar)} ${String(to)} ${String(x + bar)} ${String(to + radius)}V${String(from)}Z`, "data-slot": entry.slot, "data-top": last }), last || size < separatorHeight ? null : (_jsx("line", { className: "od-chart-separator", x1: x, x2: x + bar, y1: to, y2: to }))] }, entry.id));
-                                            }), index % labelEvery === 0 ? (_jsx("text", { className: "od-chart-tick", textAnchor: "middle", x: left + band * index + band / 2, y: height - 5, children: formats.axis.format(dayDate(day)) })) : null] }, day));
-                            })] }), active === null || activeDay === undefined ? null : (_jsx(ChartTooltip, { active: active, activeSeries: activeSeries, area: area, day: formats.full.format(dayDate(activeDay)), formatValue: formatValue, series: shown, style: {
-                            [active > days.length / 2 ? "right" : "left"]: active > days.length / 2
-                                ? width - left - band * active + 8
-                                : left + band * (active + 1) + 8,
-                        } }))] }), !legend || shown.length < 2 ? null : (_jsx("figcaption", { className: "od-chart-legend", children: shown.map((entry) => (_jsxs("span", { children: [_jsx("i", { className: "od-chart-swatch", "data-slot": entry.slot }), _jsx("span", { className: "od-chart-name", children: entry.label }), entry.total === undefined ? null : _jsx("b", { children: entry.total })] }, entry.id))) })), _jsx(ChartTable, { dayLabel: dayLabel, days: days, label: label, series: shown, totalLabel: totalLabel, totals: totals })] }));
+                                return (_jsxs("g", { "data-active": index === active, children: [!area && index === active && range === null ? (_jsx("rect", { className: "od-chart-band", height: plotHeight, width: band, x: left + band * index, y: top })) : null, area ? null : (_jsx(DayBar, { activeSeries: activeSeries, day: index, series: shown, width: bar, x: x, y: y })), index % labelEvery === 0 ? (_jsx("text", { className: "od-chart-tick", textAnchor: "middle", x: left + band * index + band / 2, y: height - 5, children: formats.axis.format(dayDate(day)) })) : null] }, day));
+                            })] }), active === null || shownRange === null ? null : (_jsx(ChartTooltip, { activeSeries: activeSeries, area: area, day: rangeText(days, formats, shownRange), formatValue: formatValue, range: shownRange, series: shown, style: tooltipPlace(shownRange, days.length, band, width) }))] }), !legend || shown.length < 2 ? null : (_jsx("figcaption", { className: "od-chart-legend", children: shown.map((entry) => (_jsxs("span", { children: [_jsx("i", { className: "od-chart-swatch", "data-slot": entry.slot }), _jsx("span", { className: "od-chart-name", children: entry.label }), entry.total === undefined ? null : _jsx("b", { children: entry.total })] }, entry.id))) })), selectable ? (_jsx("span", { className: "od-visually-hidden", id: descriptionId, children: shownRange === null
+                    ? rangeText(days, formats, { first: 0, last: days.length - 1 })
+                    : rangeText(days, formats, shownRange) })) : null, _jsx(ChartTable, { dayLabel: dayLabel, days: days, label: label, series: shown, totalLabel: totalLabel, totals: totals })] }));
 }
 //# sourceMappingURL=StackedBarChart.js.map

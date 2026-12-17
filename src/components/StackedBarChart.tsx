@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useId,
   useMemo,
   useState,
   type CSSProperties,
@@ -14,6 +15,7 @@ import {
   type ChartSeries,
 } from "./chartScale.js";
 import { classes } from "./classes.js";
+import { useDaySelection, type DayRange } from "./useDaySelection.js";
 
 export interface StackedBarChartProps {
   /** The accessible name, for example the metric. */
@@ -40,6 +42,15 @@ export interface StackedBarChartProps {
    * without a value keeps the last known value.
    */
   readonly variant?: "bar" | "area";
+  /**
+   * Makes the days selectable: a click, Enter, or a second tap selects one
+   * day, and a drag or Shift with the arrow keys selects a range. Gets the
+   * first and the last selected day, as `YYYY-MM-DD`.
+   */
+  readonly onSelectDays?: (selection: {
+    readonly from: string;
+    readonly to: string;
+  }) => void;
   readonly className?: string;
 }
 
@@ -55,6 +66,8 @@ function plotHeightFor(width: number, tallest: number): number {
   return Math.min(tallest, Math.max(lowest, Math.round(width * narrowRatio)));
 }
 
+/** The smallest width of the tooltip, which stays in the plot. */
+const tooltipWidth = 160;
 /** A segment of this height or more has a line between it and the next. */
 const separatorHeight = 6;
 const compact = new Intl.NumberFormat(undefined, {
@@ -77,9 +90,73 @@ function stackValues(
   });
 }
 
+/** The last value of a series up to a day, or `undefined`. */
+function lastKnown(
+  values: readonly (number | null)[],
+  day: number,
+): number | undefined {
+  return (
+    values.slice(0, day + 1).findLast((known) => known !== null) ?? undefined
+  );
+}
+
+/**
+ * The value of a series over a range of days: the sum for bars, the change
+ * from the first to the last day for an area. `undefined` without a value.
+ */
+function rangeValue(
+  values: readonly (number | null)[],
+  { first, last }: DayRange,
+  area: boolean,
+): number | undefined {
+  const known = values
+    .slice(first, last + 1)
+    .filter((value): value is number => value !== null);
+  if (!area)
+    return known.length === 0
+      ? undefined
+      : known.reduce((sum, value) => sum + value, 0);
+  const end = lastKnown(values, last);
+  if (end === undefined) return undefined;
+  return end - (lastKnown(values, first) ?? known[0] ?? end);
+}
+
 function dayDate(day: string): Date {
   const [year = 1970, month = 1, date = 1] = day.split("-").map(Number);
   return new Date(year, month - 1, date, 12);
+}
+
+/** A day, or a range of days, formatted. */
+function rangeText(
+  days: readonly string[],
+  formats: {
+    readonly full: Intl.DateTimeFormat;
+    readonly range: Intl.DateTimeFormat;
+  },
+  { first, last }: DayRange,
+): string {
+  const from = days[first];
+  const to = days[last];
+  if (from === undefined || to === undefined) return "";
+  return first === last
+    ? formats.full.format(dayDate(from))
+    : formats.range.formatRange(dayDate(from), dayDate(to));
+}
+
+/**
+ * The position of the tooltip: next to the day, or on the side of a range
+ * with more room, and in the plot.
+ */
+function tooltipPlace(
+  { first, last }: DayRange,
+  count: number,
+  band: number,
+  width: number,
+): CSSProperties {
+  const before = first === last ? first > count / 2 : first + last > count - 1;
+  return before
+    ? { right: Math.min(width - left - band * first + 8, width - tooltipWidth) }
+    : { left: Math.min(left + band * (last + 1) + 8, width - tooltipWidth) };
 }
 
 /** The bottom and the top of one series in the stack, for each day. */
@@ -162,37 +239,119 @@ function ChartAreas({
   );
 }
 
+interface DayBarProps {
+  readonly series: readonly ChartSeries[];
+  readonly day: number;
+  readonly activeSeries: string | null;
+  /** The left side and the width of the bar. */
+  readonly x: number;
+  readonly width: number;
+  readonly y: (value: number) => number;
+}
+
+/** The stacked segments of the bar of one day. */
+function DayBar({ activeSeries, day, series, width, x, y }: DayBarProps) {
+  let base = 0;
+  return series.map((entry, order) => {
+    const value = entry.values[day] ?? 0;
+    if (value <= 0) return null;
+    const from = y(base);
+    base += value;
+    const to = y(base);
+    const size = from - to;
+    const last = !series.some(
+      (later, place) => place > order && (later.values[day] ?? 0) > 0,
+    );
+    // Only the top of the complete bar is round.
+    const radius = last ? Math.min(3, width / 2, size) : 0;
+    return (
+      <g key={entry.id}>
+        <path
+          className="od-chart-bar"
+          data-active={entry.id === activeSeries}
+          d={`M${String(x)} ${String(from)}V${String(to + radius)}Q${String(x)} ${String(to)} ${String(x + radius)} ${String(to)}H${String(x + width - radius)}Q${String(x + width)} ${String(to)} ${String(x + width)} ${String(to + radius)}V${String(from)}Z`}
+          data-slot={entry.slot}
+          data-top={last}
+        />
+        {last || size < separatorHeight ? null : (
+          <line
+            className="od-chart-separator"
+            x1={x}
+            x2={x + width}
+            y1={to}
+            y2={to}
+          />
+        )}
+      </g>
+    );
+  });
+}
+
+interface SelectionBandProps {
+  readonly range: DayRange;
+  readonly band: number;
+  readonly height: number;
+}
+
+/** The band over the days of a selection in progress. */
+function SelectionBand({ band, height, range }: SelectionBandProps) {
+  return (
+    <g className="od-chart-selection">
+      <rect
+        height={height}
+        width={band * (range.last - range.first + 1)}
+        x={left + band * range.first}
+        y={top}
+      />
+      {[range.first, range.last + 1].map((edge) => (
+        <line
+          key={edge}
+          x1={left + band * edge}
+          x2={left + band * edge}
+          y1={top}
+          y2={top + height}
+        />
+      ))}
+    </g>
+  );
+}
+
 interface ChartTooltipProps {
   readonly series: readonly ChartSeries[];
-  readonly active: number;
+  /** The day, or the selected range of days. */
+  readonly range: DayRange;
   readonly activeSeries: string | null;
   readonly area: boolean;
-  /** The day, already formatted. */
+  /** The day or the range, already formatted. */
   readonly day: string;
   readonly formatValue: (value: number) => string;
   readonly style: CSSProperties;
 }
 
-/** The values of the active day. The top of the stack comes first. */
+/**
+ * The values of the active day, or of each series over a range of days. The
+ * top of the stack comes first.
+ */
 function ChartTooltip({
-  active,
   activeSeries,
   area,
   day,
   formatValue,
+  range,
   series,
   style,
 }: ChartTooltipProps) {
+  const single = range.first === range.last;
   return (
     <div className="od-chart-tooltip" style={style}>
       <strong>{day}</strong>
       {series.toReversed().map((entry) => {
         // An area keeps the last known value on a day without one.
-        const value = area
-          ? entry.values
-              .slice(0, active + 1)
-              .findLast((known) => known !== null)
-          : entry.values[active];
+        const value = !single
+          ? rangeValue(entry.values, range, area)
+          : area
+            ? lastKnown(entry.values, range.first)
+            : entry.values[range.first];
         return value === null || value === undefined ? null : (
           <span
             className="od-chart-tooltip-row"
@@ -200,7 +359,10 @@ function ChartTooltip({
             key={entry.id}
           >
             <i className="od-chart-key" data-slot={entry.slot} />
-            <b>{formatValue(value)}</b>
+            <b>
+              {!single && area && value > 0 ? "+" : ""}
+              {formatValue(value)}
+            </b>
             <span className="od-chart-name">{entry.label}</span>
           </span>
         );
@@ -273,6 +435,7 @@ export function StackedBarChart({
   label,
   legend = true,
   locale,
+  onSelectDays,
   otherLabel = "Other",
   series,
   totalLabel = "Total",
@@ -302,6 +465,11 @@ export function StackedBarChart({
       axis: new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }),
       full: new Intl.DateTimeFormat(locale, {
         weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }),
+      range: new Intl.DateTimeFormat(locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -341,10 +509,33 @@ export function StackedBarChart({
 
   const center = (index: number) => left + band * index + band / 2;
 
-  const pointer = (event: PointerEvent<SVGSVGElement>) => {
+  /** The day under the pointer; with `clamp`, the nearest day. */
+  const dayAt = (event: PointerEvent<SVGSVGElement>, clamp: boolean) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const index = Math.floor((event.clientX - bounds.left - left) / band);
-    if (index < 0 || index >= days.length) {
+    if (clamp && days.length > 0)
+      return Math.min(days.length - 1, Math.max(0, index));
+    return index < 0 || index >= days.length ? null : index;
+  };
+  const selection = useDaySelection({
+    active,
+    count: days.length,
+    dayAt,
+    onSelect:
+      onSelectDays &&
+      (({ first, last }) => {
+        const from = days[first];
+        const to = days[last];
+        if (from !== undefined && to !== undefined) onSelectDays({ from, to });
+      }),
+    setActive,
+  });
+  const range = selection.range;
+  const descriptionId = useId();
+  const pointer = (event: PointerEvent<SVGSVGElement>) => {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const index = dayAt(event, false);
+    if (index === null) {
       setActive(null);
       setActiveSeries(null);
       return;
@@ -362,6 +553,7 @@ export function StackedBarChart({
     setActiveSeries(under?.entry.id ?? null);
   };
   const keyDown = (event: KeyboardEvent<SVGSVGElement>) => {
+    if (selection.keyDown(event)) return;
     const next = chartKeyIndex(event.key, active, days.length);
     if (event.key === "Escape") setActive(null);
     if (next === undefined) return;
@@ -370,26 +562,44 @@ export function StackedBarChart({
     setActive(next);
   };
 
-  const activeDay = active === null ? undefined : days[active];
+  const selectable = onSelectDays !== undefined;
+  // The tooltip shows a range only when it has more than one day.
+  const shownRange =
+    range !== null && range.first !== range.last
+      ? range
+      : active === null
+        ? null
+        : { first: active, last: active };
   return (
     <figure className={classes("od-chart", className)}>
       <div className="od-chart-plot" ref={measure}>
-        {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions, react-doctor/no-noninteractive-tabindex -- The plot is one keyboard stop: the arrow keys move the day, as a pointer does. */}
+        {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions, react-doctor/no-noninteractive-tabindex, react-doctor/no-static-element-interactions -- The plot is one keyboard stop with the role img, or button when the days are selectable: the arrow keys move the day, as a pointer does. */}
         <svg
+          aria-describedby={selectable ? descriptionId : undefined}
           aria-label={label}
           height={height}
+          data-selectable={selectable || undefined}
           data-variant={variant}
           onBlur={() => {
+            selection.cancel();
             setActive(null);
             setActiveSeries(null);
           }}
           onKeyDown={keyDown}
-          onPointerLeave={() => {
+          onPointerCancel={selectable ? selection.cancel : undefined}
+          onPointerDown={selectable ? selection.pointerDown : undefined}
+          onPointerLeave={(event) => {
+            // A touch leaves at its end: the values of the day stay.
+            if (selectable && event.pointerType === "touch") return;
             setActive(null);
             setActiveSeries(null);
           }}
-          onPointerMove={pointer}
-          role="img"
+          onPointerMove={(event) => {
+            pointer(event);
+            selection.pointerMove(event);
+          }}
+          onPointerUp={selectable ? selection.pointerUp : undefined}
+          role={selectable ? "button" : "img"}
           tabIndex={0}
           viewBox={`0 0 ${String(width)} ${String(height)}`}
         >
@@ -413,6 +623,9 @@ export function StackedBarChart({
               </text>
             </g>
           ))}
+          {range === null ? null : (
+            <SelectionBand band={band} height={plotHeight} range={range} />
+          )}
           {area ? (
             <ChartAreas
               active={active}
@@ -426,10 +639,9 @@ export function StackedBarChart({
           ) : null}
           {days.map((day, index) => {
             const x = left + band * index + (band - bar) / 2;
-            let base = 0;
             return (
               <g data-active={index === active} key={day}>
-                {!area && index === active ? (
+                {!area && index === active && range === null ? (
                   <rect
                     className="od-chart-band"
                     height={plotHeight}
@@ -438,42 +650,16 @@ export function StackedBarChart({
                     y={top}
                   />
                 ) : null}
-                {area
-                  ? null
-                  : shown.map((entry, order) => {
-                      const value = entry.values[index] ?? 0;
-                      if (value <= 0) return null;
-                      const from = y(base);
-                      base += value;
-                      const to = y(base);
-                      const size = from - to;
-                      const last = !shown.some(
-                        (later, place) =>
-                          place > order && (later.values[index] ?? 0) > 0,
-                      );
-                      // Only the top of the complete bar is round.
-                      const radius = last ? Math.min(3, bar / 2, size) : 0;
-                      return (
-                        <g key={entry.id}>
-                          <path
-                            className="od-chart-bar"
-                            data-active={entry.id === activeSeries}
-                            d={`M${String(x)} ${String(from)}V${String(to + radius)}Q${String(x)} ${String(to)} ${String(x + radius)} ${String(to)}H${String(x + bar - radius)}Q${String(x + bar)} ${String(to)} ${String(x + bar)} ${String(to + radius)}V${String(from)}Z`}
-                            data-slot={entry.slot}
-                            data-top={last}
-                          />
-                          {last || size < separatorHeight ? null : (
-                            <line
-                              className="od-chart-separator"
-                              x1={x}
-                              x2={x + bar}
-                              y1={to}
-                              y2={to}
-                            />
-                          )}
-                        </g>
-                      );
-                    })}
+                {area ? null : (
+                  <DayBar
+                    activeSeries={activeSeries}
+                    day={index}
+                    series={shown}
+                    width={bar}
+                    x={x}
+                    y={y}
+                  />
+                )}
                 {index % labelEvery === 0 ? (
                   <text
                     className="od-chart-tick"
@@ -488,20 +674,15 @@ export function StackedBarChart({
             );
           })}
         </svg>
-        {active === null || activeDay === undefined ? null : (
+        {active === null || shownRange === null ? null : (
           <ChartTooltip
-            active={active}
             activeSeries={activeSeries}
             area={area}
-            day={formats.full.format(dayDate(activeDay))}
+            day={rangeText(days, formats, shownRange)}
             formatValue={formatValue}
+            range={shownRange}
             series={shown}
-            style={{
-              [active > days.length / 2 ? "right" : "left"]:
-                active > days.length / 2
-                  ? width - left - band * active + 8
-                  : left + band * (active + 1) + 8,
-            }}
+            style={tooltipPlace(shownRange, days.length, band, width)}
           />
         )}
       </div>
@@ -516,6 +697,13 @@ export function StackedBarChart({
           ))}
         </figcaption>
       )}
+      {selectable ? (
+        <span className="od-visually-hidden" id={descriptionId}>
+          {shownRange === null
+            ? rangeText(days, formats, { first: 0, last: days.length - 1 })
+            : rangeText(days, formats, shownRange)}
+        </span>
+      ) : null}
       <ChartTable
         dayLabel={dayLabel}
         days={days}

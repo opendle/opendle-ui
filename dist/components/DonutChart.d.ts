@@ -5,7 +5,7 @@ export interface DonutChartItem {
     readonly value: number;
     /**
      * The colour slot, from 0, as in `StackedBarChart`. The items with a slot
-     * of 9 or more become one neutral item.
+     * of 18 or more become one neutral item.
      */
     readonly slot: number;
     /** A mark before the name, for example a network icon. */

@@ -43,7 +43,7 @@ export interface ChartSeries {
   readonly label: string;
   /**
    * The colour slot, from 0. A series keeps its slot when a filter changes
-   * the list. A slot of 9 or more has no colour of its own.
+   * the list. A slot of 18 or more has no colour of its own.
    */
   readonly slot: number;
   /** The total of the series, already formatted. It shows in the legend. */
@@ -53,7 +53,7 @@ export interface ChartSeries {
 }
 
 /** The number of colours of a chart. */
-export const chartSlots = 9;
+export const chartSlots = 18;
 
 /**
  * The series with a colour, then one neutral series for all the others, so

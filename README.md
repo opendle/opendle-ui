@@ -16,7 +16,7 @@ light and a dark theme that follow `prefers-color-scheme`.
 | Area                  | Components                                                                                                                                                                                  |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`                                            |
-| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                                          |
+| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `FilterChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                                          |
 | Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`                                  |
 | Identity              | `SessionPage`, `SignInCard`, `ProviderSignInButton`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet`, `WorkspaceLinkGate` |
 | Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                                                             |
@@ -186,10 +186,17 @@ emoji, and Enter takes the first. `ConversationPost` shows the first six
 lines of a long text, with a More button for all of it. `InboxList` lists
 messages as links. `StackedBarChart` shows one value for each day, stacked by
 series; a series keeps its colour slot when a filter changes the list, and
-the tenth and later series become one neutral series. `variant="area"` draws
-a level that continues, for example followers, as a stacked area; a day
-without a value keeps the last value. The values of the hovered day list the
-top of the stack first and mark the series under the pointer. `ChartLegend` is one
+the series with slot 18 or more (`chartSlots`) become one neutral series.
+`variant="area"` draws a level that continues, for example followers, as a
+stacked area; a day without a value keeps the last value. The values of the
+hovered day list the top of the stack first and mark the series under the
+pointer. With `onSelectDays`, the days are selectable and the plot is a
+button. A click, a second tap, or Enter or Space selects one day. A drag, or
+Shift with the arrow keys, selects a range of days: a band shows the range,
+and the tooltip shows the sum of each series over the range (`bar`) or its
+change from the first to the last day (`area`). Escape cancels the range.
+`onSelectDays` gets `{ from, to }`, the first and the last `YYYY-MM-DD` day.
+Without `onSelectDays`, the chart is an image. `ChartLegend` is one
 legend for several charts. `TimeSeriesChart` shows lines of values over time on one value axis: each
 line has a light wash below it, a `reference` series is a dashed limit with
 its label and last value at its right end, and a line breaks at a missing
@@ -240,6 +247,9 @@ are tokens (`--od-tag-N-background`, `--od-tag-N-text`) for light and dark.
 A toggle `TagChip` with `unavailable` is a function that is not available:
 it is disabled, has a flat muted fill and a blocked mark, and keeps its
 `title`.
+`FilterChip` shows one active filter that is not in the filter row, for
+example the days of a link from a chart. Its button (`removeLabel`,
+`onRemove`) removes the filter.
 
 `Toast` shows above all content, also above an open dialog. `useToastQueue`
 holds several toasts, and `ToastStack` shows them one above the other, the

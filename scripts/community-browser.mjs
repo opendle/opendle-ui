@@ -29,7 +29,8 @@ const start = [
   {...base, id: "m5", authorName: "driftwood.audio", authorHandle: "@driftwood.audio", when: "25 min", text: "Who mixed this? The low end is so clean.", state: "ignored"},
 ];
 const days = Array.from({length: 30}, (_, index) => new Date(Date.UTC(2026, 9, 16 + index)).toISOString().slice(0, 10));
-const names = ["Instagram", "TikTok", "YouTube", "Facebook", "Threads", "X", "Bluesky", "Pinterest", "Tumblr", "Mastodon", "LinkedIn"];
+const names = ["Instagram", "TikTok", "YouTube", "Facebook", "Threads", "X", "Bluesky", "Pinterest", "Tumblr", "Mastodon", "LinkedIn",
+  "Twitch", "Reddit", "Snapchat", "Discord", "Telegram", "Vimeo", "Medium", "Substack", "Kick"];
 const series = names.map((label, slot) => ({id: label, label, slot, total: String((slot + 1) * 310),
   values: days.map((_, day) => (slot === 2 && day < 4 ? null : Math.round(40 + 30 * Math.sin(day / 3 + slot) + slot * 6)))}));
 
@@ -38,6 +39,8 @@ function App() {
   const [sent, setSent] = useState([]);
   const [range, setRange] = useState(lastDays("2026-11-14", 30));
   const [opened, setOpened] = useState("");
+  const [selected, setSelected] = useState("");
+  const select = ({from, to}) => setSelected(from + " " + to);
   window.sent = sent;
   const patch = (id, change) => setMessages((list) => list.map((m) => m.id === id ? {...m, ...change} : m));
   return (
@@ -65,12 +68,13 @@ function App() {
       <Section title="Views" actions={<DateRangeControl label="Period" fromLabel="From" toLabel="To" today="2026-11-14" value={range} onChange={setRange}
         presets={[{days: 7, label: "7 days"}, {days: 30, label: "30 days"}, {days: 90, label: "90 days"}]}/>}>
         <ChartLegend label="Channels" items={series.slice(0, 9).map(({id, label, slot}) => ({id, label, slot}))}/>
-        <Card padded><StackedBarChart label="Views by channel" days={days} series={series} locale="en-GB"/></Card>
+        <Card padded><StackedBarChart label="Views by channel" days={days} series={series} locale="en-GB" onSelectDays={select}/></Card>
         <p id="range">{range.from} {range.to}</p>
+        <p id="selected">{selected}</p>
         <Card padded><StackedBarChart label="Comments by channel" days={days} locale="en-GB"
           series={series.slice(0, 2).map((entry) => ({...entry, total: "0", values: days.map(() => 0)}))}/></Card>
         <Card padded><StackedBarChart label="Likes by channel" days={days} locale="en-GB" series={[]}/></Card>
-        <Card padded><StackedBarChart label="Followers by channel" variant="area" days={days} locale="en-GB"
+        <Card padded><StackedBarChart label="Followers by channel" variant="area" days={days} locale="en-GB" onSelectDays={select}
           series={series.slice(0, 4).map((entry) => ({...entry, values: entry.values.map((value, day) => value === null ? null : 1000 + entry.slot * 400 + day * 10)}))}/></Card>
       </Section>
       <RecordTable label="Best posts" onOpen={setOpened}
@@ -130,6 +134,14 @@ writeFileSync(
 );
 const pageUrl = pathToFileURL(pagePath).href;
 const browser = await chromium.launch({ headless: true });
+// The days and the values of the views chart of the fixture.
+const dayCount = 30;
+const dayX = (box, day) =>
+  box.x + 44 + ((box.width - 44) / dayCount) * (day + 0.5);
+const viewSum = (slot, first, last) =>
+  Array.from({ length: last - first + 1 }, (_, index) =>
+    Math.round(40 + 30 * Math.sin((first + index) / 3 + slot) + slot * 6),
+  ).reduce((sum, value) => sum + value, 0);
 
 async function audit(page, name) {
   assert.deepEqual(
@@ -152,6 +164,86 @@ async function audit(page, name) {
       fullPage: true,
     });
   }
+}
+
+/** A click, a drag, or the keyboard selects the days of the views chart. */
+async function checkDaySelection({ chart, figure, name, page, plot, tip }) {
+  // A click, a drag, or the keyboard selects days.
+  assert.deepEqual(
+    await chart.evaluate((svg) => [
+      getComputedStyle(svg).cursor,
+      getComputedStyle(svg).touchAction,
+    ]),
+    ["pointer", "pan-y"],
+  );
+  const selected = page.locator("#selected");
+  const band = figure.locator(".od-chart-selection rect");
+  const dayY = plot.y + plot.height / 2;
+  await page.mouse.click(dayX(plot, 4), dayY);
+  assert.equal(await selected.textContent(), "2026-10-20 2026-10-20");
+  assert.equal(await band.count(), 0);
+  // A drag to an earlier day: the band and the sum of each series.
+  await page.mouse.move(dayX(plot, 8), dayY);
+  await page.mouse.down();
+  await page.mouse.move(dayX(plot, 3), dayY, { steps: 5 });
+  await band.waitFor();
+  await tip.getByText(/^19\s?–\s?24 Oct 2026$/).waitFor();
+  assert.equal(
+    await tip
+      .locator(".od-chart-tooltip-row")
+      .last()
+      .locator("b")
+      .textContent(),
+    String(viewSum(0, 3, 8)),
+  );
+  if (screenshots !== null) {
+    await figure.screenshot({
+      path: join(screenshots, `${name}-chart-selection.png`),
+    });
+  }
+  await page.mouse.up();
+  assert.equal(await selected.textContent(), "2026-10-19 2026-10-24");
+  assert.equal(await band.count(), 0);
+  // Escape cancels a drag. The press gives the focus to the chart.
+  await chart.blur();
+  await page.mouse.move(dayX(plot, 10), dayY);
+  await page.mouse.down();
+  await page.mouse.move(dayX(plot, 14), dayY, { steps: 3 });
+  await band.waitFor();
+  await page.keyboard.press("Escape");
+  await band.waitFor({ state: "detached" });
+  await page.mouse.up();
+  assert.equal(await selected.textContent(), "2026-10-19 2026-10-24");
+  await page.mouse.move(0, 0);
+  // The keyboard: Enter selects the day, Shift and an arrow a range.
+  await chart.focus();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Enter");
+  assert.equal(await selected.textContent(), "2026-10-16 2026-10-16");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("Shift+ArrowRight");
+  await band.waitFor();
+  assert.match(
+    await page
+      .locator(`[id="${await chart.getAttribute("aria-describedby")}"]`)
+      .textContent(),
+    /^18\s?–\s?20 Oct 2026$/,
+  );
+  await page.keyboard.press("Escape");
+  await band.waitFor({ state: "detached" });
+  await page.keyboard.press("Shift+ArrowLeft");
+  await page.keyboard.press("Space");
+  assert.equal(await selected.textContent(), "2026-10-19 2026-10-20");
+  await page.keyboard.press("Space");
+  assert.equal(await selected.textContent(), "2026-10-19 2026-10-19");
+  await page.keyboard.press("Escape");
+  // A chart without onSelectDays is an image, as before.
+  assert.equal(
+    await page.getByRole("img", { name: "Comments by channel" }).count(),
+    1,
+  );
 }
 
 try {
@@ -362,13 +454,13 @@ try {
         );
 
         // The chart: a pointer or the arrow keys give the values of one day.
-        const chart = page.getByRole("img", { name: "Views by channel" });
+        const chart = page.getByRole("button", { name: "Views by channel" });
         const figure = page.locator("figure.od-chart").first();
         await chart.scrollIntoViewIfNeeded();
         assert.equal(
           await figure.locator(".od-chart-legend > span").count(),
-          10,
-          "the tenth and later series are one Other series",
+          19,
+          "the nineteenth and later series are one Other series",
         );
         await figure.locator(".od-chart-legend").getByText("Other").waitFor();
         assert.equal(
@@ -378,13 +470,13 @@ try {
             .count(),
           9,
         );
-        // Nine different colours and one neutral colour.
+        // Eighteen different colours and one neutral colour.
         const fills = await figure
           .locator(".od-chart-swatch")
           .evaluateAll((marks) =>
             marks.map((mark) => getComputedStyle(mark).backgroundColor),
           );
-        assert.equal(new Set(fills).size, 10);
+        assert.equal(new Set(fills).size, 19);
         // Each day has one top segment. Only it is round.
         assert.equal(
           await figure.locator('.od-chart-bar[data-top="true"]').count(),
@@ -403,7 +495,7 @@ try {
         );
         const tip = figure.locator(".od-chart-tooltip");
         await tip.waitFor();
-        assert.equal(await tip.locator(".od-chart-tooltip-row").count(), 10);
+        assert.equal(await tip.locator(".od-chart-tooltip-row").count(), 19);
         const tipBox = await tip.boundingBox();
         assert.ok(tipBox.x >= 0 && tipBox.x + tipBox.width <= width);
         // The series under the pointer is marked in the values of the day.
@@ -433,15 +525,17 @@ try {
         await tip.getByText("16 Oct 2026").waitFor();
         assert.equal(
           await tip.locator(".od-chart-tooltip-row").count(),
-          9,
+          18,
           "a series without a value for the day is not in the tooltip",
         );
         await page.keyboard.press("Escape");
         await tip.waitFor({ state: "detached" });
         assert.equal(await figure.locator("table tbody tr").count(), 30);
 
+        await checkDaySelection({ chart, figure, name, page, plot, tip });
+
         // A level that continues is a stacked area, with the same marks.
-        const followers = page.getByRole("img", {
+        const followers = page.getByRole("button", {
           name: "Followers by channel",
         });
         const followersFigure = page.locator("figure.od-chart", {
@@ -470,6 +564,27 @@ try {
           "3",
         );
         await audit(page, `${name}-area-chart`);
+        // A range of an area gives the change of each series.
+        await page.mouse.move(dayX(areaBox, 10), areaY);
+        await page.mouse.down();
+        await page.mouse.move(dayX(areaBox, 20), areaY, { steps: 4 });
+        await followersFigure.locator(".od-chart-selection").waitFor();
+        assert.deepEqual(
+          await followersFigure
+            .locator(".od-chart-tooltip-row b")
+            .allTextContents(),
+          ["+100", "+100", "+100", "+100"],
+        );
+        if (screenshots !== null) {
+          await followersFigure.screenshot({
+            path: join(screenshots, `${name}-area-selection.png`),
+          });
+        }
+        await page.mouse.up();
+        assert.equal(
+          await page.locator("#selected").textContent(),
+          "2026-10-26 2026-11-05",
+        );
         await page.mouse.move(0, 0);
 
         // A chart without values keeps its axis and its day labels.
@@ -622,6 +737,40 @@ try {
       }),
     ),
   );
+
+  // Touch: a tap shows the values of a day, a second tap selects it, and a
+  // drag across selects a range.
+  const context = await browser.newContext({
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 900 },
+  });
+  const page = await context.newPage();
+  await page.goto(pageUrl);
+  const chart = page.getByRole("button", { name: "Views by channel" });
+  await chart.scrollIntoViewIfNeeded();
+  const box = await chart.boundingBox();
+  const x = (day) => dayX(box, day);
+  const y = box.y + box.height / 2;
+  const selected = page.locator("#selected");
+  const tip = page.locator(".od-chart-tooltip");
+  await page.touchscreen.tap(x(5), y);
+  await tip.getByText("Wed, 21 Oct 2026").waitFor();
+  assert.equal(await selected.textContent(), "");
+  await page.touchscreen.tap(x(5), y);
+  assert.equal(await selected.textContent(), "2026-10-21 2026-10-21");
+  const session = await context.newCDPSession(page);
+  const touch = (type, pointX) =>
+    session.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: pointX === null ? [] : [{ x: pointX, y }],
+    });
+  await touch("touchStart", x(2));
+  for (const day of [3, 4, 5, 6]) await touch("touchMove", x(day));
+  await page.locator(".od-chart-selection").first().waitFor();
+  await touch("touchEnd", null);
+  assert.equal(await selected.textContent(), "2026-10-18 2026-10-22");
+  await context.close();
 } finally {
   await browser.close();
   rmSync(directory, { recursive: true, force: true });

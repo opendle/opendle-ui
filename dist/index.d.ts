@@ -122,6 +122,7 @@ export { squarePicture } from "./components/squarePicture.js";
 export type { PictureOutput, PictureType } from "./components/pictureCrop.js";
 export { TabPanel, Tabs, type TabItem, type TabPanelProps, type TabsProps, } from "./components/Tabs.js";
 export { TagChip, type TagChipProps } from "./components/TagChip.js";
+export { FilterChip, type FilterChipProps } from "./components/FilterChip.js";
 export { Button, type ButtonProps, type ButtonVariant, } from "./components/Button.js";
 export { ActionButton, ActionButtonGroup, type ActionButtonProps, type ActionButtonGroupProps, } from "./components/ActionButton.js";
 export { DataTable, type DataTableAction, type DataTableActionContext, type DataTableCellContext, type DataTableColumn, type DataTableDensity, type DataTableExpansion, type DataTableLoadMore, type DataTableProps, type DataTableSelection, type DataTableSort, type DataTableSortDirection, type DataTableState, } from "./components/DataTable.js";

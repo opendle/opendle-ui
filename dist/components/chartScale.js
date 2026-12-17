@@ -37,7 +37,7 @@ export function chartTicks(max, count = 4) {
     return ticks;
 }
 /** The number of colours of a chart. */
-export const chartSlots = 9;
+export const chartSlots = 18;
 /**
  * The series with a colour, then one neutral series for all the others, so
  * no colour repeats.

@@ -527,6 +527,54 @@ a {
   color: var(--od-color-muted);
 }
 
+/* Filter chip: one active filter with a remove button. */
+
+.od-filter-chip {
+  display: inline-flex;
+  height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 10px;
+  border-radius: 15px;
+  background: var(--od-color-brand-soft);
+  color: var(--od-color-brand-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.od-filter-chip-label {
+  font-variant-numeric: tabular-nums;
+}
+
+.od-filter-chip-remove {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.od-filter-chip-remove:hover {
+  background: color-mix(in srgb, currentcolor 14%, transparent);
+}
+
+.od-filter-chip-remove:focus-visible {
+  outline: 2px solid var(--od-color-focus);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .od-filter-chip {
+    border: 1px solid CanvasText;
+  }
+}
+
 /* Tag chip */
 
 .od-tag {
@@ -11253,8 +11301,9 @@ button.od-message-action:hover {
 }
 
 /*
- * Charts. The nine colours are a checked set for colour-blind separation on
- * the light and the dark surface: keep their order and their steps.
+ * Charts. The eighteen colours are a checked set for colour-blind separation
+ * on the light and the dark surface: keep their order and their steps. Colours
+ * 10 to 18 are a second tone of the hues of colours 1 to 9.
  */
 
 :root {
@@ -11267,6 +11316,15 @@ button.od-message-action:hover {
   --od-chart-7: #a34d50;
   --od-chart-8: #a895e0;
   --od-chart-9: #00815c;
+  --od-chart-10: #a264c2;
+  --od-chart-11: #18a286;
+  --od-chart-12: #8d4e89;
+  --od-chart-13: #ce9f35;
+  --od-chart-14: #1a6418;
+  --od-chart-15: #43a2cb;
+  --od-chart-16: #973c17;
+  --od-chart-17: #cc7280;
+  --od-chart-18: #296398;
   --od-chart-other: #a3a299;
 }
 
@@ -11281,6 +11339,15 @@ button.od-message-action:hover {
     --od-chart-7: #b45c5d;
     --od-chart-8: #8774bd;
     --od-chart-9: #00845f;
+    --od-chart-10: #b274d2;
+    --od-chart-11: #3ab497;
+    --od-chart-12: #9f569a;
+    --od-chart-13: #b58715;
+    --od-chart-14: #277624;
+    --od-chart-15: #24abde;
+    --od-chart-16: #e07f5b;
+    --od-chart-17: #943f4f;
+    --od-chart-18: #3e91de;
     --od-chart-other: #6f7773;
   }
 }
@@ -11317,6 +11384,22 @@ button.od-message-action:hover {
 
 .od-chart-band {
   fill: var(--od-color-hover);
+}
+
+.od-chart-plot svg[data-selectable] {
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* The days of a selection in progress. */
+.od-chart-selection rect {
+  fill: color-mix(in srgb, var(--od-color-focus) 18%, transparent);
+}
+
+.od-chart-selection line {
+  stroke: var(--od-color-focus);
+  stroke-width: 1.5;
 }
 
 .od-chart [data-slot="0"] {
@@ -11356,6 +11439,42 @@ button.od-message-action:hover {
 }
 
 .od-chart [data-slot="9"] {
+  --od-chart-color: var(--od-chart-10);
+}
+
+.od-chart [data-slot="10"] {
+  --od-chart-color: var(--od-chart-11);
+}
+
+.od-chart [data-slot="11"] {
+  --od-chart-color: var(--od-chart-12);
+}
+
+.od-chart [data-slot="12"] {
+  --od-chart-color: var(--od-chart-13);
+}
+
+.od-chart [data-slot="13"] {
+  --od-chart-color: var(--od-chart-14);
+}
+
+.od-chart [data-slot="14"] {
+  --od-chart-color: var(--od-chart-15);
+}
+
+.od-chart [data-slot="15"] {
+  --od-chart-color: var(--od-chart-16);
+}
+
+.od-chart [data-slot="16"] {
+  --od-chart-color: var(--od-chart-17);
+}
+
+.od-chart [data-slot="17"] {
+  --od-chart-color: var(--od-chart-18);
+}
+
+.od-chart [data-slot="18"] {
   --od-chart-color: var(--od-chart-other);
 }
 
