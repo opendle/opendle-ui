@@ -109,6 +109,13 @@ does not start in an editable field, in a scrolled container, in an element
 whose `touch-action` stops a vertical pan, or when a modal dialog is open. In a
 browser tab, it renders nothing.
 
+`lockMobileZoom()` locks page zoom on touch devices without changing desktop
+zoom. It marks the root element with `data-od-zoom-lock="true"` so the style
+sheet sets `touch-action: pan-x pan-y` on the document, and it cancels WebKit
+`gesturestart` and `gesturechange` events when `(any-pointer: coarse)` matches.
+Pair it with `minimum-scale=1.0, maximum-scale=1.0, user-scalable=no` in the
+viewport meta element of the host page. It returns a cleanup function.
+
 `ActionMenu` is a "more actions" icon button for one object, for example a
 row. Its menu has buttons (`onSelect`) and links (`href`); set
 `tone: "danger"` on an action that removes something. Set `checked` on the

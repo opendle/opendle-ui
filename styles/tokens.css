@@ -164,6 +164,11 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+html[data-od-zoom-lock="true"],
+html[data-od-zoom-lock="true"] body {
+  touch-action: pan-x pan-y;
+}
+
 body {
   margin: 0;
   background: var(--od-color-background);

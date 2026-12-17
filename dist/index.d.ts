@@ -2,6 +2,7 @@ export { browserPushRegistration, browserPushSubscription, subscribeBrowserPush,
 export { solvePowChallenge, type PowChallenge, type PowSolution, type SolvePowOptions, } from "./pow.js";
 export { workspaceLink } from "./workspaceLink.js";
 export { restoreReturnPage, saveReturnPage } from "./returnPage.js";
+export { lockMobileZoom } from "./mobileZoom.js";
 export { WorkspaceLinkGate, type WorkspaceLinkGateProps, } from "./components/WorkspaceLinkGate.js";
 export { OrderedChoiceList, type OrderedChoiceItem, type OrderedChoiceListProps, } from "./components/OrderedChoiceList.js";
 export { SkipLink, type SkipLinkProps } from "./components/SkipLink.js";

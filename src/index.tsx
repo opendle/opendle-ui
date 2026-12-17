@@ -13,6 +13,7 @@ export {
 } from "./pow.js";
 export { workspaceLink } from "./workspaceLink.js";
 export { restoreReturnPage, saveReturnPage } from "./returnPage.js";
+export { lockMobileZoom } from "./mobileZoom.js";
 export {
   WorkspaceLinkGate,
   type WorkspaceLinkGateProps,
