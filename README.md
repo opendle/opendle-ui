@@ -16,7 +16,7 @@ light and a dark theme that follow `prefers-color-scheme`.
 | Area                  | Components                                                                                                                                                                                  |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`                                            |
-| Controls              | `Button`, `IconButton`, `SegmentedControl`, `TagChip`, `FilterChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                                          |
+| Controls              | `Button`, `IconButton`, `SegmentedControl`, `Checkbox`, `TagChip`, `FilterChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                |
 | Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`                                  |
 | Identity              | `SessionPage`, `SignInCard`, `ProviderSignInButton`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet`, `WorkspaceLinkGate` |
 | Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                                                             |
@@ -250,6 +250,9 @@ it is disabled, has a flat muted fill and a blocked mark, and keeps its
 `FilterChip` shows one active filter that is not in the filter row, for
 example the days of a link from a chart. Its button (`removeLabel`,
 `onRemove`) removes the filter.
+`Checkbox` is a native controlled checkbox. With `indeterminate`, it shows
+the mixed state, for example for a group in which only some items are
+selected. The host gives its label and style.
 
 `Toast` shows above all content, also above an open dialog. `useToastQueue`
 holds several toasts, and `ToastStack` shows them one above the other, the

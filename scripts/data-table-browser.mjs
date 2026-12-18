@@ -1136,16 +1136,26 @@ async function checkInteraction() {
     name: "Select First record",
   });
   assert.equal(await firstSelection.isChecked(), true);
+  const selectAllVisible = tableRegion.getByRole("checkbox", {
+    name: "Select all visible rows",
+  });
+  const isMixed = () =>
+    selectAllVisible.evaluate((input) => input.indeterminate);
+  assert.equal(
+    await isMixed(),
+    true,
+    "Select all must show the mixed state when some visible rows are selected.",
+  );
   await firstSelection.uncheck();
+  assert.equal(await isMixed(), false);
   assert.equal(await firstSelection.isChecked(), false);
   assert.equal(
     await desktop.getByRole("status", { name: "Selected rows" }).textContent(),
     "off-page",
     "A visible selection change must preserve controlled off-page selection.",
   );
-  await tableRegion
-    .getByRole("checkbox", { name: "Select all visible rows" })
-    .check();
+  await selectAllVisible.check();
+  assert.equal(await isMixed(), false);
   assert.equal(await firstSelection.isChecked(), true);
   assert.equal(
     await tableRegion

@@ -323,6 +323,7 @@ export {
   type TabsProps,
 } from "./components/Tabs.js";
 export { TagChip, type TagChipProps } from "./components/TagChip.js";
+export { Checkbox, type CheckboxProps } from "./components/Checkbox.js";
 export { FilterChip, type FilterChipProps } from "./components/FilterChip.js";
 export {
   Button,

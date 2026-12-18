@@ -120,6 +120,7 @@ export { AuthorizationConsent, } from "./components/AuthorizationConsent.js";
 export { squarePicture } from "./components/squarePicture.js";
 export { TabPanel, Tabs, } from "./components/Tabs.js";
 export { TagChip } from "./components/TagChip.js";
+export { Checkbox } from "./components/Checkbox.js";
 export { FilterChip } from "./components/FilterChip.js";
 export { Button, } from "./components/Button.js";
 export { ActionButton, ActionButtonGroup, } from "./components/ActionButton.js";

@@ -1,5 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { createPortal } from "react-dom";
+import { Checkbox } from "./Checkbox.js";
 import { useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
 const DEFAULT_MAX_ROWS = 200;
 const EMPTY_ACTIONS = [];
@@ -286,14 +287,9 @@ function SortControl({ column, sort, }) {
                     : "↕" })] }));
 }
 function SelectAllControl({ allSelected, disabled, indeterminate, label, onChange, }) {
-    const inputRef = useRef(null);
-    useEffect(() => {
-        if (inputRef.current)
-            inputRef.current.indeterminate = indeterminate;
-    }, [indeterminate]);
-    return (_jsx("input", { "aria-label": label, checked: allSelected, className: "od-data-table-selection-control", "data-data-table-control": "select-all", disabled: disabled, onChange: (event) => {
+    return (_jsx(Checkbox, { "aria-label": label, checked: allSelected, className: "od-data-table-selection-control", "data-data-table-control": "select-all", disabled: disabled, indeterminate: indeterminate, onChange: (event) => {
             onChange(event.currentTarget.checked);
-        }, ref: inputRef, type: "checkbox" }));
+        } }));
 }
 function SelectionControl({ context, label, mode, name, onChange, }) {
     return (_jsx("input", { "aria-label": label, checked: context.selected, className: "od-data-table-selection-control", "data-data-table-control": "selection", disabled: context.disabled || context.pending, name: mode === "single" ? name : undefined, onChange: (event) => {

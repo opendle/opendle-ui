@@ -1,4 +1,5 @@
 import { createPortal } from "react-dom";
+import { Checkbox } from "./Checkbox.js";
 import {
   useEffect,
   useId,
@@ -1041,22 +1042,17 @@ function SelectAllControl({
   readonly label: string;
   readonly onChange: (checked: boolean) => void;
 }) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    if (inputRef.current) inputRef.current.indeterminate = indeterminate;
-  }, [indeterminate]);
   return (
-    <input
+    <Checkbox
       aria-label={label}
       checked={allSelected}
       className="od-data-table-selection-control"
       data-data-table-control="select-all"
       disabled={disabled}
+      indeterminate={indeterminate}
       onChange={(event) => {
         onChange(event.currentTarget.checked);
       }}
-      ref={inputRef}
-      type="checkbox"
     />
   );
 }
