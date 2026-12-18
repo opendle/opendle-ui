@@ -43,6 +43,7 @@ export interface ChannelItem {
   readonly name: string;
   /** The account on the network, for example `@name`. */
   readonly handle: string;
+  readonly avatarUrl?: string | null;
   readonly tags: readonly string[];
   /** The authorization ended. The user must connect the account again. */
   readonly needsReconnect: boolean;

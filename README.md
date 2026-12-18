@@ -374,7 +374,12 @@ A `CalendarItem` with `collaborators` shows a people mark with the follow-ups;
 its title lists the handles.
 
 Post composition parts: `ChannelAvatar` is the round channel picture with the
-network badge, in `small`, `default` or `large` size. `ChannelChip` is a pill
+network badge, in `small`, `default` or `large` size. It is the mark of a
+channel in each place that shows a channel: `ChannelChip`, the channel
+buttons of `TagFilterBar`, the targets of `PostDetailDialog` and the rows of
+`ChannelList` show it, with `avatarUrl` as the picture. A place that shows
+networks, not channels, keeps `NetworkIcon`. A `ChannelAvatar` in the icon
+of an `ItemRow` replaces the round background. `ChannelChip` is a pill
 with the `ChannelAvatar` and the channel name: static text, a button with
 `onClick`, or a toggle with `pressed`. `size="small"` makes a compact chip
 for a list that only shows channels. `ChannelPicker` is a multiple choice of

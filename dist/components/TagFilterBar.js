@@ -1,6 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { ChannelAvatar } from "./ChannelAvatar.js";
 import { classes } from "./classes.js";
-import { NetworkIcon } from "./Icon.js";
 import { tagFilterLabels, } from "./calendarLabels.js";
 import { SegmentedControl } from "./SegmentedControl.js";
 import { TagChip } from "./TagChip.js";
@@ -23,7 +23,7 @@ export function TagFilterBar({ channels, className, labels = tagFilterLabels, on
                                 ...value,
                                 channels: toggled(value.channels, channel.id),
                             });
-                        }, title: channel.label, type: "button", children: _jsx(NetworkIcon, { badge: true, network: channel.network }) }, channel.id))) }) })), tags.length === 0 ? null : (_jsx("fieldset", { "aria-label": labels.tags, className: "od-tag-filter-group", children: tags.map((tag) => (_jsxs(TagChip, { color: tagColors[tag], onPressedChange: () => {
+                        }, title: channel.label, type: "button", children: _jsx(ChannelAvatar, { name: channel.name ?? channel.label, network: channel.network, size: "small", src: channel.avatarUrl }) }, channel.id))) }) })), tags.length === 0 ? null : (_jsx("fieldset", { "aria-label": labels.tags, className: "od-tag-filter-group", children: tags.map((tag) => (_jsxs(TagChip, { color: tagColors[tag], onPressedChange: () => {
                         onChange({ ...value, tags: toggled(value.tags, tag) });
                     }, pressed: value.tags.includes(tag), children: ["#", tag] }, tag))) })), tags.length === 0 ? null : (_jsx(SegmentedControl, { className: "od-tag-filter-match", label: labels.match, onChange: (match) => {
                     onChange({ ...value, match });

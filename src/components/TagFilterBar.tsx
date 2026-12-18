@@ -1,5 +1,5 @@
+import { ChannelAvatar } from "./ChannelAvatar.js";
 import { classes } from "./classes.js";
-import { NetworkIcon } from "./Icon.js";
 import {
   tagFilterLabels,
   type TagColors,
@@ -70,7 +70,12 @@ export function TagFilterBar({
                 title={channel.label}
                 type="button"
               >
-                <NetworkIcon badge network={channel.network} />
+                <ChannelAvatar
+                  name={channel.name ?? channel.label}
+                  network={channel.network}
+                  size="small"
+                  src={channel.avatarUrl}
+                />
               </button>
             ))}
           </span>

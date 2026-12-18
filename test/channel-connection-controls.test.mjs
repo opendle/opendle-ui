@@ -60,3 +60,35 @@ test("ChannelList connect dialog shows an optional network description", () => {
   );
   assert.equal((html.match(/od-connect-option-description/g) ?? []).length, 1);
 });
+
+test("ChannelList shows each channel with its picture and network badge", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(ChannelList, {
+      errorMessage: () => null,
+      items: [
+        {
+          id: "c1",
+          network: "instagram",
+          name: "Studio",
+          handle: "@studio",
+          avatarUrl: "/studio.jpg",
+          tags: [],
+          needsReconnect: false,
+          switches: [],
+        },
+      ],
+      networks: [],
+      onDisconnect: async () => {},
+      onPasswordConnect: async () => {},
+      onRename: async () => {},
+      onSwitchChange: async () => {},
+      onTagsChange: async () => {},
+    }),
+  );
+  assert.match(
+    html,
+    /<span class="od-channel-avatar od-channel-mark" data-size="large">/,
+  );
+  assert.match(html, /<img alt="" src="\/studio.jpg"\/>/);
+  assert.match(html, /data-badge="true" data-network="instagram"/);
+});

@@ -2,8 +2,9 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useMemo } from "react";
 import { ActionMenu } from "./ActionMenu.js";
 import { Button } from "./Button.js";
+import { ChannelAvatar } from "./ChannelAvatar.js";
 import { formatAge } from "./formatAge.js";
-import { Icon, NetworkIcon } from "./Icon.js";
+import { Icon } from "./Icon.js";
 import { IconButton } from "./IconButton.js";
 import { InlineEditableText } from "./InlineEditableText.js";
 import { TagChip } from "./TagChip.js";
@@ -95,7 +96,7 @@ export function ChannelRow({ item, labels, onDisconnect, onRename, onSwitchChang
     const refresh = readOnly || item.needsReconnect || onSwitchRefresh === undefined
         ? null
         : onSwitchRefresh;
-    return (_jsxs("li", { className: "od-channel-row", "data-warning": item.needsReconnect, children: [_jsx(NetworkIcon, { badge: true, className: "od-channel-mark", network: item.network }), _jsxs("span", { className: "od-channel-identity", children: [_jsx("span", { className: "od-channel-name", children: readOnly ? (item.name) : (_jsx(InlineEditableText, { label: `${labels.rename}: ${item.name}`, maxLength: 100, onSave: onRename, value: item.name })) }), _jsxs("span", { className: "od-channel-details", children: [_jsx("span", { className: "od-channel-handle", children: item.needsReconnect ? (_jsxs("span", { className: "od-channel-warning", children: [_jsx(Icon, { name: "alert", size: 13 }), labels.reconnectNeeded] })) : (item.handle) }), item.connectionLabel ? (_jsx("span", { className: "od-channel-provider", children: item.connectionLabel })) : null] })] }), _jsx(TagInput, { className: "od-channel-tags", ...(tagColors === undefined ? {} : { colors: tagColors }), ...(tagSuggestions === undefined
+    return (_jsxs("li", { className: "od-channel-row", "data-warning": item.needsReconnect, children: [_jsx(ChannelAvatar, { className: "od-channel-mark", name: item.name, network: item.network, size: "large", src: item.avatarUrl }), _jsxs("span", { className: "od-channel-identity", children: [_jsx("span", { className: "od-channel-name", children: readOnly ? (item.name) : (_jsx(InlineEditableText, { label: `${labels.rename}: ${item.name}`, maxLength: 100, onSave: onRename, value: item.name })) }), _jsxs("span", { className: "od-channel-details", children: [_jsx("span", { className: "od-channel-handle", children: item.needsReconnect ? (_jsxs("span", { className: "od-channel-warning", children: [_jsx(Icon, { name: "alert", size: 13 }), labels.reconnectNeeded] })) : (item.handle) }), item.connectionLabel ? (_jsx("span", { className: "od-channel-provider", children: item.connectionLabel })) : null] })] }), _jsx(TagInput, { className: "od-channel-tags", ...(tagColors === undefined ? {} : { colors: tagColors }), ...(tagSuggestions === undefined
                     ? {}
                     : { suggestions: tagSuggestions }), addLabel: labels.addTag, disabled: readOnly, label: `${labels.tags}: ${item.name}`, onChange: onTagsChange, removeLabel: labels.removeTag, value: item.tags }), _jsx("span", { className: "od-channel-switches", children: switchIds.map((id) => (_jsx(SwitchCell, { entry: item.switches.find((entry) => entry.id === id), onChange: onSwitchChange, readOnly: readOnly, sync: {
                         channelName: item.name,

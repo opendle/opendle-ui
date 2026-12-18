@@ -2,13 +2,14 @@ import { useMemo } from "react";
 
 import { ActionMenu, type ActionMenuItem } from "./ActionMenu.js";
 import { Button } from "./Button.js";
+import { ChannelAvatar } from "./ChannelAvatar.js";
 import type {
   ChannelItem,
   ChannelListLabels,
   ChannelSwitch,
 } from "./channelLabels.js";
 import { formatAge } from "./formatAge.js";
-import { Icon, NetworkIcon } from "./Icon.js";
+import { Icon } from "./Icon.js";
 import { IconButton } from "./IconButton.js";
 import { InlineEditableText } from "./InlineEditableText.js";
 import { TagChip } from "./TagChip.js";
@@ -283,7 +284,13 @@ export function ChannelRow({
       : onSwitchRefresh;
   return (
     <li className="od-channel-row" data-warning={item.needsReconnect}>
-      <NetworkIcon badge className="od-channel-mark" network={item.network} />
+      <ChannelAvatar
+        className="od-channel-mark"
+        name={item.name}
+        network={item.network}
+        size="large"
+        src={item.avatarUrl}
+      />
       <span className="od-channel-identity">
         <span className="od-channel-name">
           {readOnly ? (

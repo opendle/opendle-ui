@@ -10206,10 +10206,6 @@ html:has(.od-dialog:modal) {
   border-top: 1px solid var(--od-color-border);
 }
 
-.od-channel-mark {
-  --od-network-size: 34px;
-}
-
 .od-channel-identity {
   display: grid;
   min-width: 0;

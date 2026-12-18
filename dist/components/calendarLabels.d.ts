@@ -27,6 +27,9 @@ export interface TagFilterChannel {
     readonly network: NetworkName;
     /** The accessible name, for example the network and the account. */
     readonly label: string;
+    /** The channel name. Its first letter shows when there is no picture. */
+    readonly name?: string;
+    readonly avatarUrl?: string | null;
 }
 /** The colour key, from 1 to 12, of each tag name. */
 export type TagColors = Readonly<Record<string, number>>;

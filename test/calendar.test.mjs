@@ -418,6 +418,23 @@ test("TagFilterBar has one group of tags and shows only groups with entries", ()
   });
   assert.match(channelsOnly, /aria-label="YouTube" aria-pressed="false"/);
   assert.doesNotMatch(channelsOnly, /Tag logic/);
+  // A channel shows its picture with the network badge.
+  const pictured = render(TagFilterBar, {
+    ...props,
+    channels: [
+      {
+        id: "c1",
+        network: "youtube",
+        label: "YouTube · Studio",
+        name: "Studio",
+        avatarUrl: "/studio.jpg",
+      },
+    ],
+    tags: [],
+  });
+  assert.match(pictured, /class="od-channel-avatar" data-size="small"/);
+  assert.match(pictured, /<img alt="" src="\/studio.jpg"\/>/);
+  assert.match(pictured, /data-badge="true" data-network="youtube"/);
   const full = render(TagFilterBar, {
     ...props,
     value: { ...emptyTagFilter, channels: ["c1"], tags: ["reel"] },

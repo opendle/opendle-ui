@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useEffect, useId, useLayoutEffect, useRef, useState, } from "react";
 import { Button } from "./Button.js";
 import { postDetailLabels } from "./calendarLabels.js";
+import { ChannelAvatar } from "./ChannelAvatar.js";
 import { classes } from "./classes.js";
 import { Dialog } from "./Dialog.js";
 import { Icon, NetworkIcon } from "./Icon.js";
@@ -146,7 +147,7 @@ function TargetRow({ labels, onResetSchedule, onRetry, onReschedule, onScheduleD
         target.canReschedule === true &&
         (target.state === "scheduled" || failed);
     const editing = scheduleEditor !== null && scheduleEditor !== undefined;
-    return (_jsxs("li", { className: "od-post-detail-target", "data-state": target.state, children: [_jsx(NetworkIcon, { badge: true, network: target.network }), _jsxs("div", { className: "od-post-detail-target-copy", children: [_jsx("span", { className: "od-post-detail-target-name", children: target.name }), _jsx("span", { className: "od-post-detail-target-meta", children: meta }), target.detail ? (_jsx("div", { className: "od-post-detail-target-detail", children: target.detail })) : null, failed && target.error ? (_jsx("p", { className: "od-post-detail-target-error", children: target.error })) : null, !failed && target.warning ? (_jsx("p", { className: "od-post-detail-target-warning", children: target.warning })) : null] }), _jsxs("div", { className: "od-post-detail-target-actions", children: [failed && onRetry !== null ? (_jsx(Button, { icon: _jsx(Icon, { name: "retry", size: 14 }), loading: pending, onClick: () => {
+    return (_jsxs("li", { className: "od-post-detail-target", "data-state": target.state, children: [_jsx(ChannelAvatar, { name: target.name, network: target.network, src: target.avatarUrl }), _jsxs("div", { className: "od-post-detail-target-copy", children: [_jsx("span", { className: "od-post-detail-target-name", children: target.name }), _jsx("span", { className: "od-post-detail-target-meta", children: meta }), target.detail ? (_jsx("div", { className: "od-post-detail-target-detail", children: target.detail })) : null, failed && target.error ? (_jsx("p", { className: "od-post-detail-target-error", children: target.error })) : null, !failed && target.warning ? (_jsx("p", { className: "od-post-detail-target-warning", children: target.warning })) : null] }), _jsxs("div", { className: "od-post-detail-target-actions", children: [failed && onRetry !== null ? (_jsx(Button, { icon: _jsx(Icon, { name: "retry", size: 14 }), loading: pending, onClick: () => {
                             onRetry(target.id);
                         }, size: "small", variant: "secondary", children: labels.retry })) : null, reschedule && ownTime && onResetSchedule !== undefined ? (_jsx(IconButton, { className: "od-post-detail-target-schedule", icon: _jsx(Icon, { name: "undo", size: 15 }), label: `${resetScheduleLabel} · ${target.name}`, onClick: () => {
                             onResetSchedule(target.id);

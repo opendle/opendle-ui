@@ -12,6 +12,7 @@ import {
 import { Button } from "./Button.js";
 import type { CalendarItemState } from "./calendarItems.js";
 import { postDetailLabels, type PostDetailLabels } from "./calendarLabels.js";
+import { ChannelAvatar } from "./ChannelAvatar.js";
 import { classes } from "./classes.js";
 import { Dialog } from "./Dialog.js";
 import { Icon, NetworkIcon } from "./Icon.js";
@@ -46,6 +47,7 @@ export interface PostDetailTarget {
   readonly network: NetworkName;
   /** The name of the channel, for example the network or the account. */
   readonly name: string;
+  readonly avatarUrl?: string | null;
   readonly state: CalendarItemState;
   /** The address of the published post. */
   readonly url?: string | null;
@@ -436,7 +438,11 @@ function TargetRow({
   const editing = scheduleEditor !== null && scheduleEditor !== undefined;
   return (
     <li className="od-post-detail-target" data-state={target.state}>
-      <NetworkIcon badge network={target.network} />
+      <ChannelAvatar
+        name={target.name}
+        network={target.network}
+        src={target.avatarUrl}
+      />
       <div className="od-post-detail-target-copy">
         <span className="od-post-detail-target-name">{target.name}</span>
         <span className="od-post-detail-target-meta">{meta}</span>

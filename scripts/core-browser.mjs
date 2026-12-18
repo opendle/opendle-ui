@@ -267,18 +267,21 @@ try {
         );
         assert.equal(await workspace.getAttribute("aria-expanded"), "false");
 
-        // All avatar placeholders use the same frame and colours.
-        const avatars = await page.locator(".od-avatar").evaluateAll((items) =>
-          items.map((item) => {
-            const style = getComputedStyle(item);
-            return [
-              style.borderRadius,
-              style.backgroundColor,
-              style.backgroundImage,
-              style.color,
-            ];
-          }),
-        );
+        // All avatar placeholders use the same frame and colours. A channel
+        // avatar is round by design.
+        const avatars = await page
+          .locator(".od-avatar:not(.od-channel-avatar .od-avatar)")
+          .evaluateAll((items) =>
+            items.map((item) => {
+              const style = getComputedStyle(item);
+              return [
+                style.borderRadius,
+                style.backgroundColor,
+                style.backgroundImage,
+                style.color,
+              ];
+            }),
+          );
         assert.ok(avatars.length > 2);
         for (const style of avatars) assert.deepEqual(style, avatars[0]);
         assert.equal(avatars[0][2], "none");

@@ -37,11 +37,16 @@
   border: 0;
 }
 
-/* Channel avatar: a round picture with the network badge. */
+/*
+ * Channel avatar: the round picture of a channel with the badge of its
+ * network. It is the mark of a channel in all places that show a channel.
+ * The badge stands out of the picture by a quarter of its size, and its mark
+ * fills two thirds of it.
+ */
 
 .od-channel-avatar {
   --od-channel-avatar-size: 2rem;
-  --od-channel-avatar-badge: 1rem;
+  --od-channel-avatar-badge: 1.125rem;
 
   position: relative;
   display: inline-flex;
@@ -50,12 +55,12 @@
 
 .od-channel-avatar[data-size="small"] {
   --od-channel-avatar-size: 1.5rem;
-  --od-channel-avatar-badge: 0.8125rem;
+  --od-channel-avatar-badge: 0.875rem;
 }
 
 .od-channel-avatar[data-size="large"] {
   --od-channel-avatar-size: 2.75rem;
-  --od-channel-avatar-badge: 1.25rem;
+  --od-channel-avatar-badge: 1.375rem;
 }
 
 .od-channel-avatar .od-avatar {
@@ -64,11 +69,17 @@
   transition: filter 0.12s;
 }
 
-.od-channel-avatar .od-network {
+.od-channel-avatar > .od-network[data-badge="true"] {
   position: absolute;
   right: calc(var(--od-channel-avatar-badge) / -4);
   bottom: calc(var(--od-channel-avatar-badge) / -4);
+  padding: calc(var(--od-channel-avatar-badge) / 6);
   --od-network-size: var(--od-channel-avatar-badge);
+}
+
+/* A channel avatar fills the icon place of a list row. */
+.od-list-icon:has(> .od-channel-avatar) {
+  background: none;
 }
 
 /* Channel chip: the avatar and the name in a pill. */

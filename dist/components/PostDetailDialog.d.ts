@@ -21,6 +21,7 @@ export interface PostDetailTarget {
     readonly network: NetworkName;
     /** The name of the channel, for example the network or the account. */
     readonly name: string;
+    readonly avatarUrl?: string | null;
     readonly state: CalendarItemState;
     /** The address of the published post. */
     readonly url?: string | null;

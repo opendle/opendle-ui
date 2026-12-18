@@ -33,3 +33,26 @@ test("PostDetailDialog shows the warning of a sent post, not of a failed one", (
   );
   assert.doesNotMatch(markup, /Hidden/);
 });
+
+test("PostDetailDialog shows each channel with its picture and network badge", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(PostDetailDialog, {
+      open: true,
+      onClose: () => undefined,
+      errorMessage: () => "Failed",
+      title: "Take Me With You",
+      targets: [
+        target("p1", "scheduled", {
+          name: "Studio",
+          avatarUrl: "/studio.jpg",
+        }),
+      ],
+    }),
+  );
+  assert.match(
+    markup,
+    /<li class="od-post-detail-target" data-state="scheduled"><span class="od-channel-avatar">/,
+  );
+  assert.match(markup, /<img alt="" src="\/studio.jpg"\/>/);
+  assert.match(markup, /data-badge="true" data-network="youtube"/);
+});
