@@ -766,7 +766,8 @@ GPU or processor), `film`, `cube` (a 3D model), `maximize` (full
 screen), and `minimize` (leave full screen) icons. The media icons are
 `play`, `pause`, `skip-back`, `skip-forward`, `volume`, `volume-mute`, and
 `waveform` (audio). A host can fill `play` and `pause` with CSS
-`fill: currentColor`.
+`fill: currentColor`. `eye` and `eye-off` show and hide, and `grip`
+(six dots) marks a drag handle.
 
 Background pointer actions clear the graph selection. Node controls, fields,
 links, and actions keep their own behavior. Controlled graphs receive
@@ -908,9 +909,42 @@ receives the complete ID order through `onReorder`. Removal moves focus to the
 next item, the previous item, or the add control when the list is empty.
 The component announces additions, removals, and new positions. The host owns
 the selected items, persistence, validation, and product text.
-The handle uses pointer capture for mouse, pen, and touch drags, including
-inside native modal dialogs. A destination border shows where the item will
-move. Escape cancels an active drag.
+The handle uses `useSortableList`, so a drag shows the same live preview as
+other sortable lists, also inside native modal dialogs. Escape cancels an
+active drag.
+
+`useSortableList({ ids, onReorder, label, disabled, keys })` reorders a
+vertical list by drag and by keyboard. Spread `item(id)` on each item element
+and `handle(id)` on the element that starts a drag: a handle button or a
+complete row button. Render `status` one time next to the list: it holds the
+hidden key instructions that each handle refers to and the polite live
+region. While a drag is active, the dragged item follows the pointer and the
+items between its source and its slot slide by its height, so the gap shows
+the slot. The items can have different heights. A drop calls
+`onReorder(ids, move)` one time with the complete new order and clears all
+transforms in the same render, so the host updates its list in the same
+event. A drop at the start slot calls nothing.
+
+- A mouse drag starts after 4 px. A touch or pen drag starts after a 250 ms
+  press that moves less than 8 px, so a swipe still scrolls the list. A
+  handle with `touch-action: none` starts a touch drag after 4 px, as a
+  mouse does. An active touch drag stops the page scroll.
+- The click that follows a drag does not reach the handle; a click without a
+  drag works.
+- Near the top or bottom 48 px of the nearest scroll container (or of the
+  window), the pointer scrolls it, faster near the edge.
+- On a handle, the up and down arrow keys (`keys: "alt-arrows"`: Alt with
+  the arrow keys) move the item by one, keep the focus on its handle, and
+  announce the new position. `aria-keyshortcuts` names the keys.
+- Escape, a cancelled pointer, `disabled`, a change of the `ids` content, and
+  an unmount cancel a drag. A render with an equal `ids` list keeps it.
+- The items do not slide when the user prefers reduced motion.
+
+`item(id).style` and `item(id)["data-sort"]` are set only during a drag:
+`dragging` on the dragged item (with `position: relative` and a `z-index`)
+and `shifting` on the items that slide. The style sheet gives
+`[data-sort="dragging"]` a shadow and the `grabbing` cursor; a host can
+replace them. `activeId` is the ID of the dragged item.
 
 `SearchableSelect` supplies a controlled, filterable combobox. Each option has
 a stable value and label. An option can also have a description, search text,

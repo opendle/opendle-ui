@@ -8402,13 +8402,8 @@ button.od-capability-tag:focus-visible {
 .od-ordered-choice-item:not(:has(.od-ordered-choice-handle)) {
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
-.od-ordered-choice-item[data-moving="true"] {
+.od-ordered-choice-item[data-sort="dragging"] {
   border-color: var(--od-color-focus);
-  opacity: 0.6;
-}
-.od-ordered-choice-item[data-drop-target="true"] {
-  border-color: var(--od-color-focus);
-  box-shadow: inset 0 0 0 1px var(--od-color-focus);
 }
 .od-ordered-choice-position {
   flex: 0 0 auto;

@@ -27,7 +27,6 @@ declare const extraIconPaths: {
     readonly cube: "m12 3 8 4.5v9L12 21l-8-4.5v-9Z M12 12 4 7.5 M12 12l8-4.5 M12 12v9";
     readonly database: "M4 5c0-1.1 3.6-2 8-2s8 .9 8 2-3.6 2-8 2-8-.9-8-2z M4 5v7c0 1.1 3.6 2 8 2s8-.9 8-2V5 M4 12v7c0 1.1 3.6 2 8 2s8-.9 8-2v-7";
     readonly edit: "m16 3 5 5-12 12-6 1 1-6 12-12z M14 5l5 5";
-    readonly eye: "M3 12s3-5 9-5 9 5 9 5-3 5-9 5-9-5-9-5Zm9 2a2 2 0 1 0 0-4 2 2 0 0 0 0 4";
     readonly file: "M6 3h8l4 4v14H6z M14 3v5h5 M9 13h6 M9 17h5";
     readonly filter: "M4 6h16M7 12h10m-7 6h4";
     readonly grid: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z";

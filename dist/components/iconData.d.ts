@@ -50,6 +50,13 @@ export declare const iconShapes: {
     readonly heart: readonly [readonly ["path", {
         readonly d: "M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5";
     }]];
+    readonly eye: readonly [readonly ["path", {
+        readonly d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0";
+    }], readonly ["circle", {
+        readonly cx: "12";
+        readonly cy: "12";
+        readonly r: "3";
+    }]];
     readonly "eye-off": readonly [readonly ["path", {
         readonly d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49";
     }], readonly ["path", {
@@ -58,6 +65,31 @@ export declare const iconShapes: {
         readonly d: "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143";
     }], readonly ["path", {
         readonly d: "m2 2 20 20";
+    }]];
+    readonly grip: readonly [readonly ["circle", {
+        readonly cx: "9";
+        readonly cy: "12";
+        readonly r: "1";
+    }], readonly ["circle", {
+        readonly cx: "9";
+        readonly cy: "5";
+        readonly r: "1";
+    }], readonly ["circle", {
+        readonly cx: "9";
+        readonly cy: "19";
+        readonly r: "1";
+    }], readonly ["circle", {
+        readonly cx: "15";
+        readonly cy: "12";
+        readonly r: "1";
+    }], readonly ["circle", {
+        readonly cx: "15";
+        readonly cy: "5";
+        readonly r: "1";
+    }], readonly ["circle", {
+        readonly cx: "15";
+        readonly cy: "19";
+        readonly r: "1";
     }]];
     readonly smile: readonly [readonly ["circle", {
         readonly cx: "12";

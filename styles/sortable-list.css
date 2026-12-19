@@ -1,0 +1,5 @@
+/* Default look of an item that useSortableList drags. A host can replace it. */
+[data-sort="dragging"] {
+  cursor: grabbing;
+  box-shadow: 0 0.75rem 1.75rem rgb(4 8 10 / 24%);
+}

@@ -15,6 +15,7 @@ export { formatAge } from "./components/formatAge.js";
 export { formatRelativeTime, type RelativeTimeOptions, } from "./components/formatRelativeTime.js";
 export { RelativeTime, type RelativeTimeProps, } from "./components/RelativeTime.js";
 export { useMediaQuery } from "./components/useMediaQuery.js";
+export { useSortableList, type SortableHandleProps, type SortableItemProps, type SortableList, type SortableMove, type UseSortableListOptions, } from "./components/useSortableList.js";
 export { useMinute } from "./components/useMinute.js";
 export { Popover, type PopoverProps } from "./components/Popover.js";
 export { PullToRefresh } from "./components/PullToRefresh.js";

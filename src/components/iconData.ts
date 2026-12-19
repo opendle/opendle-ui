@@ -49,6 +49,15 @@ export const iconShapes = {
       },
     ],
   ],
+  eye: [
+    [
+      "path",
+      {
+        d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+      },
+    ],
+    ["circle", { cx: "12", cy: "12", r: "3" }],
+  ],
   "eye-off": [
     [
       "path",
@@ -64,6 +73,14 @@ export const iconShapes = {
       },
     ],
     ["path", { d: "m2 2 20 20" }],
+  ],
+  grip: [
+    ["circle", { cx: "9", cy: "12", r: "1" }],
+    ["circle", { cx: "9", cy: "5", r: "1" }],
+    ["circle", { cx: "9", cy: "19", r: "1" }],
+    ["circle", { cx: "15", cy: "12", r: "1" }],
+    ["circle", { cx: "15", cy: "5", r: "1" }],
+    ["circle", { cx: "15", cy: "19", r: "1" }],
   ],
   smile: [
     ["circle", { cx: "12", cy: "12", r: "10" }],
