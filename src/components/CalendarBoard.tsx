@@ -120,11 +120,48 @@ interface Formats {
 }
 
 // Keep a buffer on each side so the user can scroll across a month boundary.
-const bufferWeeks = 10;
+const minBufferWeeks = 12;
+const recenterWeeks = 4;
+const edgeMarginWeeks = 3;
+
+function smallestWeekSpan(children: HTMLCollection): number {
+  let smallest = Number.POSITIVE_INFINITY;
+  for (let i = 0; i + 7 < children.length; i += 7) {
+    const height =
+      (children[i + 7] as HTMLElement).offsetTop -
+      (children[i] as HTMLElement).offsetTop;
+    if (height > 0 && height < smallest) smallest = height;
+  }
+  return Number.isFinite(smallest) ? smallest : 0;
+}
+
+function minWeekHeight(list: HTMLOListElement): number {
+  const first = list.children[0];
+  if (!(first instanceof HTMLElement)) return 0;
+  const cssMin = Number.parseFloat(getComputedStyle(first).minHeight);
+  if (Number.isFinite(cssMin) && cssMin > 0) {
+    const second = list.children[1];
+    const stacked =
+      second instanceof HTMLElement && second.offsetTop > first.offsetTop;
+    return stacked ? cssMin * 7 : cssMin;
+  }
+  return smallestWeekSpan(list.children);
+}
+
+function neededBufferWeeks(list: HTMLOListElement): number {
+  const weekHeight = minWeekHeight(list);
+  if (list.clientHeight <= 0 || weekHeight <= 0) return minBufferWeeks;
+  const halfViewWeeks = Math.ceil(list.clientHeight / 2 / weekHeight);
+  return Math.max(
+    minBufferWeeks,
+    halfViewWeeks + recenterWeeks + edgeMarginWeeks,
+  );
+}
 
 function monthDays(
   center: string,
   source: string | undefined,
+  bufferWeeks: number,
 ): readonly string[] {
   // Keep the source in the DOM during long drags. Drop the extra weeks on release.
   const before = shiftCalendarAnchor("week", center, -bufferWeeks);
@@ -143,7 +180,7 @@ function monthDays(
 
 // Rows can grow as posts load. Track a date and its position, not a row height.
 function visibleDay(list: HTMLOListElement, days: readonly string[]) {
-  const y = list.scrollTop + list.clientHeight / 3;
+  const y = list.scrollTop + list.clientHeight / 2;
   let low = 0;
   let high = list.children.length;
   while (low < high) {
@@ -173,13 +210,14 @@ function useMonthScroll({
   renderItem,
 }: GridProps) {
   const [scrolledDay, setCenter] = useState<string | null>(null);
+  const [bufferWeeks, setBufferWeeks] = useState(minBufferWeeks);
   const center = scrolledDay ?? anchor;
   const days = useMemo(
     () =>
       continuous
-        ? monthDays(center, drag.sourceDay)
+        ? monthDays(center, drag.sourceDay, bufferWeeks)
         : calendarGridDays(mode, anchor),
-    [anchor, center, continuous, mode, drag.sourceDay],
+    [anchor, bufferWeeks, center, continuous, mode, drag.sourceDay],
   );
   const listRef = useRef<HTMLOListElement>(null);
   const position = useRef<ReturnType<typeof visibleDay>>(null);
@@ -193,6 +231,20 @@ function useMonthScroll({
     },
     [first, last, onMonthRangeChange],
   );
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (!continuous || !list || typeof ResizeObserver === "undefined") return;
+    const sync = () => {
+      const next = neededBufferWeeks(list);
+      setBufferWeeks((current) => (current === next ? current : next));
+    };
+    const observer = new ResizeObserver(sync);
+    observer.observe(list);
+    return () => {
+      observer.disconnect();
+    };
+  }, [continuous]);
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -231,7 +283,8 @@ function useMonthScroll({
     position.current = current;
     if (
       current &&
-      Math.abs(current.week - Math.floor(days.indexOf(center) / 7)) >= 4
+      Math.abs(current.week - Math.floor(days.indexOf(center) / 7)) >=
+        recenterWeeks
     ) {
       setCenter(current.day);
     }

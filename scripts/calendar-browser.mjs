@@ -203,6 +203,41 @@ async function baselines(page, name) {
   }
 }
 
+async function checkTallContinuousScroll(page, grid) {
+  // A tall viewport with compact empty rows keeps enough buffered weeks to
+  // scroll up into empty past months and scroll back down.
+  await page.setViewportSize({ width: 1440, height: 1440 });
+  await page.addStyleTag({
+    content:
+      ".od-calendar[data-continuous] { --od-calendar-height: 1320px; } .od-calendar[data-continuous] .od-calendar-day { min-height: 6rem; }",
+  });
+  await page.waitForTimeout(100);
+  const stepToEdge = async (down) => {
+    for (let step = 0; step < 3; step += 1) {
+      const before = await page.evaluate(() => window.range.first);
+      await grid.evaluate((list, toBottom) => {
+        list.scrollTop = toBottom ? list.scrollHeight : 0;
+      }, down);
+      await page.waitForFunction(
+        ({ previous, toBottom }) =>
+          toBottom
+            ? window.range.first > previous
+            : window.range.first < previous,
+        { previous: before, toBottom: down },
+      );
+    }
+  };
+  const initialFirst = await page.evaluate(() => window.range.first);
+  await stepToEdge(false);
+  const pastFirst = await page.evaluate(() => window.range.first);
+  assert.ok(pastFirst < initialFirst, "scrolled up into past months");
+  await stepToEdge(true);
+  assert.ok(
+    (await page.evaluate(() => window.range.first)) > pastFirst,
+    "scrolled back down from empty past months",
+  );
+}
+
 try {
   // Each color scheme and width has its own context: they run at the same
   // time.
@@ -804,6 +839,8 @@ try {
           await present.waitFor();
           assert.ok(await inView());
           await audit(page, `${name}-continuous`);
+
+          if (width === 1440) await checkTallContinuousScroll(page, grid);
         }
         assert.deepEqual(errors, []);
         await context.close();
