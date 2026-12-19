@@ -162,6 +162,18 @@ export function Conversation({
                     </span>
                   )}
                   <time dateTime={message.createdAt}>{message.when}</time>
+                  {message.url == null ? null : (
+                    <a
+                      aria-label={labels.open}
+                      className="od-message-link"
+                      href={message.url}
+                      rel="noreferrer"
+                      target="_blank"
+                      title={labels.open}
+                    >
+                      <Icon name="external-link" size={14} />
+                    </a>
+                  )}
                 </div>
                 <p className="od-message-text">{message.text}</p>
                 {translation === null ? null : (

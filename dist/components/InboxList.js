@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { Avatar } from "./Avatar.js";
 import { classes } from "./classes.js";
 import { NetworkIcon } from "./Icon.js";
@@ -18,12 +18,16 @@ export function InboxList({ className, empty, groups, items, label, moreLabel = 
                     const first = group.items[0];
                     if (first === undefined)
                         return null;
+                    const title = group.title ?? "";
+                    const hasHeader = title !== "" || Boolean(group.thumbnailUrl);
                     const networks = [
                         ...new Set(group.items.map((item) => item.network)),
                     ];
-                    return (_jsxs("section", { "aria-label": group.title, className: "od-inbox-group", children: [_jsxs("a", { className: "od-inbox-group-post", href: first.href, onClick: (event) => {
-                                    onOpen?.(first, event);
-                                }, children: [group.thumbnailUrl ? (_jsx("img", { alt: "", loading: "lazy", src: group.thumbnailUrl })) : null, _jsx("span", { className: "od-inbox-group-title", children: group.title }), _jsx("span", { className: "od-inbox-group-networks", children: networks.map((network) => (_jsx(NetworkIcon, { network: network }, network))) })] }), _jsx("div", { className: "od-inbox-group-comments", children: group.items.map((item) => (_jsx(InboxRow, { grouped: true, item: item, onOpen: onOpen, selectedId: selectedId }, item.id))) })] }, group.id));
+                    return (_jsx("section", { "aria-label": hasHeader
+                            ? title || first.authorName
+                            : (group.label ?? first.authorName), className: "od-inbox-group", children: hasHeader ? (_jsxs(_Fragment, { children: [_jsxs("a", { className: "od-inbox-group-post", href: first.href, onClick: (event) => {
+                                        onOpen?.(first, event);
+                                    }, children: [group.thumbnailUrl ? (_jsx("img", { alt: "", loading: "lazy", src: group.thumbnailUrl })) : null, _jsx("span", { className: "od-inbox-group-title", children: title }), _jsx("span", { className: "od-inbox-group-networks", children: networks.map((network) => (_jsx(NetworkIcon, { network: network }, network))) })] }), _jsx("div", { className: "od-inbox-group-comments", children: group.items.map((item) => (_jsx(InboxRow, { grouped: true, item: item, onOpen: onOpen, selectedId: selectedId }, item.id))) })] })) : (group.items.map((item) => (_jsx(InboxRow, { item: item, onOpen: onOpen, selectedId: selectedId }, item.id)))) }, group.id));
                 }), onLoadMore === undefined ? null : (_jsx("button", { className: "od-calendar-more", onClick: onLoadMore, type: "button", children: moreLabel }))] }));
 }
 //# sourceMappingURL=InboxList.js.map

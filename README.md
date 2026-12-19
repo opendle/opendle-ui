@@ -174,7 +174,8 @@ complete rows for each width; a shorter last row fills its width. `CalendarEntry
 
 `Conversation` shows the comments of a post in thread order with one open
 reply box (`ReplyComposer`: suggestions, a textarea that grows, emoji, a
-character counter; Enter sends and Shift+Enter adds a line). With `onIgnore`,
+character counter; Enter sends and Shift+Enter adds a line). A message with a
+`url` shows an open link (`labels.open`) in its header. With `onIgnore`,
 a new message has its `Ignore` button next to the send button, and a narrow
 box shows only its icon. A message that cannot have a reply box keeps an
 ignore icon in its action row. A `translation` of a message shows below its
@@ -311,9 +312,10 @@ without a match; `picture="media"` shows an empty picture frame for an empty
 media library.
 
 `InboxList.groups` accepts post cards and their comments in host order. Each
-group has `id`, `title`, optional `thumbnailUrl`, and `items`. The host groups
-and sorts the data. A `ChannelSwitch` can have `disabled` and
-`disabledReason` for an unavailable function.
+group has `id`, optional `title`, optional `label`, optional `thumbnailUrl`,
+and `items`. A group without a `title` or `thumbnailUrl` renders its rows
+without a post card. The host groups and sorts the data. A `ChannelSwitch`
+can have `disabled` and `disabledReason` for an unavailable function.
 
 `NavigationGroup` keeps a parent link and its `nested` links in one frame.
 Set `active` for the open group. Each nested `NavigationLink` keeps its own

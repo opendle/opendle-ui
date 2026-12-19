@@ -17,7 +17,10 @@ export interface InboxEntry {
 }
 interface InboxGroup {
     readonly id: string;
-    readonly title: string;
+    /** The post title above the group. Omit for standalone messages without a post. */
+    readonly title?: string | null;
+    /** Accessible name when the group has no post card. */
+    readonly label?: string;
     readonly thumbnailUrl?: string | null;
     readonly items: readonly InboxEntry[];
 }

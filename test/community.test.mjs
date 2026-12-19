@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import {
   Conversation,
   ConversationPost,
+  conversationLabels,
   ChartLegend,
   DonutChart,
   InboxList,
@@ -680,4 +681,60 @@ test("a reply box with two accounts has a menu that names the first account", ()
     onReply: async () => undefined,
   });
   assert.doesNotMatch(single, /od-reply-account/);
+});
+
+test("Conversation links each message with a network address", () => {
+  const markup = render(Conversation, {
+    messages: [
+      { ...message("a"), url: "https://x.com/mara/status/1" },
+      { ...message("b"), own: true, url: "https://x.com/band/status/2" },
+      { ...message("c"), url: null },
+    ],
+    labels: { ...conversationLabels, open: "Open on X" },
+  });
+  assert.equal(markup.match(/class="od-message-link"/g)?.length, 2);
+  assert.match(
+    markup,
+    /<a aria-label="Open on X" class="od-message-link" href="https:\/\/x\.com\/mara\/status\/1" rel="noreferrer" target="_blank" title="Open on X">/,
+  );
+  assert.match(
+    markup,
+    /href="https:\/\/x\.com\/band\/status\/2" rel="noreferrer" target="_blank" title="Open on X"/,
+  );
+});
+
+test("InboxList renders a group without a post card when title and thumbnail are absent", () => {
+  const mention = {
+    id: "m1",
+    network: "x",
+    authorName: "Mara",
+    avatarUrl: null,
+    text: "@band hello",
+    context: "Mention",
+    when: "2 d",
+    createdAt: "2026-11-14T09:00:00Z",
+    href: "/community/m1",
+  };
+  const markup = render(InboxList, {
+    items: [],
+    groups: [
+      {
+        id: "mention-1",
+        title: null,
+        label: "Mara",
+        items: [mention],
+      },
+    ],
+    selectedId: "m1",
+    label: "Inbox",
+    empty: "No messages",
+  });
+  assert.equal(markup.match(/class="od-inbox-group"/g)?.length, 1);
+  assert.doesNotMatch(markup, /od-inbox-group-post/);
+  assert.doesNotMatch(markup, /od-inbox-group-comments/);
+  assert.match(markup, /class="od-inbox-context">Mention<\/span>/);
+  assert.match(
+    markup,
+    /aria-current="true" class="od-inbox-row" href="\/community\/m1"/,
+  );
 });

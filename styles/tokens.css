@@ -10791,17 +10791,27 @@ html:has(.od-dialog:modal) {
   font-variant-numeric: tabular-nums;
 }
 
-.od-conversation-post-link {
+.od-conversation-post-link,
+.od-message-link {
   display: grid;
   width: 24px;
   height: 24px;
-  margin: calc((1lh - 24px) / 2) -4px 0 0;
   place-items: center;
   border-radius: 50%;
   color: var(--od-color-muted);
 }
 
-.od-conversation-post-link:hover {
+.od-conversation-post-link {
+  margin: calc((1lh - 24px) / 2) -4px 0 0;
+}
+
+.od-message-link {
+  margin: -2px -4px -2px auto;
+  align-self: center;
+}
+
+.od-conversation-post-link:hover,
+.od-message-link:hover {
   background: var(--od-color-hover);
   color: var(--od-color-foreground);
 }

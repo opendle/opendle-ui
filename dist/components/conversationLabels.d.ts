@@ -7,6 +7,8 @@ export interface ConversationMessage {
     readonly authorHandle: string;
     /** The public page of the author. With it, the name is a link. */
     readonly authorUrl?: string | null;
+    /** The public address of the message on the network. */
+    readonly url?: string | null;
     readonly avatarUrl: string | null;
     readonly text: string;
     /** The time, already formatted. */

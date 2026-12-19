@@ -23,7 +23,10 @@ export interface InboxEntry {
 
 interface InboxGroup {
   readonly id: string;
-  readonly title: string;
+  /** The post title above the group. Omit for standalone messages without a post. */
+  readonly title?: string | null;
+  /** Accessible name when the group has no post card. */
+  readonly label?: string;
   readonly thumbnailUrl?: string | null;
   readonly items: readonly InboxEntry[];
 }
@@ -119,43 +122,62 @@ export function InboxList({
         : groups.map((group) => {
             const first = group.items[0];
             if (first === undefined) return null;
+            const title = group.title ?? "";
+            const hasHeader = title !== "" || Boolean(group.thumbnailUrl);
             const networks = [
               ...new Set(group.items.map((item) => item.network)),
             ];
             return (
               <section
-                aria-label={group.title}
+                aria-label={
+                  hasHeader
+                    ? title || first.authorName
+                    : (group.label ?? first.authorName)
+                }
                 className="od-inbox-group"
                 key={group.id}
               >
-                <a
-                  className="od-inbox-group-post"
-                  href={first.href}
-                  onClick={(event) => {
-                    onOpen?.(first, event);
-                  }}
-                >
-                  {group.thumbnailUrl ? (
-                    <img alt="" loading="lazy" src={group.thumbnailUrl} />
-                  ) : null}
-                  <span className="od-inbox-group-title">{group.title}</span>
-                  <span className="od-inbox-group-networks">
-                    {networks.map((network) => (
-                      <NetworkIcon key={network} network={network} />
-                    ))}
-                  </span>
-                </a>
-                <div className="od-inbox-group-comments">
-                  {group.items.map((item) => (
+                {hasHeader ? (
+                  <>
+                    <a
+                      className="od-inbox-group-post"
+                      href={first.href}
+                      onClick={(event) => {
+                        onOpen?.(first, event);
+                      }}
+                    >
+                      {group.thumbnailUrl ? (
+                        <img alt="" loading="lazy" src={group.thumbnailUrl} />
+                      ) : null}
+                      <span className="od-inbox-group-title">{title}</span>
+                      <span className="od-inbox-group-networks">
+                        {networks.map((network) => (
+                          <NetworkIcon key={network} network={network} />
+                        ))}
+                      </span>
+                    </a>
+                    <div className="od-inbox-group-comments">
+                      {group.items.map((item) => (
+                        <InboxRow
+                          grouped
+                          item={item}
+                          key={item.id}
+                          onOpen={onOpen}
+                          selectedId={selectedId}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  group.items.map((item) => (
                     <InboxRow
-                      grouped
                       item={item}
                       key={item.id}
                       onOpen={onOpen}
                       selectedId={selectedId}
                     />
-                  ))}
-                </div>
+                  ))
+                )}
               </section>
             );
           })}
