@@ -122,32 +122,43 @@ interface CardDragState {
 
 interface CanvasState {
   readonly viewport: GraphViewportValue;
+  readonly userAdjusted: boolean;
+  readonly stageSize: GraphSize | null;
+  readonly toolbarOffset: number;
   readonly dragOverrides: Readonly<Record<string, GraphPoint>>;
   readonly draggingNodeId: string | null;
   readonly measuredMetrics: Readonly<Record<string, CardGraphMeasuredMetrics>>;
 }
 
 type CanvasAction =
-  | { readonly type: "setViewport"; readonly viewport: GraphViewportValue }
+  | {
+      readonly type: "setViewport";
+      readonly viewport: GraphViewportValue;
+      readonly userAdjusted: boolean;
+    }
   | {
       readonly type: "dragMove";
       readonly nodeId: string;
       readonly pos: GraphPoint;
     }
   | { readonly type: "dragEnd" }
-  | { readonly type: "resetLayout"; readonly viewport: GraphViewportValue }
+  | { readonly type: "resetLayout" }
   | {
       readonly type: "syncObserved";
-      readonly viewport?: GraphViewportValue;
+      readonly stageSize?: GraphSize;
+      readonly toolbarOffset?: number;
       readonly measuredMetrics?: Readonly<
         Record<string, CardGraphMeasuredMetrics>
       >;
     };
 
 const VIEWPORT_LIMITS: GraphViewportLimits = {
-  minZoom: 0.25,
+  minZoom: 0.15,
   maxZoom: 2,
 };
+
+const DEFAULT_TOOLBAR_OFFSET = 64;
+const STAGE_RESIZE_THRESHOLD_PX = 24;
 
 const DRAG_THRESHOLD_PX = 4;
 const EMPTY_GRAPH_ICON = <Icon name="link" size={24} />;
@@ -255,7 +266,11 @@ function metricsEqual(
 function canvasReducer(state: CanvasState, action: CanvasAction): CanvasState {
   switch (action.type) {
     case "setViewport":
-      return { ...state, viewport: action.viewport };
+      return {
+        ...state,
+        viewport: action.viewport,
+        userAdjusted: action.userAdjusted,
+      };
     case "dragMove":
       return {
         ...state,
@@ -274,20 +289,23 @@ function canvasReducer(state: CanvasState, action: CanvasAction): CanvasState {
         ...state,
         dragOverrides: {},
         draggingNodeId: null,
-        viewport: action.viewport,
+        userAdjusted: false,
       };
     case "syncObserved": {
-      const nextViewport = action.viewport ?? state.viewport;
+      const nextStageSize = action.stageSize ?? state.stageSize;
+      const nextToolbarOffset = action.toolbarOffset ?? state.toolbarOffset;
       const nextMetrics = action.measuredMetrics ?? state.measuredMetrics;
       if (
-        nextViewport === state.viewport &&
+        nextStageSize === state.stageSize &&
+        nextToolbarOffset === state.toolbarOffset &&
         nextMetrics === state.measuredMetrics
       ) {
         return state;
       }
       return {
         ...state,
-        viewport: nextViewport,
+        stageSize: nextStageSize,
+        toolbarOffset: nextToolbarOffset,
         measuredMetrics: nextMetrics,
       };
     }
@@ -297,16 +315,16 @@ function canvasReducer(state: CanvasState, action: CanvasAction): CanvasState {
 function computeFitViewport(
   size: GraphSize,
   bounds: { x: number; y: number; width: number; height: number },
+  toolbarTopOffset = DEFAULT_TOOLBAR_OFFSET,
 ): GraphViewportValue {
   if (size.width <= 0 || size.height <= 0) {
-    return { x: 24, y: 24, zoom: 1 };
+    return { x: 24, y: toolbarTopOffset, zoom: 1 };
   }
-  const toolbarTopOffset = 58;
   const usableHeight = Math.max(160, size.height - toolbarTopOffset);
   const fitted = fitGraphViewport(
     bounds,
     { width: size.width, height: usableHeight },
-    { padding: 48, minZoom: 0.25, maxZoom: 1 },
+    { padding: 24, minZoom: 0.15, maxZoom: 1 },
   );
   return {
     x: fitted.x,
@@ -735,15 +753,25 @@ function useCardGraphCanvas(
   const stageRef = useRef<HTMLDivElement | null>(null);
   const cardElementsRef = useRef<Map<string, HTMLElement>>(new Map());
   const dragRef = useRef<CardDragState | null>(null);
-  const viewportSizeRef = useRef<GraphSize>({ width: 960, height: 600 });
-  const userAdjustedViewportRef = useRef(false);
 
   const [canvasState, dispatch] = useReducer(canvasReducer, {
-    viewport: { x: 24, y: 24, zoom: 1 },
+    viewport: { x: 24, y: DEFAULT_TOOLBAR_OFFSET, zoom: 1 },
+    userAdjusted: false,
+    stageSize: null,
+    toolbarOffset: DEFAULT_TOOLBAR_OFFSET,
     dragOverrides: {},
     draggingNodeId: null,
     measuredMetrics: {},
   });
+
+  const layoutViewport = useMemo<GraphSize | undefined>(() => {
+    const size = canvasState.stageSize;
+    if (!size || size.width <= 0 || size.height <= 0) return undefined;
+    return {
+      width: Math.max(240, size.width - 48),
+      height: Math.max(160, size.height - canvasState.toolbarOffset - 32),
+    };
+  }, [canvasState.stageSize, canvasState.toolbarOffset]);
 
   const baseLayout = useMemo(() => {
     const layoutNodes = nodes.map((node) => ({
@@ -752,8 +780,12 @@ function useCardGraphCanvas(
       hasSubtitle: Boolean(node.subtitle),
       ...(node.items ? { items: node.items } : {}),
     }));
-    return layoutCardGraph(layoutNodes, edges, { cardWidth, layout });
-  }, [nodes, edges, cardWidth, layout]);
+    return layoutCardGraph(layoutNodes, edges, {
+      cardWidth,
+      layout,
+      ...(layoutViewport ? { viewport: layoutViewport } : {}),
+    });
+  }, [nodes, edges, cardWidth, layout, layoutViewport]);
 
   const positions = useMemo(() => {
     const merged: Record<string, GraphPoint> = {};
@@ -787,6 +819,23 @@ function useCardGraphCanvas(
     [nodes, edges, positions, metricsByNode, cardWidth],
   );
 
+  const effectiveViewport = useMemo(() => {
+    if (!canvasState.userAdjusted && canvasState.stageSize !== null) {
+      return computeFitViewport(
+        canvasState.stageSize,
+        contentBounds,
+        canvasState.toolbarOffset,
+      );
+    }
+    return canvasState.viewport;
+  }, [
+    canvasState.userAdjusted,
+    canvasState.stageSize,
+    canvasState.toolbarOffset,
+    canvasState.viewport,
+    contentBounds,
+  ]);
+
   const canvasSize = useMemo(
     () => ({
       width: Math.ceil(
@@ -802,27 +851,55 @@ function useCardGraphCanvas(
     [baseLayout.width, baseLayout.height, contentBounds],
   );
 
-  const measuredMetricsRef = useRef(canvasState.measuredMetrics);
+  const observedRef = useRef({
+    stageSize: canvasState.stageSize,
+    toolbarOffset: canvasState.toolbarOffset,
+    measuredMetrics: canvasState.measuredMetrics,
+  });
   useLayoutEffect(() => {
-    measuredMetricsRef.current = canvasState.measuredMetrics;
-  }, [canvasState.measuredMetrics]);
+    observedRef.current = {
+      stageSize: canvasState.stageSize,
+      toolbarOffset: canvasState.toolbarOffset,
+      measuredMetrics: canvasState.measuredMetrics,
+    };
+  }, [
+    canvasState.stageSize,
+    canvasState.toolbarOffset,
+    canvasState.measuredMetrics,
+  ]);
 
   useLayoutEffect(() => {
     const stageEl = stageRef.current;
-    if (!stageEl || typeof ResizeObserver === "undefined") return;
+    if (!stageEl) return;
+    const workspaceEl = stageEl.closest(".od-graph-workspace");
+    const toolbarEl =
+      workspaceEl?.querySelector<HTMLElement>(".od-graph-toolbar") ?? null;
+
     const handleResize = () => {
-      const nextSize = {
-        width: stageEl.clientWidth,
-        height: stageEl.clientHeight,
-      };
-      let nextViewport: GraphViewportValue | undefined;
-      if (nextSize.width > 0 && nextSize.height > 0) {
-        viewportSizeRef.current = nextSize;
-        if (!userAdjustedViewportRef.current) {
-          nextViewport = computeFitViewport(nextSize, contentBounds);
+      const prev = observedRef.current;
+      const measuredW = stageEl.clientWidth;
+      const measuredH = stageEl.clientHeight;
+      let nextStageSize: GraphSize | undefined;
+      if (measuredW > 0 && measuredH > 0) {
+        const prevSize = prev.stageSize;
+        if (
+          prevSize === null ||
+          Math.abs(measuredW - prevSize.width) >= STAGE_RESIZE_THRESHOLD_PX ||
+          Math.abs(measuredH - prevSize.height) >= STAGE_RESIZE_THRESHOLD_PX
+        ) {
+          nextStageSize = { width: measuredW, height: measuredH };
         }
       }
-      const prevMetrics = measuredMetricsRef.current;
+
+      const rawToolbarH = toolbarEl?.offsetHeight ?? 0;
+      const computedToolbarOffset =
+        rawToolbarH > 0 ? Math.round(rawToolbarH + 22) : DEFAULT_TOOLBAR_OFFSET;
+      const nextToolbarOffset =
+        Math.abs(computedToolbarOffset - prev.toolbarOffset) >= 8
+          ? computedToolbarOffset
+          : undefined;
+
+      const prevMetrics = prev.measuredMetrics;
       let metricsChanged = false;
       const nextMetrics: Record<string, CardGraphMeasuredMetrics> = {
         ...prevMetrics,
@@ -845,23 +922,36 @@ function useCardGraphCanvas(
           metricsChanged = true;
         }
       }
-      if (nextViewport !== undefined || metricsChanged) {
+      if (
+        nextStageSize !== undefined ||
+        nextToolbarOffset !== undefined ||
+        metricsChanged
+      ) {
         dispatch({
           type: "syncObserved",
-          ...(nextViewport !== undefined ? { viewport: nextViewport } : {}),
+          ...(nextStageSize !== undefined ? { stageSize: nextStageSize } : {}),
+          ...(nextToolbarOffset !== undefined
+            ? { toolbarOffset: nextToolbarOffset }
+            : {}),
           ...(metricsChanged ? { measuredMetrics: nextMetrics } : {}),
         });
       }
     };
+
+    // Measure synchronously before the first paint so initial load is viewport-aware.
+    handleResize();
+
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(handleResize);
     observer.observe(stageEl);
+    if (toolbarEl) observer.observe(toolbarEl);
     for (const el of cardElementsRef.current.values()) {
       observer.observe(el);
     }
     return () => {
       observer.disconnect();
     };
-  }, [nodes, cardWidth, contentBounds]);
+  }, [nodes, cardWidth]);
 
   const renderedEdges = useMemo(
     () => computeRenderedEdges(edges, positions, metricsByNode, cardWidth),
@@ -869,60 +959,53 @@ function useCardGraphCanvas(
   );
 
   const handleViewportChange = useCallback((next: GraphViewportValue) => {
-    userAdjustedViewportRef.current = true;
-    dispatch({ type: "setViewport", viewport: next });
+    dispatch({ type: "setViewport", viewport: next, userAdjusted: true });
   }, []);
 
   const handleZoomIn = useCallback(() => {
-    userAdjustedViewportRef.current = true;
-    const size = viewportSizeRef.current;
+    const size = canvasState.stageSize ?? { width: 960, height: 600 };
     dispatch({
       type: "setViewport",
       viewport: zoomGraphViewportAtPoint(
-        canvasState.viewport,
-        canvasState.viewport.zoom + 0.15,
+        effectiveViewport,
+        effectiveViewport.zoom + 0.15,
         { x: size.width / 2, y: size.height / 2 },
         VIEWPORT_LIMITS,
       ),
+      userAdjusted: true,
     });
-  }, [canvasState.viewport]);
+  }, [canvasState.stageSize, effectiveViewport]);
 
   const handleZoomOut = useCallback(() => {
-    userAdjustedViewportRef.current = true;
-    const size = viewportSizeRef.current;
+    const size = canvasState.stageSize ?? { width: 960, height: 600 };
     dispatch({
       type: "setViewport",
       viewport: zoomGraphViewportAtPoint(
-        canvasState.viewport,
-        canvasState.viewport.zoom - 0.15,
+        effectiveViewport,
+        effectiveViewport.zoom - 0.15,
         { x: size.width / 2, y: size.height / 2 },
         VIEWPORT_LIMITS,
       ),
+      userAdjusted: true,
     });
-  }, [canvasState.viewport]);
+  }, [canvasState.stageSize, effectiveViewport]);
 
   const handleFitView = useCallback(() => {
-    userAdjustedViewportRef.current = true;
+    const size = canvasState.stageSize ?? { width: 960, height: 600 };
     dispatch({
       type: "setViewport",
-      viewport: computeFitViewport(viewportSizeRef.current, contentBounds),
+      viewport: computeFitViewport(
+        size,
+        contentBounds,
+        canvasState.toolbarOffset,
+      ),
+      userAdjusted: true,
     });
-  }, [contentBounds]);
+  }, [canvasState.stageSize, canvasState.toolbarOffset, contentBounds]);
 
   const handleAutoLayout = useCallback(() => {
-    userAdjustedViewportRef.current = true;
-    const resetBounds = computeContentBounds(
-      nodes,
-      edges,
-      baseLayout.positions,
-      metricsByNode,
-      cardWidth,
-    );
-    dispatch({
-      type: "resetLayout",
-      viewport: computeFitViewport(viewportSizeRef.current, resetBounds),
-    });
-  }, [nodes, edges, baseLayout.positions, metricsByNode, cardWidth]);
+    dispatch({ type: "resetLayout" });
+  }, []);
 
   const registerCardElement = useCallback(
     (nodeId: string, element: HTMLElement | null) => {
@@ -972,12 +1055,12 @@ function useCardGraphCanvas(
         type: "dragMove",
         nodeId: drag.nodeId,
         pos: {
-          x: Math.round(drag.startPos.x + dx / canvasState.viewport.zoom),
-          y: Math.round(drag.startPos.y + dy / canvasState.viewport.zoom),
+          x: Math.round(drag.startPos.x + dx / effectiveViewport.zoom),
+          y: Math.round(drag.startPos.y + dy / effectiveViewport.zoom),
         },
       });
     },
-    [canvasState.viewport.zoom],
+    [effectiveViewport.zoom],
   );
 
   const handleCardPointerEnd = useCallback(
@@ -1002,7 +1085,8 @@ function useCardGraphCanvas(
 
   return {
     stageRef,
-    canvasState,
+    viewport: effectiveViewport,
+    draggingNodeId: canvasState.draggingNodeId,
     canvasSize,
     positions,
     renderedEdges,
@@ -1060,7 +1144,8 @@ export function CardGraph({
 
   const {
     stageRef,
-    canvasState,
+    viewport,
+    draggingNodeId,
     canvasSize,
     positions,
     renderedEdges,
@@ -1123,7 +1208,7 @@ export function CardGraph({
         searchQuery={searchQuery}
         toolbarActions={toolbarActions}
         toolbarLeading={toolbarLeading}
-        zoom={canvasState.viewport.zoom}
+        zoom={viewport.zoom}
       />
     ),
     [
@@ -1136,7 +1221,7 @@ export function CardGraph({
       searchQuery,
       toolbarActions,
       toolbarLeading,
-      canvasState.viewport.zoom,
+      viewport.zoom,
     ],
   );
 
@@ -1171,7 +1256,7 @@ export function CardGraph({
               }
             }}
             onViewportChange={handleViewportChange}
-            viewport={canvasState.viewport}
+            viewport={viewport}
             viewportLimits={VIEWPORT_LIMITS}
           >
             <GraphEdges height={canvasSize.height} width={canvasSize.width}>
@@ -1230,7 +1315,7 @@ export function CardGraph({
                   cardWidth={cardWidth}
                   connectedItemKeys={connectedItemKeys}
                   isDimmed={isDimmedBySelection || isDimmedBySearch}
-                  isDragging={canvasState.draggingNodeId === node.id}
+                  isDragging={draggingNodeId === node.id}
                   key={node.id}
                   matchedItems={searchMatches?.matchedItems ?? null}
                   node={node}

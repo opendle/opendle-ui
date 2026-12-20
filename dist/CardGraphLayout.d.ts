@@ -28,6 +28,7 @@ export interface CardGraphLayoutOptions {
     readonly horizontalGap?: number;
     readonly verticalGap?: number;
     readonly layout?: CardGraphLayoutMode;
+    readonly viewport?: GraphSize;
 }
 export interface CardGraphLayoutResult {
     readonly width: number;

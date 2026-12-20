@@ -269,3 +269,83 @@ test("CardGraph SSR renders layered layout and edge tone attributes", () => {
   assert.match(html, /data-tone="coral"/);
   assert.match(html, /place/);
 });
+
+test("layoutCardGraph viewport-aware layered mode packs setups across wide viewports and stacks on narrow viewports", () => {
+  const nodes = [
+    { id: "a1", hasMedia: true },
+    { id: "a2", hasMedia: true },
+    { id: "b1", hasMedia: true },
+    { id: "b2", hasMedia: true },
+    { id: "c1", hasMedia: true },
+    { id: "c2", hasMedia: true },
+    { id: "d1", hasMedia: true },
+    { id: "d2", hasMedia: true },
+  ];
+  const edges = [
+    { id: "ea", sourceNodeId: "a1", targetNodeId: "a2" },
+    { id: "eb", sourceNodeId: "b1", targetNodeId: "b2" },
+    { id: "ec", sourceNodeId: "c1", targetNodeId: "c2" },
+    { id: "ed", sourceNodeId: "d1", targetNodeId: "d2" },
+  ];
+  const wide = layoutCardGraph(nodes, edges, {
+    layout: "layered",
+    viewport: { width: 1440, height: 760 },
+  });
+  const narrow = layoutCardGraph(nodes, edges, {
+    layout: "layered",
+    viewport: { width: 380, height: 760 },
+  });
+  // Wide viewport packs pairs side-by-side to use available width.
+  assert.ok(wide.width > narrow.width);
+  assert.ok(wide.height < narrow.height);
+  assert.ok(wide.positions.b1.x > wide.positions.a2.x);
+  // Narrow viewport stacks components vertically.
+  assert.equal(narrow.positions.a1.x, narrow.positions.b1.x);
+  assert.ok(narrow.positions.b1.y > narrow.positions.a1.y);
+});
+
+test("layoutCardGraph viewport-aware layered mode wraps tall leaf fan-out into sub-columns without overlap", () => {
+  const nodes = [
+    { id: "master", hasMedia: true },
+    ...Array.from({ length: 10 }, (_, idx) => ({
+      id: `leaf-${idx + 1}`,
+      hasMedia: true,
+    })),
+  ];
+  const edges = Array.from({ length: 10 }, (_, idx) => ({
+    id: `e-${idx + 1}`,
+    sourceNodeId: "master",
+    targetNodeId: `leaf-${idx + 1}`,
+  }));
+  const wide = layoutCardGraph(nodes, edges, {
+    layout: "layered",
+    viewport: { width: 1400, height: 760 },
+  });
+  const unHinted = layoutCardGraph(nodes, edges, { layout: "layered" });
+  const leafXs = new Set(
+    Array.from({ length: 10 }, (_, idx) => wide.positions[`leaf-${idx + 1}`].x),
+  );
+  assert.ok(
+    leafXs.size >= 2,
+    "Expected tall leaf column to wrap into sub-columns",
+  );
+  assert.ok(wide.height < unHinted.height);
+  for (let i = 1; i <= 10; i += 1) {
+    assert.ok(wide.positions[`leaf-${i}`].x > wide.positions.master.x);
+  }
+  for (let i = 0; i < nodes.length; i += 1) {
+    const a = nodes[i];
+    const posA = wide.positions[a.id];
+    const sizeA = wide.sizes[a.id];
+    for (let j = i + 1; j < nodes.length; j += 1) {
+      const b = nodes[j];
+      const posB = wide.positions[b.id];
+      const sizeB = wide.sizes[b.id];
+      const overlapX =
+        posA.x < posB.x + sizeB.width && posA.x + sizeA.width > posB.x;
+      const overlapY =
+        posA.y < posB.y + sizeB.height && posA.y + sizeA.height > posB.y;
+      assert.equal(overlapX && overlapY, false, `${a.id} overlaps ${b.id}`);
+    }
+  }
+});

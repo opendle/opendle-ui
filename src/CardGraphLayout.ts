@@ -41,6 +41,7 @@ export interface CardGraphLayoutOptions {
   readonly horizontalGap?: number;
   readonly verticalGap?: number;
   readonly layout?: CardGraphLayoutMode;
+  readonly viewport?: GraphSize;
 }
 
 export interface CardGraphLayoutResult {
@@ -490,6 +491,127 @@ function packColumnTowardsTargets(
   return yById;
 }
 
+function componentSpan(
+  positions: Readonly<Record<string, GraphPoint>>,
+  componentIds: readonly string[],
+  selfLinkCount: ReadonlyMap<string, number>,
+  sizes: Readonly<Record<string, GraphSize>>,
+  cardWidth: number,
+): GraphSize {
+  let minX = Number.POSITIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const id of componentIds) {
+    const p = positions[id] ?? { x: 0, y: 0 };
+    const s = sizes[id] ?? { width: cardWidth, height: 160 };
+    const selfExtra = (selfLinkCount.get(id) ?? 0) > 0 ? SELF_LOOP_MARGIN : 0;
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x + s.width + selfExtra);
+    maxY = Math.max(maxY, p.y + s.height);
+  }
+  return {
+    width: Math.max(1, maxX - minX),
+    height: Math.max(1, maxY - minY),
+  };
+}
+
+function buildWrappedLeafResult(
+  columns: readonly (readonly string[])[],
+  maxRank: number,
+  colX: readonly number[],
+  basePosY: ReadonlyMap<string, number>,
+  dagOut: ReadonlyMap<string, readonly string[]>,
+  sizes: Readonly<Record<string, GraphSize>>,
+  cardWidth: number,
+  horizontalGap: number,
+  verticalGap: number,
+  subCols: number,
+): Record<string, GraphPoint> {
+  const leafIds = columns[maxRank] ?? [];
+  const subColGap = Math.max(44, Math.round(horizontalGap * 0.55));
+  const perSubCol = Math.ceil(leafIds.length / subCols);
+  const posX = new Map<string, number>();
+  const posY = new Map<string, number>(basePosY);
+
+  for (let r = 0; r < maxRank; r += 1) {
+    const x = colX[r] ?? 0;
+    for (const id of columns[r] ?? []) {
+      posX.set(id, x);
+    }
+  }
+
+  // Compute the vertical center of earlier ranks so wrapped leaf sub-columns align nicely.
+  let prevMinY = Number.POSITIVE_INFINITY;
+  let prevMaxY = Number.NEGATIVE_INFINITY;
+  for (let r = 0; r < maxRank; r += 1) {
+    for (const id of columns[r] ?? []) {
+      const y = posY.get(id) ?? 0;
+      const h = sizes[id]?.height ?? 160;
+      prevMinY = Math.min(prevMinY, y);
+      prevMaxY = Math.max(prevMaxY, y + h);
+    }
+  }
+  const anchorCenterY =
+    Number.isFinite(prevMinY) && Number.isFinite(prevMaxY)
+      ? (prevMinY + prevMaxY) / 2
+      : 0;
+
+  const baseLeafX = colX[maxRank] ?? 0;
+  for (let sc = 0; sc < subCols; sc += 1) {
+    const slice = leafIds.slice(sc * perSubCol, (sc + 1) * perSubCol);
+    if (slice.length === 0) continue;
+    const totalH = slice.reduce(
+      (sum, id) => sum + (sizes[id]?.height ?? 160) + verticalGap,
+      -verticalGap,
+    );
+    const x = baseLeafX + sc * (cardWidth + subColGap);
+    let y = anchorCenterY - totalH / 2;
+    for (const id of slice) {
+      const h = sizes[id]?.height ?? 160;
+      posX.set(id, x);
+      posY.set(id, y);
+      y += h + verticalGap;
+    }
+  }
+
+  // Gently re-center parent columns toward their wrapped children.
+  const centerOf = (id: string) =>
+    (posY.get(id) ?? 0) + (sizes[id]?.height ?? 160) / 2;
+  for (let r = maxRank - 1; r >= 0; r -= 1) {
+    const col = columns[r] ?? [];
+    const targets = new Map<string, number>();
+    for (const id of col) {
+      const children = dagOut.get(id) ?? [];
+      if (children.length > 0) {
+        const avg =
+          children.reduce((sum, c) => sum + centerOf(c), 0) / children.length;
+        targets.set(id, avg);
+      }
+    }
+    const packed = packColumnTowardsTargets(col, targets, sizes, verticalGap);
+    for (const [id, y] of packed) posY.set(id, y);
+  }
+
+  let minY = Number.POSITIVE_INFINITY;
+  for (const col of columns) {
+    for (const id of col) {
+      minY = Math.min(minY, posY.get(id) ?? 0);
+    }
+  }
+  const result: Record<string, GraphPoint> = {};
+  for (const col of columns) {
+    for (const id of col) {
+      result[id] = {
+        x: Math.round(posX.get(id) ?? 0),
+        y: Math.round((posY.get(id) ?? 0) - minY),
+      };
+    }
+  }
+  return result;
+}
+
 function layoutLayeredComponent(
   componentIds: readonly string[],
   indexById: ReadonlyMap<string, number>,
@@ -500,6 +622,7 @@ function layoutLayeredComponent(
   cardWidth: number,
   horizontalGap: number,
   verticalGap: number,
+  viewport: GraphSize | undefined,
 ): Record<string, GraphPoint> {
   if (componentIds.length === 1) {
     const only = componentIds[0];
@@ -683,17 +806,198 @@ function layoutLayeredComponent(
     minY = Math.min(minY, posY.get(id) ?? 0);
   }
 
-  const result: Record<string, GraphPoint> = {};
+  const baseResult: Record<string, GraphPoint> = {};
   for (let r = 0; r <= maxRank; r += 1) {
     const x = Math.round(colX[r] ?? 0);
     for (const id of columns[r] ?? []) {
-      result[id] = {
+      baseResult[id] = {
         x,
         y: Math.round((posY.get(id) ?? 0) - minY),
       };
     }
   }
-  return result;
+
+  // When a wide viewport faces a tall rightmost leaf column, split the leaf
+  // column into balanced sub-columns if doing so meaningfully increases fit scale.
+  const leafCount = columns[maxRank]?.length ?? 0;
+  if (
+    viewport &&
+    viewport.width > 0 &&
+    viewport.height > 0 &&
+    maxRank >= 1 &&
+    leafCount >= 4
+  ) {
+    const baseSpan = componentSpan(
+      baseResult,
+      componentIds,
+      selfLinkCount,
+      sizes,
+      cardWidth,
+    );
+    const baseScale = Math.min(
+      viewport.width / baseSpan.width,
+      viewport.height / baseSpan.height,
+    );
+    let bestResult = baseResult;
+    let bestScale = baseScale * 1.12;
+    const maxSubCols = Math.min(4, Math.ceil(leafCount / 2));
+    for (let subCols = 2; subCols <= maxSubCols; subCols += 1) {
+      const candidate = buildWrappedLeafResult(
+        columns,
+        maxRank,
+        colX,
+        posY,
+        dagOut,
+        sizes,
+        cardWidth,
+        horizontalGap,
+        verticalGap,
+        subCols,
+      );
+      const span = componentSpan(
+        candidate,
+        componentIds,
+        selfLinkCount,
+        sizes,
+        cardWidth,
+      );
+      const scale = Math.min(
+        viewport.width / span.width,
+        viewport.height / span.height,
+      );
+      if (scale > bestScale) {
+        bestScale = scale;
+        bestResult = candidate;
+      }
+    }
+    return bestResult;
+  }
+
+  return baseResult;
+}
+
+interface PlacedComponent {
+  readonly ids: readonly string[];
+  readonly local: Readonly<Record<string, GraphPoint>>;
+  readonly width: number;
+  readonly height: number;
+}
+
+function packForViewport(
+  placed: readonly PlacedComponent[],
+  isolated: readonly string[],
+  sizes: Readonly<Record<string, GraphSize>>,
+  cardWidth: number,
+  padding: number,
+  componentGapX: number,
+  componentGapY: number,
+  viewport: GraphSize,
+): Record<string, GraphPoint> {
+  const isoGapX = 28;
+  const isoGapY = 28;
+  const vw = Math.max(1, viewport.width);
+  const vh = Math.max(1, viewport.height);
+  const targetAspect = vw / vh;
+
+  const evalCandidate = (rowBudget: number, forcedIsoCols?: number) => {
+    const pos: Record<string, GraphPoint> = {};
+    let cursorX = padding;
+    let cursorY = padding;
+    let rowHeight = 0;
+    let maxRight = padding;
+    let maxBottom = padding;
+
+    for (const comp of placed) {
+      if (cursorX > padding && cursorX + comp.width > padding + rowBudget) {
+        cursorX = padding;
+        cursorY += rowHeight + componentGapY;
+        rowHeight = 0;
+      }
+      for (const id of comp.ids) {
+        const p = comp.local[id] ?? { x: 0, y: 0 };
+        pos[id] = { x: cursorX + p.x, y: cursorY + p.y };
+      }
+      maxRight = Math.max(maxRight, cursorX + comp.width);
+      maxBottom = Math.max(maxBottom, cursorY + comp.height);
+      cursorX += comp.width + componentGapX;
+      rowHeight = Math.max(rowHeight, comp.height);
+    }
+
+    if (isolated.length > 0) {
+      const startY =
+        placed.length > 0 ? cursorY + rowHeight + componentGapY : padding;
+      const budgetW = Math.max(maxRight - padding, rowBudget);
+      const isoCols =
+        forcedIsoCols ??
+        Math.max(
+          1,
+          Math.min(
+            isolated.length,
+            Math.floor((budgetW + isoGapX) / (cardWidth + isoGapX)),
+          ),
+        );
+      let rowTop = startY;
+      for (let index = 0; index < isolated.length; index += isoCols) {
+        const slice = isolated.slice(index, index + isoCols);
+        let sliceHeight = 0;
+        for (let col = 0; col < slice.length; col += 1) {
+          const id = slice[col];
+          if (id === undefined) continue;
+          const x = padding + col * (cardWidth + isoGapX);
+          const h = sizes[id]?.height ?? 160;
+          pos[id] = { x, y: rowTop };
+          maxRight = Math.max(maxRight, x + cardWidth);
+          maxBottom = Math.max(maxBottom, rowTop + h);
+          sliceHeight = Math.max(sliceHeight, h);
+        }
+        rowTop += sliceHeight + isoGapY;
+      }
+    }
+
+    const totalW = Math.max(1, maxRight + padding);
+    const totalH = Math.max(1, maxBottom + padding);
+    const fitScale = Math.min(vw / totalW, vh / totalH);
+    const aspectPenalty = Math.abs(totalW / totalH - targetAspect) * 0.002;
+    return { pos, score: fitScale - aspectPenalty };
+  };
+
+  if (placed.length === 0 && isolated.length > 0) {
+    let best = evalCandidate(cardWidth, 1);
+    const maxCols = Math.min(isolated.length, 10);
+    for (let cols = 2; cols <= maxCols; cols += 1) {
+      const cand = evalCandidate(cols * (cardWidth + isoGapX), cols);
+      if (cand.score > best.score) best = cand;
+    }
+    return best.pos;
+  }
+
+  const budgets = new Set<number>();
+  let maxCompW = cardWidth;
+  let sumCompW = 0;
+  let totalArea = 0;
+  for (let i = 0; i < placed.length; i += 1) {
+    const comp = placed[i];
+    if (!comp) continue;
+    maxCompW = Math.max(maxCompW, comp.width);
+    sumCompW += comp.width + (i > 0 ? componentGapX : 0);
+    totalArea += (comp.width + componentGapX) * (comp.height + componentGapY);
+    budgets.add(sumCompW);
+  }
+  budgets.add(maxCompW);
+  for (const id of isolated) {
+    totalArea += (cardWidth + isoGapX) * ((sizes[id]?.height ?? 160) + isoGapY);
+  }
+  const idealW = Math.sqrt(Math.max(1, totalArea) * targetAspect);
+  for (const factor of [0.7, 0.85, 1.0, 1.15, 1.35, 1.6]) {
+    budgets.add(Math.max(maxCompW, Math.round(idealW * factor)));
+  }
+
+  let best = evalCandidate(maxCompW);
+  for (const budget of budgets) {
+    const cand = evalCandidate(budget);
+    if (cand.score > best.score) best = cand;
+  }
+  return best.pos;
 }
 
 /** Compute deterministic, collision-free positions for a general graph of rich cards. */
@@ -708,6 +1012,12 @@ export function layoutCardGraph(
   const horizontalGap =
     options.horizontalGap ?? (layoutMode === "layered" ? 96 : 72);
   const verticalGap = options.verticalGap ?? 36;
+  const viewport =
+    options.viewport &&
+    options.viewport.width > 0 &&
+    options.viewport.height > 0
+      ? options.viewport
+      : undefined;
 
   const seen = new Set<string>();
   const sizes: Record<string, GraphSize> = {};
@@ -752,19 +1062,10 @@ export function layoutCardGraph(
     connected.sort((a, b) => b.length - a.length);
   }
 
-  const positions: Record<string, GraphPoint> = {};
   const componentGapX = 72;
   const componentGapY = 56;
-  const maxRowWidth = Math.max(
-    1120,
-    Math.round(Math.sqrt(nodes.length) * (cardWidth + horizontalGap) * 1.25),
-  );
 
-  let cursorX = padding;
-  let cursorY = padding;
-  let rowHeight = 0;
-
-  for (const comp of connected) {
+  const placed: PlacedComponent[] = connected.map((comp) => {
     const local =
       layoutMode === "layered"
         ? layoutLayeredComponent(
@@ -777,6 +1078,7 @@ export function layoutCardGraph(
             cardWidth,
             horizontalGap,
             verticalGap,
+            viewport,
           )
         : layoutConnectedComponent(
             comp,
@@ -796,51 +1098,77 @@ export function layoutCardGraph(
       compWidth = Math.max(compWidth, p.x + s.width + selfExtra);
       compHeight = Math.max(compHeight, p.y + s.height);
     }
-    if (
-      layoutMode === "layered" ||
-      (cursorX > padding && cursorX + compWidth > maxRowWidth)
-    ) {
-      if (rowHeight > 0) {
-        cursorX = padding;
-        cursorY += rowHeight + componentGapY;
-        rowHeight = 0;
-      }
-    }
-    for (const id of comp) {
-      const p = local[id] ?? { x: 0, y: 0 };
-      positions[id] = { x: cursorX + p.x, y: cursorY + p.y };
-    }
-    if (layoutMode === "layered") {
-      rowHeight = compHeight;
-    } else {
-      cursorX += compWidth + componentGapX;
-      rowHeight = Math.max(rowHeight, compHeight);
-    }
-  }
+    return { ids: comp, local, width: compWidth, height: compHeight };
+  });
 
-  if (isolated.length > 0) {
-    const startY =
-      connected.length > 0 ? cursorY + rowHeight + componentGapY : padding;
-    const cols = Math.max(
-      2,
-      Math.min(5, Math.ceil(Math.sqrt(isolated.length * 1.4))),
+  let positions: Record<string, GraphPoint> = {};
+  if (viewport) {
+    positions = packForViewport(
+      placed,
+      isolated,
+      sizes,
+      cardWidth,
+      padding,
+      componentGapX,
+      componentGapY,
+      viewport,
     );
-    const isoGapX = 28;
-    const isoGapY = 28;
-    let rowTop = startY;
-    for (let index = 0; index < isolated.length; index += cols) {
-      const slice = isolated.slice(index, index + cols);
-      let sliceHeight = 0;
-      for (let col = 0; col < slice.length; col += 1) {
-        const id = slice[col];
-        if (id === undefined) continue;
-        positions[id] = {
-          x: padding + col * (cardWidth + isoGapX),
-          y: rowTop,
-        };
-        sliceHeight = Math.max(sliceHeight, sizes[id]?.height ?? 160);
+  } else {
+    const maxRowWidth = Math.max(
+      1120,
+      Math.round(Math.sqrt(nodes.length) * (cardWidth + horizontalGap) * 1.25),
+    );
+    let cursorX = padding;
+    let cursorY = padding;
+    let rowHeight = 0;
+
+    for (const comp of placed) {
+      if (
+        layoutMode === "layered" ||
+        (cursorX > padding && cursorX + comp.width > maxRowWidth)
+      ) {
+        if (rowHeight > 0) {
+          cursorX = padding;
+          cursorY += rowHeight + componentGapY;
+          rowHeight = 0;
+        }
       }
-      rowTop += sliceHeight + isoGapY;
+      for (const id of comp.ids) {
+        const p = comp.local[id] ?? { x: 0, y: 0 };
+        positions[id] = { x: cursorX + p.x, y: cursorY + p.y };
+      }
+      if (layoutMode === "layered") {
+        rowHeight = comp.height;
+      } else {
+        cursorX += comp.width + componentGapX;
+        rowHeight = Math.max(rowHeight, comp.height);
+      }
+    }
+
+    if (isolated.length > 0) {
+      const startY =
+        placed.length > 0 ? cursorY + rowHeight + componentGapY : padding;
+      const cols = Math.max(
+        2,
+        Math.min(5, Math.ceil(Math.sqrt(isolated.length * 1.4))),
+      );
+      const isoGapX = 28;
+      const isoGapY = 28;
+      let rowTop = startY;
+      for (let index = 0; index < isolated.length; index += cols) {
+        const slice = isolated.slice(index, index + cols);
+        let sliceHeight = 0;
+        for (let col = 0; col < slice.length; col += 1) {
+          const id = slice[col];
+          if (id === undefined) continue;
+          positions[id] = {
+            x: padding + col * (cardWidth + isoGapX),
+            y: rowTop,
+          };
+          sliceHeight = Math.max(sliceHeight, sizes[id]?.height ?? 160);
+        }
+        rowTop += sliceHeight + isoGapY;
+      }
     }
   }
 
