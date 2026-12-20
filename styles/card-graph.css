@@ -583,3 +583,17 @@
     animation: none;
   }
 }
+
+/* Shift+drag frame that selects the cards it touches. */
+.od-card-graph-marquee {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  border: 1px solid var(--od-graph-accent, var(--od-color-lime));
+  border-radius: 2px;
+  background: color-mix(
+    in srgb,
+    var(--od-graph-accent, var(--od-color-lime)) 12%,
+    transparent
+  );
+}

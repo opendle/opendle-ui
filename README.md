@@ -564,8 +564,13 @@ the center column, link sources to its left, and link targets to its right.
 Each card sits level with the rows that it links to, so that links do not
 cross. Set `hiddenLinks` on a node and `onNodeExpand` on the graph to show a
 handle with the count of hidden links on each side of the card. Set
-`onNodeDoubleClick` to replace the double-click zoom on a card. When the set of
-nodes changes, the cards move to their new places and the view fits them
+`onNodeDoubleClick` to replace the double-click zoom on a card. Cmd or
+Ctrl+click adds a card to the selection or removes it, and Shift+drag on the
+background draws a frame that selects the cards it touches (add Cmd or Ctrl to
+keep the current selection). The selection then has the `nodes` kind, and a
+drag on one of its cards moves all of them. Cmd or Ctrl+A selects all cards,
+Escape clears the selection, and Delete or Backspace calls `onNodesDelete` with
+the selected cards. When the set of nodes changes, the cards move to their new places and the view fits them
 again. `GraphViewport` can center an intrinsic tree canvas while
 free-position canvases keep start alignment. `GraphInspector` manages initial
 focus, Escape close, and focus return to the exact opening control. Its host

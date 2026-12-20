@@ -64,9 +64,11 @@ const edges = [
 function Fixture() {
   const [selection, setSelection] = useState(null);
   const [clickedHref, setClickedHref] = useState("");
+  const [deleted, setDeleted] = useState("");
   return (
     <div>
       <output data-testid="clicked-href">{clickedHref}</output>
+      <output data-testid="deleted">{deleted}</output>
       <CardGraph
         aria-label="Card graph demo"
         edges={edges}
@@ -86,6 +88,9 @@ function Fixture() {
         onLinkClick={(event, target) => {
           event.preventDefault();
           setClickedHref(target.href);
+        }}
+        onNodesDelete={(nodeIds) => {
+          setDeleted(nodeIds.join(","));
         }}
         onSelectionChange={setSelection}
         selection={selection}
@@ -208,6 +213,102 @@ try {
   assert.ok(
     snapped.length === 2 && snapped.every((value) => value % 24 === 0),
     `A dropped card snaps to the grid, got ${JSON.stringify(snapped)}`,
+  );
+
+  // Cmd or Ctrl+click adds a card to the selection, and Delete reports it.
+  const selectedIds = () =>
+    page
+      .locator('.od-card-graph-card[data-selected="true"]')
+      .evaluateAll((els) => els.map((el) => el.dataset.nodeId).sort());
+  await stadiumCard.locator(".od-card-graph-subtitle").click();
+  await guitarCard
+    .locator(".od-card-graph-subtitle")
+    .click({ modifiers: ["ControlOrMeta"] });
+  assert.deepEqual(await selectedIds(), ["guitar", "stadium"]);
+  await page.keyboard.press("Delete");
+  assert.equal(
+    await page.getByTestId("deleted").textContent(),
+    "stadium,guitar",
+    "Delete reports the selected cards",
+  );
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await selectedIds(), [], "Escape clears the selection");
+
+  // Shift+drag on the background draws a frame that selects the cards.
+  const graphViewport = page.locator(".od-card-graph-viewport");
+  const viewportBox = await graphViewport.boundingBox();
+  const guitarBox = await guitarCard.boundingBox();
+  const stadiumBox = await stadiumCard.boundingBox();
+  assert.ok(viewportBox && guitarBox && stadiumBox);
+  const frameStart = {
+    x: Math.max(viewportBox.x + 4, Math.min(guitarBox.x, stadiumBox.x) - 16),
+    y: Math.max(viewportBox.y + 60, Math.min(guitarBox.y, stadiumBox.y) - 16),
+  };
+  const frameEnd = {
+    x: Math.max(guitarBox.x, stadiumBox.x) + 24,
+    y: Math.max(guitarBox.y, stadiumBox.y) + 24,
+  };
+  assert.ok(
+    await page.evaluate(
+      ({ x, y }) =>
+        document
+          .elementFromPoint(x, y)
+          ?.matches(".od-graph-viewport, .od-graph-canvas") ?? false,
+      frameStart,
+    ),
+    "The frame starts on the graph background",
+  );
+  await page.keyboard.down("Shift");
+  await page.mouse.move(frameStart.x, frameStart.y);
+  await page.mouse.down();
+  await page.mouse.move(frameEnd.x, frameEnd.y, { steps: 6 });
+  assert.equal(
+    await page.locator(".od-card-graph-marquee").count(),
+    1,
+    "The frame shows while it is drawn",
+  );
+  await page.mouse.up();
+  await page.keyboard.up("Shift");
+  assert.deepEqual(await selectedIds(), ["guitar", "stadium"]);
+  const guitarFramed = await guitarCard.boundingBox();
+  assert.ok(guitarFramed);
+  assert.ok(
+    Math.abs(guitarFramed.x - guitarBox.x) < 1 &&
+      Math.abs(guitarFramed.y - guitarBox.y) < 1,
+    "A frame does not pan the view",
+  );
+
+  // A drag on one of the selected cards moves all of them.
+  const stadiumFramed = await stadiumCard.boundingBox();
+  assert.ok(stadiumFramed);
+  await page.mouse.move(
+    guitarFramed.x + guitarFramed.width / 2,
+    guitarFramed.y + 20,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    guitarFramed.x + guitarFramed.width / 2 + 96,
+    guitarFramed.y + 68,
+    { steps: 6 },
+  );
+  await page.mouse.up();
+  const guitarMoved = await guitarCard.boundingBox();
+  const stadiumMoved = await stadiumCard.boundingBox();
+  assert.ok(guitarMoved && stadiumMoved);
+  assert.ok(
+    Math.abs(
+      guitarMoved.x - guitarFramed.x - (stadiumMoved.x - stadiumFramed.x),
+    ) < 1 &&
+      Math.abs(
+        guitarMoved.y - guitarFramed.y - (stadiumMoved.y - stadiumFramed.y),
+      ) < 1 &&
+      guitarMoved.x - guitarFramed.x > 20,
+    "The selected cards move together",
+  );
+  assert.deepEqual(
+    await selectedIds(),
+    ["guitar", "stadium"],
+    "A group drag keeps the selection",
   );
 
   // Self-link is rendered
