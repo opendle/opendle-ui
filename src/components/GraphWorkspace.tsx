@@ -34,6 +34,7 @@ import {
 } from "../GraphLayout.js";
 
 import { PageSurfaceEdgeContext } from "../PageSurfaceContext.js";
+import { Icon } from "./Icon.js";
 
 function classes(...values: (string | false | null | undefined)[]) {
   return values.filter(Boolean).join(" ");
@@ -236,15 +237,23 @@ export interface GraphViewportControlsProps extends Omit<
   readonly onZoomOut?: () => void;
   readonly onFitView?: () => void;
   readonly onAutomaticLayout?: () => void;
+  /** Show the zoom level between the zoom buttons. A click resets the zoom. */
+  readonly zoomLevel?: number;
+  readonly onZoomReset?: () => void;
   readonly zoomInLabel?: string;
   readonly zoomOutLabel?: string;
   readonly fitViewLabel?: string;
   readonly automaticLayoutLabel?: string;
+  readonly zoomResetLabel?: string;
   readonly zoomInDisabled?: boolean;
   readonly zoomOutDisabled?: boolean;
   readonly fitViewDisabled?: boolean;
   readonly automaticLayoutDisabled?: boolean;
+  /** `compact` shows icon buttons with tooltips in one floating dock. */
+  readonly variant?: "labelled" | "compact";
 }
+
+const CONTROL_ICON_SIZE = 16;
 
 /** Shared, labelled controls for controlled graph view and layout actions. */
 export function GraphViewportControls({
@@ -252,63 +261,115 @@ export function GraphViewportControls({
   onZoomOut,
   onFitView,
   onAutomaticLayout,
+  zoomLevel,
+  onZoomReset,
   zoomInLabel = "Zoom in",
   zoomOutLabel = "Zoom out",
   fitViewLabel = "Fit view",
   automaticLayoutLabel = "Automatic layout",
+  zoomResetLabel = "Reset zoom",
   zoomInDisabled = false,
   zoomOutDisabled = false,
   fitViewDisabled = false,
   automaticLayoutDisabled = false,
+  variant = "labelled",
   className,
   ...props
 }: GraphViewportControlsProps) {
+  const compact = variant === "compact";
+  const zoomText =
+    zoomLevel === undefined || !Number.isFinite(zoomLevel)
+      ? null
+      : `${String(Math.round(zoomLevel * 100))}%`;
   return (
     <div
       {...props}
       aria-label={props["aria-label"] ?? "Graph view controls"}
       className={classes("od-graph-viewport-controls", className)}
+      data-variant={variant}
       role={props.role ?? "group"}
     >
       {onZoomOut ? (
         <button
           aria-label={zoomOutLabel}
+          data-tooltip={compact ? zoomOutLabel : undefined}
           disabled={zoomOutDisabled}
           onClick={onZoomOut}
           type="button"
         >
-          −
+          {compact ? <Icon name="minus" size={CONTROL_ICON_SIZE} /> : "−"}
         </button>
+      ) : null}
+      {zoomText !== null ? (
+        onZoomReset ? (
+          <button
+            aria-label={`${zoomResetLabel} (${zoomText})`}
+            className="od-graph-viewport-zoom-level"
+            data-tooltip={compact ? zoomResetLabel : undefined}
+            onClick={onZoomReset}
+            type="button"
+          >
+            {zoomText}
+          </button>
+        ) : (
+          <output aria-live="off" className="od-graph-viewport-zoom-level">
+            {zoomText}
+          </output>
+        )
       ) : null}
       {onZoomIn ? (
         <button
           aria-label={zoomInLabel}
+          data-tooltip={compact ? zoomInLabel : undefined}
           disabled={zoomInDisabled}
           onClick={onZoomIn}
           type="button"
         >
-          +
+          {compact ? <Icon name="plus" size={CONTROL_ICON_SIZE} /> : "+"}
         </button>
       ) : null}
+      {compact && (onFitView ?? onAutomaticLayout) ? (
+        <span
+          aria-hidden="true"
+          className="od-graph-viewport-controls-divider"
+        />
+      ) : null}
       {onFitView ? (
-        <button disabled={fitViewDisabled} onClick={onFitView} type="button">
-          {fitViewLabel}
+        <button
+          aria-label={compact ? fitViewLabel : undefined}
+          data-tooltip={compact ? fitViewLabel : undefined}
+          disabled={fitViewDisabled}
+          onClick={onFitView}
+          type="button"
+        >
+          {compact ? (
+            <Icon name="fit-view" size={CONTROL_ICON_SIZE} />
+          ) : (
+            fitViewLabel
+          )}
         </button>
       ) : null}
       {onAutomaticLayout ? (
         <button
+          aria-label={compact ? automaticLayoutLabel : undefined}
+          data-tooltip={compact ? automaticLayoutLabel : undefined}
           disabled={automaticLayoutDisabled}
           onClick={onAutomaticLayout}
           type="button"
         >
-          {automaticLayoutLabel}
+          {compact ? (
+            <Icon name="auto-layout" size={CONTROL_ICON_SIZE} />
+          ) : (
+            automaticLayoutLabel
+          )}
         </button>
       ) : null}
     </div>
   );
 }
 
-export type GraphViewportChangeReason = "keyboard" | "pointer" | "wheel";
+export type GraphViewportChangeReason =
+  "keyboard" | "pointer" | "wheel" | "double-click";
 
 /** @internal Shared content wrapper for local graph viewports. */
 export function GraphViewportContent({
@@ -343,6 +404,124 @@ export interface GraphViewportProps extends HTMLAttributes<HTMLDivElement> {
   readonly zoomStep?: number;
   readonly connectionMode?: boolean;
   readonly onConnectionCancel?: () => void;
+  /** `zoom` makes a plain wheel zoom at the pointer; Shift+wheel pans. Default `pan`. */
+  readonly wheelBehavior?: "pan" | "zoom";
+  /** Zoom in at the pointer on a double click; Shift+double click zooms out. */
+  readonly doubleClickZoom?: boolean;
+}
+
+const WHEEL_LINE_PX = 16;
+const WHEEL_ZOOM_MAX_DELTA = 120;
+const WHEEL_ZOOM_SENSITIVITY = 0.0018;
+const PINCH_ZOOM_SENSITIVITY = 0.01;
+const DOUBLE_CLICK_ZOOM_FACTOR = 1.6;
+const GRID_BASE_PX = 24;
+const GRID_MIN_PX = 12;
+
+function wheelPixels(event: WheelEvent<HTMLDivElement>): GraphPoint {
+  const scale =
+    event.deltaMode === 1
+      ? WHEEL_LINE_PX
+      : event.deltaMode === 2
+        ? event.currentTarget.clientHeight
+        : 1;
+  return { x: event.deltaX * scale, y: event.deltaY * scale };
+}
+
+function isInteractiveGraphTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest(
+      "a, button, input, select, textarea, label, [contenteditable='true']",
+    ) !== null
+  );
+}
+
+/** The CSS variables that keep the background grid in step with the canvas. */
+function gridStyle(
+  viewport: GraphViewportValue,
+  style: CSSProperties | undefined,
+): CSSProperties {
+  let size = GRID_BASE_PX * viewport.zoom;
+  while (size < GRID_MIN_PX) size *= 4;
+  return {
+    ...style,
+    "--od-graph-grid-size": `${size.toFixed(2)}px`,
+    "--od-graph-grid-x": `${viewport.x.toFixed(1)}px`,
+    "--od-graph-grid-y": `${viewport.y.toFixed(1)}px`,
+  } as CSSProperties;
+}
+
+function pointInElement(
+  event: MouseEvent<HTMLDivElement> | WheelEvent<HTMLDivElement>,
+): GraphPoint {
+  const bounds = event.currentTarget.getBoundingClientRect();
+  return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+}
+
+function clampWheelDelta(delta: number): number {
+  return Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, delta));
+}
+
+/** The viewport after one wheel event, or null when the event changes nothing. */
+function viewportAfterWheel(
+  event: WheelEvent<HTMLDivElement>,
+  viewport: GraphViewportValue,
+  wheelBehavior: "pan" | "zoom",
+  zoomStep: number,
+  limits: GraphViewportLimits | undefined,
+): GraphViewportValue | null {
+  const delta = wheelPixels(event);
+  const zoomWheel = wheelBehavior === "zoom";
+  if (event.ctrlKey || event.metaKey) {
+    if (delta.y === 0) return null;
+    const zoom = zoomWheel
+      ? viewport.zoom *
+        Math.exp(-clampWheelDelta(delta.y) * PINCH_ZOOM_SENSITIVITY)
+      : viewport.zoom + (delta.y > 0 ? -1 : 1) * zoomStep;
+    return zoomGraphViewportAtPoint(
+      viewport,
+      zoom,
+      pointInElement(event),
+      limits,
+    );
+  }
+  if (delta.x === 0 && delta.y === 0) return null;
+  if (!zoomWheel) {
+    return { ...viewport, x: viewport.x - delta.x, y: viewport.y - delta.y };
+  }
+  if (event.shiftKey) {
+    return { ...viewport, x: viewport.x - (delta.x === 0 ? delta.y : delta.x) };
+  }
+  if (Math.abs(delta.x) > Math.abs(delta.y)) {
+    return { ...viewport, x: viewport.x - delta.x };
+  }
+  return zoomGraphViewportAtPoint(
+    viewport,
+    viewport.zoom *
+      Math.exp(-clampWheelDelta(delta.y) * WHEEL_ZOOM_SENSITIVITY),
+    pointInElement(event),
+    limits,
+  );
+}
+
+/** The viewport after a double click zoom, or null on an interactive control. */
+function viewportAfterDoubleClick(
+  event: MouseEvent<HTMLDivElement>,
+  viewport: GraphViewportValue,
+  limits: GraphViewportLimits | undefined,
+): GraphViewportValue | null {
+  if (isInteractiveGraphTarget(event.target)) return null;
+  event.preventDefault();
+  const factor = event.shiftKey
+    ? 1 / DOUBLE_CLICK_ZOOM_FACTOR
+    : DOUBLE_CLICK_ZOOM_FACTOR;
+  return zoomGraphViewportAtPoint(
+    viewport,
+    viewport.zoom * factor,
+    pointInElement(event),
+    limits,
+  );
 }
 
 interface GraphPointerPan {
@@ -394,9 +573,12 @@ export function GraphViewport({
   zoomStep = 0.1,
   connectionMode = false,
   onConnectionCancel,
+  wheelBehavior = "pan",
+  doubleClickZoom = false,
   children,
   className,
   onClick,
+  onDoubleClick,
   onKeyDown,
   onLostPointerCapture,
   onPointerCancel,
@@ -405,6 +587,7 @@ export function GraphViewport({
   onPointerUp,
   onWheel,
   role: suppliedRole,
+  style,
   ...props
 }: GraphViewportProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -610,30 +793,23 @@ export function GraphViewport({
   function changeViewportFromWheel(event: WheelEvent<HTMLDivElement>) {
     onWheel?.(event);
     if (event.defaultPrevented || !controlledViewport) return;
-    if (event.ctrlKey || event.metaKey) {
-      if (event.deltaY === 0) return;
-      const bounds = event.currentTarget.getBoundingClientRect();
-      const direction = event.deltaY > 0 ? -1 : 1;
-      reportViewportChange(
-        zoomGraphViewportAtPoint(
-          controlledViewport,
-          controlledViewport.zoom + direction * zoomStep,
-          { x: event.clientX - bounds.left, y: event.clientY - bounds.top },
-          viewportLimits,
-        ),
-        "wheel",
-      );
-      return;
-    }
-    if (event.deltaX === 0 && event.deltaY === 0) return;
-    reportViewportChange(
-      {
-        ...controlledViewport,
-        x: controlledViewport.x - event.deltaX,
-        y: controlledViewport.y - event.deltaY,
-      },
-      "wheel",
+    const next = viewportAfterWheel(
+      event,
+      controlledViewport,
+      wheelBehavior,
+      zoomStep,
+      viewportLimits,
     );
+    if (next) reportViewportChange(next, "wheel");
+  }
+
+  function handleDoubleClick(event: MouseEvent<HTMLDivElement>) {
+    onDoubleClick?.(event);
+    const next =
+      doubleClickZoom && controlledViewport && !event.defaultPrevented
+        ? viewportAfterDoubleClick(event, controlledViewport, viewportLimits)
+        : null;
+    if (next) reportViewportChange(next, "double-click");
   }
 
   const viewportSemanticProps: HTMLAttributes<HTMLDivElement> = {
@@ -650,7 +826,9 @@ export function GraphViewport({
       data-canvas-alignment={canvasAlignment}
       data-connection-mode={connectionMode}
       data-pan-zoom={controlledViewport !== undefined}
+      data-wheel={controlledViewport ? wheelBehavior : undefined}
       onClick={runViewportBackgroundAction}
+      onDoubleClick={handleDoubleClick}
       onKeyDown={handleKeyDown}
       onLostPointerCapture={handleLostPointerCapture}
       onPointerCancel={handlePointerCancel}
@@ -659,6 +837,7 @@ export function GraphViewport({
       onPointerUp={handlePointerUp}
       onWheel={changeViewportFromWheel}
       ref={viewportRef}
+      style={controlledViewport ? gridStyle(controlledViewport, style) : style}
       tabIndex={controlledViewport ? (props.tabIndex ?? 0) : props.tabIndex}
     >
       <GraphViewportContent>{viewportContent}</GraphViewportContent>

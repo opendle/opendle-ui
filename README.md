@@ -545,7 +545,13 @@ inline padding and a visible status dot when text wraps.
 Graph applications can compose `GraphWorkspace`, `GraphToolbar`,
 `GraphViewport`, `GraphNode`, `GraphEdges`, `GraphEdge`, `GraphInspector`, and
 `GraphEmptyState`. `PageSurface` gives pages one responsive gutter or one
-edge-to-edge mode. `GraphViewport` can center an intrinsic tree canvas while
+edge-to-edge mode. A controlled `GraphViewport` pans with the wheel by default.
+Set `wheelBehavior="zoom"` to zoom at the pointer with the wheel (Shift+wheel
+pans), and `doubleClickZoom` to zoom in with a double click (Shift zooms out).
+`GraphViewportControls` with `variant="compact"` shows icon buttons with
+tooltips and, with `zoomLevel` and `onZoomReset`, a zoom readout that resets
+the zoom. `CardGraph` uses wheel zoom, double-click zoom, and a compact zoom
+dock. `GraphViewport` can center an intrinsic tree canvas while
 free-position canvases keep start alignment. `GraphInspector` manages initial
 focus, Escape close, and focus return to the exact opening control. Its host
 width selects a split panel, a non-modal overlay, or a modal bottom sheet.

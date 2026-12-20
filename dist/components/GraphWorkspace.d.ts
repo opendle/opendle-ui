@@ -23,18 +23,24 @@ export interface GraphViewportControlsProps extends Omit<HTMLAttributes<HTMLDivE
     readonly onZoomOut?: () => void;
     readonly onFitView?: () => void;
     readonly onAutomaticLayout?: () => void;
+    /** Show the zoom level between the zoom buttons. A click resets the zoom. */
+    readonly zoomLevel?: number;
+    readonly onZoomReset?: () => void;
     readonly zoomInLabel?: string;
     readonly zoomOutLabel?: string;
     readonly fitViewLabel?: string;
     readonly automaticLayoutLabel?: string;
+    readonly zoomResetLabel?: string;
     readonly zoomInDisabled?: boolean;
     readonly zoomOutDisabled?: boolean;
     readonly fitViewDisabled?: boolean;
     readonly automaticLayoutDisabled?: boolean;
+    /** `compact` shows icon buttons with tooltips in one floating dock. */
+    readonly variant?: "labelled" | "compact";
 }
 /** Shared, labelled controls for controlled graph view and layout actions. */
-export declare function GraphViewportControls({ onZoomIn, onZoomOut, onFitView, onAutomaticLayout, zoomInLabel, zoomOutLabel, fitViewLabel, automaticLayoutLabel, zoomInDisabled, zoomOutDisabled, fitViewDisabled, automaticLayoutDisabled, className, ...props }: GraphViewportControlsProps): import("react").JSX.Element;
-export type GraphViewportChangeReason = "keyboard" | "pointer" | "wheel";
+export declare function GraphViewportControls({ onZoomIn, onZoomOut, onFitView, onAutomaticLayout, zoomLevel, onZoomReset, zoomInLabel, zoomOutLabel, fitViewLabel, automaticLayoutLabel, zoomResetLabel, zoomInDisabled, zoomOutDisabled, fitViewDisabled, automaticLayoutDisabled, variant, className, ...props }: GraphViewportControlsProps): import("react").JSX.Element;
+export type GraphViewportChangeReason = "keyboard" | "pointer" | "wheel" | "double-click";
 /** @internal Shared content wrapper for local graph viewports. */
 export declare function GraphViewportContent({ children, }: {
     readonly children: ReactNode;
@@ -54,9 +60,13 @@ export interface GraphViewportProps extends HTMLAttributes<HTMLDivElement> {
     readonly zoomStep?: number;
     readonly connectionMode?: boolean;
     readonly onConnectionCancel?: () => void;
+    /** `zoom` makes a plain wheel zoom at the pointer; Shift+wheel pans. Default `pan`. */
+    readonly wheelBehavior?: "pan" | "zoom";
+    /** Zoom in at the pointer on a double click; Shift+double click zooms out. */
+    readonly doubleClickZoom?: boolean;
 }
 /** A scrollable or controlled pan-and-zoom viewport for graph content. */
-export declare function GraphViewport({ viewportContent, canvasAlignment, canvasWidth, canvasHeight, canvasClassName, canvasProps, viewport, viewportLimits, onViewportChange, panStep, zoomStep, connectionMode, onConnectionCancel, children, className, onClick, onKeyDown, onLostPointerCapture, onPointerCancel, onPointerDown, onPointerMove, onPointerUp, onWheel, role: suppliedRole, ...props }: GraphViewportProps): import("react").JSX.Element;
+export declare function GraphViewport({ viewportContent, canvasAlignment, canvasWidth, canvasHeight, canvasClassName, canvasProps, viewport, viewportLimits, onViewportChange, panStep, zoomStep, connectionMode, onConnectionCancel, wheelBehavior, doubleClickZoom, children, className, onClick, onDoubleClick, onKeyDown, onLostPointerCapture, onPointerCancel, onPointerDown, onPointerMove, onPointerUp, onWheel, role: suppliedRole, style, ...props }: GraphViewportProps): import("react").JSX.Element;
 export interface GraphEmptyStateProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
     readonly icon: ReactNode;
     readonly title: ReactNode;

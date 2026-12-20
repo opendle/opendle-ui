@@ -5,14 +5,18 @@ import { fitGraphViewport, zoomGraphViewportAtPoint, } from "../GraphLayout.js";
 import { GraphEdge, GraphEdges, GraphEmptyState, GraphToolbar, GraphViewport, GraphViewportControls, GraphWorkspace, } from "./GraphWorkspace.js";
 import { Icon } from "./Icon.js";
 const VIEWPORT_LIMITS = {
-    minZoom: 0.15,
-    maxZoom: 2,
+    minZoom: 0.05,
+    maxZoom: 2.5,
 };
 const DEFAULT_TOOLBAR_OFFSET = 64;
+/** Room kept free under a fitted graph for the zoom dock. */
+const DOCK_RESERVE = 56;
+const ZOOM_BUTTON_FACTOR = 1.25;
 const STAGE_RESIZE_THRESHOLD_PX = 24;
 const DRAG_THRESHOLD_PX = 4;
 const EMPTY_GRAPH_ICON = _jsx(Icon, { name: "link", size: 24 });
-const SEARCH_ICON = _jsx(Icon, { "aria-hidden": "true", name: "search", size: 14 });
+const SEARCH_ICON = _jsx(Icon, { "aria-hidden": "true", name: "search", size: 15 });
+const CLEAR_ICON = _jsx(Icon, { "aria-hidden": "true", name: "close", size: 13 });
 const INSPECT_ICON = _jsx(Icon, { "aria-hidden": "true", name: "eye", size: 13 });
 function classes(...values) {
     return values.filter(Boolean).join(" ");
@@ -104,10 +108,12 @@ function canvasReducer(state, action) {
                 ...state,
                 viewport: action.viewport,
                 userAdjusted: action.userAdjusted,
+                animate: action.animate,
             };
         case "dragMove":
             return {
                 ...state,
+                animate: false,
                 draggingNodeId: action.nodeId,
                 dragOverrides: {
                     ...state.dragOverrides,
@@ -124,6 +130,7 @@ function canvasReducer(state, action) {
                 dragOverrides: {},
                 draggingNodeId: null,
                 userAdjusted: false,
+                animate: true,
             };
         case "syncObserved": {
             const nextStageSize = action.stageSize ?? state.stageSize;
@@ -147,8 +154,8 @@ function computeFitViewport(size, bounds, toolbarTopOffset = DEFAULT_TOOLBAR_OFF
     if (size.width <= 0 || size.height <= 0) {
         return { x: 24, y: toolbarTopOffset, zoom: 1 };
     }
-    const usableHeight = Math.max(160, size.height - toolbarTopOffset);
-    const fitted = fitGraphViewport(bounds, { width: size.width, height: usableHeight }, { padding: 24, minZoom: 0.15, maxZoom: 1 });
+    const usableHeight = Math.max(160, size.height - toolbarTopOffset - DOCK_RESERVE);
+    const fitted = fitGraphViewport(bounds, { width: size.width, height: usableHeight }, { padding: 24, minZoom: VIEWPORT_LIMITS.minZoom ?? 0.05, maxZoom: 1 });
     return {
         x: fitted.x,
         y: fitted.y + toolbarTopOffset,
@@ -290,14 +297,18 @@ function computeRenderedEdges(edges, positions, metricsByNode, cardWidth) {
     }
     return items;
 }
-function CardGraphToolbarBar({ searchInputId, searchLabel, searchQuery, onSearchChange, toolbarLeading, toolbarActions, zoom, onZoomIn, onZoomOut, onFitView, onAutoLayout, }) {
-    const actionsContent = useMemo(() => (_jsxs("div", { className: "od-card-graph-toolbar-right", children: [toolbarActions, _jsx(GraphViewportControls, { onAutomaticLayout: onAutoLayout, onFitView: onFitView, onZoomIn: onZoomIn, onZoomOut: onZoomOut, zoomInDisabled: zoom >= (VIEWPORT_LIMITS.maxZoom ?? 2), zoomOutDisabled: zoom <= (VIEWPORT_LIMITS.minZoom ?? 0.25) })] })), [toolbarActions, onAutoLayout, onFitView, onZoomIn, onZoomOut, zoom]);
-    const centerContent = useMemo(() => (_jsxs("div", { className: "od-card-graph-search", children: [_jsx("label", { className: "od-sr-only", htmlFor: searchInputId, children: searchLabel }), SEARCH_ICON, _jsx("input", { "aria-label": searchLabel, id: searchInputId, onChange: (event) => {
-                    onSearchChange(event.target.value);
-                }, placeholder: searchLabel, type: "search", value: searchQuery }), searchQuery ? (_jsx("button", { "aria-label": "Clear filter", className: "od-card-graph-search-clear", onClick: () => {
-                    onSearchChange("");
-                }, type: "button", children: "\u00D7" })) : null] })), [searchInputId, searchLabel, searchQuery, onSearchChange]);
-    return (_jsx(GraphToolbar, { actions: actionsContent, center: centerContent, leading: toolbarLeading }));
+function CardGraphToolbarBar({ searchInputId, searchLabel, searchQuery, onSearchChange, toolbarLeading, toolbarActions, }) {
+    const leadingContent = useMemo(() => (_jsxs("div", { className: "od-card-graph-toolbar-main", children: [toolbarLeading, _jsxs("search", { className: "od-card-graph-search", children: [_jsx("label", { className: "od-visually-hidden", htmlFor: searchInputId, children: searchLabel }), SEARCH_ICON, _jsx("input", { "aria-label": searchLabel, autoComplete: "off", id: searchInputId, onChange: (event) => {
+                            onSearchChange(event.target.value);
+                        }, onKeyDown: (event) => {
+                            if (event.key === "Escape" && searchQuery) {
+                                event.preventDefault();
+                                onSearchChange("");
+                            }
+                        }, placeholder: searchLabel, spellCheck: false, type: "text", value: searchQuery }), searchQuery ? (_jsx("button", { "aria-label": "Clear filter", className: "od-card-graph-search-clear", onClick: () => {
+                            onSearchChange("");
+                        }, type: "button", children: CLEAR_ICON })) : null] })] })), [searchInputId, searchLabel, searchQuery, onSearchChange, toolbarLeading]);
+    return (_jsx(GraphToolbar, { actions: toolbarActions, className: "od-card-graph-toolbar", leading: leadingContent }));
 }
 function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
     const stageRef = useRef(null);
@@ -306,6 +317,7 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
     const [canvasState, dispatch] = useReducer(canvasReducer, {
         viewport: { x: 24, y: DEFAULT_TOOLBAR_OFFSET, zoom: 1 },
         userAdjusted: false,
+        animate: false,
         stageSize: null,
         toolbarOffset: DEFAULT_TOOLBAR_OFFSET,
         dragOverrides: {},
@@ -462,31 +474,39 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
         };
     }, [nodes, cardWidth]);
     const renderedEdges = useMemo(() => computeRenderedEdges(edges, positions, metricsByNode, cardWidth), [edges, positions, metricsByNode, cardWidth]);
-    const handleViewportChange = useCallback((next) => {
-        dispatch({ type: "setViewport", viewport: next, userAdjusted: true });
+    const handleViewportChange = useCallback((next, reason) => {
+        dispatch({
+            type: "setViewport",
+            viewport: next,
+            userAdjusted: true,
+            animate: reason === "keyboard" || reason === "double-click",
+        });
     }, []);
+    const zoomAtStageCenter = useCallback((zoom) => {
+        const size = canvasState.stageSize ?? { width: 960, height: 600 };
+        dispatch({
+            type: "setViewport",
+            viewport: zoomGraphViewportAtPoint(effectiveViewport, zoom, { x: size.width / 2, y: size.height / 2 }, VIEWPORT_LIMITS),
+            userAdjusted: true,
+            animate: true,
+        });
+    }, [canvasState.stageSize, effectiveViewport]);
     const handleZoomIn = useCallback(() => {
-        const size = canvasState.stageSize ?? { width: 960, height: 600 };
-        dispatch({
-            type: "setViewport",
-            viewport: zoomGraphViewportAtPoint(effectiveViewport, effectiveViewport.zoom + 0.15, { x: size.width / 2, y: size.height / 2 }, VIEWPORT_LIMITS),
-            userAdjusted: true,
-        });
-    }, [canvasState.stageSize, effectiveViewport]);
+        zoomAtStageCenter(effectiveViewport.zoom * ZOOM_BUTTON_FACTOR);
+    }, [effectiveViewport.zoom, zoomAtStageCenter]);
     const handleZoomOut = useCallback(() => {
-        const size = canvasState.stageSize ?? { width: 960, height: 600 };
-        dispatch({
-            type: "setViewport",
-            viewport: zoomGraphViewportAtPoint(effectiveViewport, effectiveViewport.zoom - 0.15, { x: size.width / 2, y: size.height / 2 }, VIEWPORT_LIMITS),
-            userAdjusted: true,
-        });
-    }, [canvasState.stageSize, effectiveViewport]);
+        zoomAtStageCenter(effectiveViewport.zoom / ZOOM_BUTTON_FACTOR);
+    }, [effectiveViewport.zoom, zoomAtStageCenter]);
+    const handleZoomReset = useCallback(() => {
+        zoomAtStageCenter(1);
+    }, [zoomAtStageCenter]);
     const handleFitView = useCallback(() => {
         const size = canvasState.stageSize ?? { width: 960, height: 600 };
         dispatch({
             type: "setViewport",
             viewport: computeFitViewport(size, contentBounds, canvasState.toolbarOffset),
             userAdjusted: true,
+            animate: true,
         });
     }, [canvasState.stageSize, canvasState.toolbarOffset, contentBounds]);
     const handleAutoLayout = useCallback(() => {
@@ -557,6 +577,7 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
     return {
         stageRef,
         viewport: effectiveViewport,
+        animateViewport: canvasState.animate,
         draggingNodeId: canvasState.draggingNodeId,
         canvasSize,
         positions,
@@ -564,6 +585,7 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
         handleViewportChange,
         handleZoomIn,
         handleZoomOut,
+        handleZoomReset,
         handleFitView,
         handleAutoLayout,
         registerCardElement,
@@ -586,7 +608,7 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
         }
         onSelectionChange?.(next);
     }, [controlledSelection, onSelectionChange]);
-    const { stageRef, viewport, draggingNodeId, canvasSize, positions, renderedEdges, handleViewportChange, handleZoomIn, handleZoomOut, handleFitView, handleAutoLayout, registerCardElement, handleCardPointerDown, handleCardPointerMove, handleCardPointerEnd, } = useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection);
+    const { stageRef, viewport, animateViewport, draggingNodeId, canvasSize, positions, renderedEdges, handleViewportChange, handleZoomIn, handleZoomOut, handleZoomReset, handleFitView, handleAutoLayout, registerCardElement, handleCardPointerDown, handleCardPointerMove, handleCardPointerEnd, } = useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection);
     const searchMatches = useMemo(() => computeSearchMatches(nodes, edges, searchQuery.trim().toLowerCase()), [nodes, edges, searchQuery]);
     const highlighted = useMemo(() => {
         if (!activeSelection)
@@ -617,44 +639,33 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
         }
         return keys;
     }, [edges]);
-    const toolbar = useMemo(() => (_jsx(CardGraphToolbarBar, { onAutoLayout: handleAutoLayout, onFitView: handleFitView, onSearchChange: setSearchQuery, onZoomIn: handleZoomIn, onZoomOut: handleZoomOut, searchInputId: searchInputId, searchLabel: searchLabel, searchQuery: searchQuery, toolbarActions: toolbarActions, toolbarLeading: toolbarLeading, zoom: viewport.zoom })), [
-        handleAutoLayout,
-        handleFitView,
-        handleZoomIn,
-        handleZoomOut,
-        searchInputId,
-        searchLabel,
-        searchQuery,
-        toolbarActions,
-        toolbarLeading,
-        viewport.zoom,
-    ]);
-    return (_jsx(GraphWorkspace, { "aria-label": ariaLabel, className: classes("od-card-graph", className), fullPage: fullPage, inspector: inspector, toolbar: toolbar, children: _jsx("div", { className: "od-card-graph-stage", ref: stageRef, children: nodes.length === 0 ? (_jsx(GraphEmptyState, { description: emptyDescription, icon: EMPTY_GRAPH_ICON, title: emptyTitle })) : (_jsxs(GraphViewport, { "aria-label": ariaLabel, canvasClassName: "od-card-graph-canvas", canvasHeight: canvasSize.height, canvasWidth: canvasSize.width, onClick: (event) => {
-                    if (event.target instanceof Element &&
-                        (event.target.classList.contains("od-graph-viewport") ||
-                            event.target.classList.contains("od-graph-canvas"))) {
-                        setSelection(null);
-                    }
-                }, onViewportChange: handleViewportChange, viewport: viewport, viewportLimits: VIEWPORT_LIMITS, children: [_jsx(GraphEdges, { height: canvasSize.height, width: canvasSize.width, children: renderedEdges.map(({ edge, path, labelX, labelY, selfLoop }) => {
-                            const isSelected = activeSelection?.kind === "edge" &&
-                                activeSelection.edgeId === edge.id;
-                            const isEmphasized = highlighted?.edgeIds.has(edge.id) ?? false;
-                            const isDimmedBySelection = highlighted !== null && !highlighted.edgeIds.has(edge.id);
+    const toolbar = useMemo(() => (_jsx(CardGraphToolbarBar, { onSearchChange: setSearchQuery, searchInputId: searchInputId, searchLabel: searchLabel, searchQuery: searchQuery, toolbarActions: toolbarActions, toolbarLeading: toolbarLeading })), [searchInputId, searchLabel, searchQuery, toolbarActions, toolbarLeading]);
+    return (_jsx(GraphWorkspace, { "aria-label": ariaLabel, className: classes("od-card-graph", className), fullPage: fullPage, inspector: inspector, toolbar: toolbar, children: _jsxs("div", { className: "od-card-graph-stage", ref: stageRef, children: [nodes.length === 0 ? (_jsx(GraphEmptyState, { description: emptyDescription, icon: EMPTY_GRAPH_ICON, title: emptyTitle })) : (_jsxs(GraphViewport, { "aria-label": ariaLabel, canvasClassName: "od-card-graph-canvas", className: "od-card-graph-viewport", "data-animating": animateViewport ? "true" : "false", canvasHeight: canvasSize.height, canvasWidth: canvasSize.width, doubleClickZoom: true, onClick: (event) => {
+                        if (event.target instanceof Element &&
+                            (event.target.classList.contains("od-graph-viewport") ||
+                                event.target.classList.contains("od-graph-canvas"))) {
+                            setSelection(null);
+                        }
+                    }, onViewportChange: handleViewportChange, viewport: viewport, viewportLimits: VIEWPORT_LIMITS, wheelBehavior: "zoom", children: [_jsx(GraphEdges, { height: canvasSize.height, width: canvasSize.width, children: renderedEdges.map(({ edge, path, labelX, labelY, selfLoop }) => {
+                                const isSelected = activeSelection?.kind === "edge" &&
+                                    activeSelection.edgeId === edge.id;
+                                const isEmphasized = highlighted?.edgeIds.has(edge.id) ?? false;
+                                const isDimmedBySelection = highlighted !== null && !highlighted.edgeIds.has(edge.id);
+                                const isDimmedBySearch = searchMatches !== null &&
+                                    !searchMatches.matchedNodes.has(edge.sourceNodeId) &&
+                                    !searchMatches.matchedNodes.has(edge.targetNodeId);
+                                return (_jsx(GraphEdge, { "aria-label": edge.accessibleLabel ??
+                                        edge.label ??
+                                        `Link ${edge.sourceNodeId} to ${edge.targetNodeId}`, className: "od-card-graph-edge", dashed: edge.dashed ?? false, "data-dimmed": isDimmedBySelection || isDimmedBySearch ? "true" : "false", "data-emphasized": isEmphasized ? "true" : "false", "data-self-loop": selfLoop ? "true" : "false", directed: edge.directed ?? true, ...(edge.tone !== undefined
+                                        ? { "data-tone": edge.tone }
+                                        : {}), ...(edge.label !== undefined ? { label: edge.label } : {}), labelX: labelX, labelY: labelY, onSelect: () => {
+                                        setSelection({ kind: "edge", edgeId: edge.id });
+                                    }, path: path, selected: isSelected }, edge.id));
+                            }) }), nodes.map((node) => {
+                            const isDimmedBySelection = highlighted !== null && !highlighted.nodeIds.has(node.id);
                             const isDimmedBySearch = searchMatches !== null &&
-                                !searchMatches.matchedNodes.has(edge.sourceNodeId) &&
-                                !searchMatches.matchedNodes.has(edge.targetNodeId);
-                            return (_jsx(GraphEdge, { "aria-label": edge.accessibleLabel ??
-                                    edge.label ??
-                                    `Link ${edge.sourceNodeId} to ${edge.targetNodeId}`, className: "od-card-graph-edge", dashed: edge.dashed ?? false, "data-dimmed": isDimmedBySelection || isDimmedBySearch ? "true" : "false", "data-emphasized": isEmphasized ? "true" : "false", "data-self-loop": selfLoop ? "true" : "false", directed: edge.directed ?? true, ...(edge.tone !== undefined
-                                    ? { "data-tone": edge.tone }
-                                    : {}), ...(edge.label !== undefined ? { label: edge.label } : {}), labelX: labelX, labelY: labelY, onSelect: () => {
-                                    setSelection({ kind: "edge", edgeId: edge.id });
-                                }, path: path, selected: isSelected }, edge.id));
-                        }) }), nodes.map((node) => {
-                        const isDimmedBySelection = highlighted !== null && !highlighted.nodeIds.has(node.id);
-                        const isDimmedBySearch = searchMatches !== null &&
-                            !searchMatches.matchedNodes.has(node.id);
-                        return (_jsx(CardGraphCard, { activeSelection: activeSelection, cardWidth: cardWidth, connectedItemKeys: connectedItemKeys, isDimmed: isDimmedBySelection || isDimmedBySearch, isDragging: draggingNodeId === node.id, matchedItems: searchMatches?.matchedItems ?? null, node: node, ...(onLinkClick ? { onLinkClick } : {}), onPointerDown: handleCardPointerDown, onPointerEnd: handleCardPointerEnd, onPointerMove: handleCardPointerMove, onRegisterElement: registerCardElement, onSelect: setSelection, position: positions[node.id] ?? { x: 0, y: 0 } }, node.id));
-                    })] })) }) }));
+                                !searchMatches.matchedNodes.has(node.id);
+                            return (_jsx(CardGraphCard, { activeSelection: activeSelection, cardWidth: cardWidth, connectedItemKeys: connectedItemKeys, isDimmed: isDimmedBySelection || isDimmedBySearch, isDragging: draggingNodeId === node.id, matchedItems: searchMatches?.matchedItems ?? null, node: node, ...(onLinkClick ? { onLinkClick } : {}), onPointerDown: handleCardPointerDown, onPointerEnd: handleCardPointerEnd, onPointerMove: handleCardPointerMove, onRegisterElement: registerCardElement, onSelect: setSelection, position: positions[node.id] ?? { x: 0, y: 0 } }, node.id));
+                        })] })), nodes.length > 0 ? (_jsx(GraphViewportControls, { className: "od-card-graph-dock", onAutomaticLayout: handleAutoLayout, onFitView: handleFitView, onZoomIn: handleZoomIn, onZoomOut: handleZoomOut, onZoomReset: handleZoomReset, variant: "compact", zoomInDisabled: viewport.zoom >= (VIEWPORT_LIMITS.maxZoom ?? 2.5), zoomLevel: viewport.zoom, zoomOutDisabled: viewport.zoom <= (VIEWPORT_LIMITS.minZoom ?? 0.05) })) : null] }) }));
 }
 //# sourceMappingURL=CardGraph.js.map

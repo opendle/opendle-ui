@@ -50,6 +50,7 @@ function Fixture() {
   const [connectionTargets, setConnectionTargets] = useState(0);
   const [connectionCancellations, setConnectionCancellations] = useState(0);
   const [selectedLink, setSelectedLink] = useState(false);
+  const [zoomGestures, setZoomGestures] = useState(false);
   const returnFocusRef = useRef(null);
   const reachabilityReturnFocusRef = useRef(null);
   const selectedControlRef = useRef(null);
@@ -109,6 +110,13 @@ function Fixture() {
       <Button type="button" onClick={() => setControlledNode({ x: 0, y: 0 })}>
         Set minimum node
       </Button>
+      <Button
+        aria-pressed={zoomGestures}
+        type="button"
+        onClick={() => setZoomGestures((current) => !current)}
+      >
+        Use zoom gestures
+      </Button>
       <PageSurface data-testid="controlled-graph-surface" edgeToEdge style={{ height: "34rem" }}>
         <GraphWorkspace
           aria-label="Controlled ontology graph"
@@ -164,8 +172,10 @@ function Fixture() {
               setViewportReason(reason);
               setViewportChanges((count) => count + 1);
             }}
+            doubleClickZoom={zoomGestures}
             viewport={controlledViewport}
             viewportLimits={{ minX: -800, maxX: 800, minY: -600, maxY: 600 }}
+            wheelBehavior={zoomGestures ? "zoom" : "pan"}
           >
             <GraphEdges aria-label="Ontology graph relationships" height={420} width={720}>
               <GraphEdge dashed directed path="M 168 136 L 420 280" />
@@ -724,6 +734,76 @@ try {
     browserScaleBeforeWheel,
     "A real modified wheel must not change the browser page scale.",
   );
+  const readControlledViewport = async () =>
+    JSON.parse(
+      await desktop
+        .getByRole("status", { name: "Controlled viewport value" })
+        .textContent(),
+    );
+  const readViewportChanges = async () =>
+    Number(
+      await desktop
+        .getByRole("status", { name: "Viewport change count" })
+        .textContent(),
+    );
+  const waitForViewportChange = (previousCount) =>
+    desktop.waitForFunction(
+      (count) =>
+        Number(
+          document.querySelector('[aria-label="Viewport change count"]')
+            ?.textContent,
+        ) > count,
+      previousCount,
+    );
+  await desktop.getByRole("button", { name: "Use zoom gestures" }).click();
+  await desktop.getByRole("button", { name: "Fit view" }).click();
+  const gesturePoint = {
+    x: controlledViewportBounds.x + controlledViewportBounds.width - 30,
+    y: controlledViewportBounds.y + controlledViewportBounds.height - 30,
+  };
+  const beforeZoomWheel = await readControlledViewport();
+  const changesBeforeZoomWheel = await readViewportChanges();
+  await desktop.mouse.move(gesturePoint.x, gesturePoint.y);
+  await desktop.mouse.wheel(0, -100);
+  await waitForViewportChange(changesBeforeZoomWheel);
+  const afterZoomWheel = await readControlledViewport();
+  assert.equal(
+    afterZoomWheel.zoom > beforeZoomWheel.zoom,
+    true,
+    "A plain wheel must zoom in when the viewport uses wheel zoom.",
+  );
+  const changesBeforeShiftWheel = await readViewportChanges();
+  await desktop.keyboard.down("Shift");
+  await desktop.mouse.wheel(0, 60);
+  await desktop.keyboard.up("Shift");
+  await waitForViewportChange(changesBeforeShiftWheel);
+  const afterShiftWheel = await readControlledViewport();
+  assert.equal(
+    afterShiftWheel.zoom,
+    afterZoomWheel.zoom,
+    "Shift+wheel must pan and keep the zoom.",
+  );
+  assert.notEqual(
+    afterShiftWheel.x,
+    afterZoomWheel.x,
+    "Shift+wheel must pan horizontally.",
+  );
+  const changesBeforeDoubleClick = await readViewportChanges();
+  await desktop.mouse.dblclick(gesturePoint.x, gesturePoint.y);
+  await waitForViewportChange(changesBeforeDoubleClick);
+  assert.equal(
+    await desktop
+      .getByRole("status", { name: "Viewport change reason" })
+      .textContent(),
+    "double-click",
+  );
+  const afterDoubleClick = await readControlledViewport();
+  assert.equal(
+    afterDoubleClick.zoom > afterShiftWheel.zoom,
+    true,
+    "A double click on the graph background must zoom in.",
+  );
+  await desktop.getByRole("button", { name: "Use zoom gestures" }).click();
   await desktop.getByRole("button", { name: "Fit view" }).click();
   await desktop.mouse.move(
     controlledViewportBounds.x + controlledViewportBounds.width - 30,

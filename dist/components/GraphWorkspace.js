@@ -2,6 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Children, Fragment, isValidElement, use, useId, useLayoutEffect, useRef, useState, } from "react";
 import { clampGraphPosition, clampGraphViewport, moveGraphPosition, zoomGraphViewportAtPoint, } from "../GraphLayout.js";
 import { PageSurfaceEdgeContext } from "../PageSurfaceContext.js";
+import { Icon } from "./Icon.js";
 function classes(...values) {
     return values.filter(Boolean).join(" ");
 }
@@ -110,9 +111,14 @@ export function GraphToolbar({ leading, center, actions, className, ...props }) 
     const hasActions = hasRenderedContent(actions);
     return (_jsxs("header", { ...props, className: classes("od-graph-toolbar", className), "data-edge-to-edge": edgeToEdge, "data-actions": hasActions, "data-center": hasCenter, "data-leading": hasLeading, children: [hasLeading ? (_jsx("div", { className: "od-graph-toolbar-leading", children: leading })) : null, hasCenter ? (_jsx("div", { className: "od-graph-toolbar-center", children: center })) : null, hasActions ? (_jsx("div", { className: "od-graph-toolbar-actions", children: actions })) : null] }));
 }
+const CONTROL_ICON_SIZE = 16;
 /** Shared, labelled controls for controlled graph view and layout actions. */
-export function GraphViewportControls({ onZoomIn, onZoomOut, onFitView, onAutomaticLayout, zoomInLabel = "Zoom in", zoomOutLabel = "Zoom out", fitViewLabel = "Fit view", automaticLayoutLabel = "Automatic layout", zoomInDisabled = false, zoomOutDisabled = false, fitViewDisabled = false, automaticLayoutDisabled = false, className, ...props }) {
-    return (_jsxs("div", { ...props, "aria-label": props["aria-label"] ?? "Graph view controls", className: classes("od-graph-viewport-controls", className), role: props.role ?? "group", children: [onZoomOut ? (_jsx("button", { "aria-label": zoomOutLabel, disabled: zoomOutDisabled, onClick: onZoomOut, type: "button", children: "\u2212" })) : null, onZoomIn ? (_jsx("button", { "aria-label": zoomInLabel, disabled: zoomInDisabled, onClick: onZoomIn, type: "button", children: "+" })) : null, onFitView ? (_jsx("button", { disabled: fitViewDisabled, onClick: onFitView, type: "button", children: fitViewLabel })) : null, onAutomaticLayout ? (_jsx("button", { disabled: automaticLayoutDisabled, onClick: onAutomaticLayout, type: "button", children: automaticLayoutLabel })) : null] }));
+export function GraphViewportControls({ onZoomIn, onZoomOut, onFitView, onAutomaticLayout, zoomLevel, onZoomReset, zoomInLabel = "Zoom in", zoomOutLabel = "Zoom out", fitViewLabel = "Fit view", automaticLayoutLabel = "Automatic layout", zoomResetLabel = "Reset zoom", zoomInDisabled = false, zoomOutDisabled = false, fitViewDisabled = false, automaticLayoutDisabled = false, variant = "labelled", className, ...props }) {
+    const compact = variant === "compact";
+    const zoomText = zoomLevel === undefined || !Number.isFinite(zoomLevel)
+        ? null
+        : `${String(Math.round(zoomLevel * 100))}%`;
+    return (_jsxs("div", { ...props, "aria-label": props["aria-label"] ?? "Graph view controls", className: classes("od-graph-viewport-controls", className), "data-variant": variant, role: props.role ?? "group", children: [onZoomOut ? (_jsx("button", { "aria-label": zoomOutLabel, "data-tooltip": compact ? zoomOutLabel : undefined, disabled: zoomOutDisabled, onClick: onZoomOut, type: "button", children: compact ? _jsx(Icon, { name: "minus", size: CONTROL_ICON_SIZE }) : "−" })) : null, zoomText !== null ? (onZoomReset ? (_jsx("button", { "aria-label": `${zoomResetLabel} (${zoomText})`, className: "od-graph-viewport-zoom-level", "data-tooltip": compact ? zoomResetLabel : undefined, onClick: onZoomReset, type: "button", children: zoomText })) : (_jsx("output", { "aria-live": "off", className: "od-graph-viewport-zoom-level", children: zoomText }))) : null, onZoomIn ? (_jsx("button", { "aria-label": zoomInLabel, "data-tooltip": compact ? zoomInLabel : undefined, disabled: zoomInDisabled, onClick: onZoomIn, type: "button", children: compact ? _jsx(Icon, { name: "plus", size: CONTROL_ICON_SIZE }) : "+" })) : null, compact && (onFitView ?? onAutomaticLayout) ? (_jsx("span", { "aria-hidden": "true", className: "od-graph-viewport-controls-divider" })) : null, onFitView ? (_jsx("button", { "aria-label": compact ? fitViewLabel : undefined, "data-tooltip": compact ? fitViewLabel : undefined, disabled: fitViewDisabled, onClick: onFitView, type: "button", children: compact ? (_jsx(Icon, { name: "fit-view", size: CONTROL_ICON_SIZE })) : (fitViewLabel) })) : null, onAutomaticLayout ? (_jsx("button", { "aria-label": compact ? automaticLayoutLabel : undefined, "data-tooltip": compact ? automaticLayoutLabel : undefined, disabled: automaticLayoutDisabled, onClick: onAutomaticLayout, type: "button", children: compact ? (_jsx(Icon, { name: "auto-layout", size: CONTROL_ICON_SIZE })) : (automaticLayoutLabel) })) : null] }));
 }
 /** @internal Shared content wrapper for local graph viewports. */
 export function GraphViewportContent({ children, }) {
@@ -120,6 +126,81 @@ export function GraphViewportContent({ children, }) {
     if (!hasRenderedContent(children))
         return null;
     return (_jsx("div", { className: "od-graph-viewport-content", "data-edge-to-edge": edgeToEdge, children: children }));
+}
+const WHEEL_LINE_PX = 16;
+const WHEEL_ZOOM_MAX_DELTA = 120;
+const WHEEL_ZOOM_SENSITIVITY = 0.0018;
+const PINCH_ZOOM_SENSITIVITY = 0.01;
+const DOUBLE_CLICK_ZOOM_FACTOR = 1.6;
+const GRID_BASE_PX = 24;
+const GRID_MIN_PX = 12;
+function wheelPixels(event) {
+    const scale = event.deltaMode === 1
+        ? WHEEL_LINE_PX
+        : event.deltaMode === 2
+            ? event.currentTarget.clientHeight
+            : 1;
+    return { x: event.deltaX * scale, y: event.deltaY * scale };
+}
+function isInteractiveGraphTarget(target) {
+    return (target instanceof Element &&
+        target.closest("a, button, input, select, textarea, label, [contenteditable='true']") !== null);
+}
+/** The CSS variables that keep the background grid in step with the canvas. */
+function gridStyle(viewport, style) {
+    let size = GRID_BASE_PX * viewport.zoom;
+    while (size < GRID_MIN_PX)
+        size *= 4;
+    return {
+        ...style,
+        "--od-graph-grid-size": `${size.toFixed(2)}px`,
+        "--od-graph-grid-x": `${viewport.x.toFixed(1)}px`,
+        "--od-graph-grid-y": `${viewport.y.toFixed(1)}px`,
+    };
+}
+function pointInElement(event) {
+    const bounds = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+}
+function clampWheelDelta(delta) {
+    return Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, delta));
+}
+/** The viewport after one wheel event, or null when the event changes nothing. */
+function viewportAfterWheel(event, viewport, wheelBehavior, zoomStep, limits) {
+    const delta = wheelPixels(event);
+    const zoomWheel = wheelBehavior === "zoom";
+    if (event.ctrlKey || event.metaKey) {
+        if (delta.y === 0)
+            return null;
+        const zoom = zoomWheel
+            ? viewport.zoom *
+                Math.exp(-clampWheelDelta(delta.y) * PINCH_ZOOM_SENSITIVITY)
+            : viewport.zoom + (delta.y > 0 ? -1 : 1) * zoomStep;
+        return zoomGraphViewportAtPoint(viewport, zoom, pointInElement(event), limits);
+    }
+    if (delta.x === 0 && delta.y === 0)
+        return null;
+    if (!zoomWheel) {
+        return { ...viewport, x: viewport.x - delta.x, y: viewport.y - delta.y };
+    }
+    if (event.shiftKey) {
+        return { ...viewport, x: viewport.x - (delta.x === 0 ? delta.y : delta.x) };
+    }
+    if (Math.abs(delta.x) > Math.abs(delta.y)) {
+        return { ...viewport, x: viewport.x - delta.x };
+    }
+    return zoomGraphViewportAtPoint(viewport, viewport.zoom *
+        Math.exp(-clampWheelDelta(delta.y) * WHEEL_ZOOM_SENSITIVITY), pointInElement(event), limits);
+}
+/** The viewport after a double click zoom, or null on an interactive control. */
+function viewportAfterDoubleClick(event, viewport, limits) {
+    if (isInteractiveGraphTarget(event.target))
+        return null;
+    event.preventDefault();
+    const factor = event.shiftKey
+        ? 1 / DOUBLE_CLICK_ZOOM_FACTOR
+        : DOUBLE_CLICK_ZOOM_FACTOR;
+    return zoomGraphViewportAtPoint(viewport, viewport.zoom * factor, pointInElement(event), limits);
 }
 function usePreventGraphWheelDefault(viewportRef, enabled) {
     useLayoutEffect(() => {
@@ -144,7 +225,7 @@ function usePreventGraphWheelDefault(viewportRef, enabled) {
     }, [enabled, viewportRef]);
 }
 /** A scrollable or controlled pan-and-zoom viewport for graph content. */
-export function GraphViewport({ viewportContent, canvasAlignment = "start", canvasWidth, canvasHeight, canvasClassName, canvasProps, viewport, viewportLimits, onViewportChange, panStep = 24, zoomStep = 0.1, connectionMode = false, onConnectionCancel, children, className, onClick, onKeyDown, onLostPointerCapture, onPointerCancel, onPointerDown, onPointerMove, onPointerUp, onWheel, role: suppliedRole, ...props }) {
+export function GraphViewport({ viewportContent, canvasAlignment = "start", canvasWidth, canvasHeight, canvasClassName, canvasProps, viewport, viewportLimits, onViewportChange, panStep = 24, zoomStep = 0.1, connectionMode = false, onConnectionCancel, wheelBehavior = "pan", doubleClickZoom = false, children, className, onClick, onDoubleClick, onKeyDown, onLostPointerCapture, onPointerCancel, onPointerDown, onPointerMove, onPointerUp, onWheel, role: suppliedRole, style, ...props }) {
     const viewportRef = useRef(null);
     const pointerPanRef = useRef(null);
     const pointerMovedRef = useRef(false);
@@ -312,26 +393,22 @@ export function GraphViewport({ viewportContent, canvasAlignment = "start", canv
         onWheel?.(event);
         if (event.defaultPrevented || !controlledViewport)
             return;
-        if (event.ctrlKey || event.metaKey) {
-            if (event.deltaY === 0)
-                return;
-            const bounds = event.currentTarget.getBoundingClientRect();
-            const direction = event.deltaY > 0 ? -1 : 1;
-            reportViewportChange(zoomGraphViewportAtPoint(controlledViewport, controlledViewport.zoom + direction * zoomStep, { x: event.clientX - bounds.left, y: event.clientY - bounds.top }, viewportLimits), "wheel");
-            return;
-        }
-        if (event.deltaX === 0 && event.deltaY === 0)
-            return;
-        reportViewportChange({
-            ...controlledViewport,
-            x: controlledViewport.x - event.deltaX,
-            y: controlledViewport.y - event.deltaY,
-        }, "wheel");
+        const next = viewportAfterWheel(event, controlledViewport, wheelBehavior, zoomStep, viewportLimits);
+        if (next)
+            reportViewportChange(next, "wheel");
+    }
+    function handleDoubleClick(event) {
+        onDoubleClick?.(event);
+        const next = doubleClickZoom && controlledViewport && !event.defaultPrevented
+            ? viewportAfterDoubleClick(event, controlledViewport, viewportLimits)
+            : null;
+        if (next)
+            reportViewportChange(next, "double-click");
     }
     const viewportSemanticProps = {
         role: suppliedRole ?? (controlledViewport ? "application" : "region"),
     };
-    return (_jsxs("div", { "aria-label": "Graph viewport", role: "application", ...props, ...viewportSemanticProps, className: classes("od-graph-viewport", className), "data-canvas-alignment": canvasAlignment, "data-connection-mode": connectionMode, "data-pan-zoom": controlledViewport !== undefined, onClick: runViewportBackgroundAction, onKeyDown: handleKeyDown, onLostPointerCapture: handleLostPointerCapture, onPointerCancel: handlePointerCancel, onPointerDown: handlePointerDown, onPointerMove: handlePointerMove, onPointerUp: handlePointerUp, onWheel: changeViewportFromWheel, ref: viewportRef, tabIndex: controlledViewport ? (props.tabIndex ?? 0) : props.tabIndex, children: [_jsx(GraphViewportContent, { children: viewportContent }), _jsx("div", { ...canvasProps, className: classes("od-graph-canvas", canvasClassName, canvasProps?.className), "data-alignment": canvasAlignment, role: canvasProps?.role ?? "group", style: canvasStyle, children: children })] }));
+    return (_jsxs("div", { "aria-label": "Graph viewport", role: "application", ...props, ...viewportSemanticProps, className: classes("od-graph-viewport", className), "data-canvas-alignment": canvasAlignment, "data-connection-mode": connectionMode, "data-pan-zoom": controlledViewport !== undefined, "data-wheel": controlledViewport ? wheelBehavior : undefined, onClick: runViewportBackgroundAction, onDoubleClick: handleDoubleClick, onKeyDown: handleKeyDown, onLostPointerCapture: handleLostPointerCapture, onPointerCancel: handlePointerCancel, onPointerDown: handlePointerDown, onPointerMove: handlePointerMove, onPointerUp: handlePointerUp, onWheel: changeViewportFromWheel, ref: viewportRef, style: controlledViewport ? gridStyle(controlledViewport, style) : style, tabIndex: controlledViewport ? (props.tabIndex ?? 0) : props.tabIndex, children: [_jsx(GraphViewportContent, { children: viewportContent }), _jsx("div", { ...canvasProps, className: classes("od-graph-canvas", canvasClassName, canvasProps?.className), "data-alignment": canvasAlignment, role: canvasProps?.role ?? "group", style: canvasStyle, children: children })] }));
 }
 /** An accessible empty state for a graph canvas. */
 export function GraphEmptyState({ actions, className, description, headingLevel = "h2", icon, role = "status", title, ...props }) {

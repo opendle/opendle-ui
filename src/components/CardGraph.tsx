@@ -36,6 +36,7 @@ import {
   GraphViewportControls,
   GraphWorkspace,
   type GraphNodeTone,
+  type GraphViewportChangeReason,
 } from "./GraphWorkspace.js";
 import { Icon } from "./Icon.js";
 
@@ -123,6 +124,7 @@ interface CardDragState {
 interface CanvasState {
   readonly viewport: GraphViewportValue;
   readonly userAdjusted: boolean;
+  readonly animate: boolean;
   readonly stageSize: GraphSize | null;
   readonly toolbarOffset: number;
   readonly dragOverrides: Readonly<Record<string, GraphPoint>>;
@@ -135,6 +137,7 @@ type CanvasAction =
       readonly type: "setViewport";
       readonly viewport: GraphViewportValue;
       readonly userAdjusted: boolean;
+      readonly animate: boolean;
     }
   | {
       readonly type: "dragMove";
@@ -153,16 +156,20 @@ type CanvasAction =
     };
 
 const VIEWPORT_LIMITS: GraphViewportLimits = {
-  minZoom: 0.15,
-  maxZoom: 2,
+  minZoom: 0.05,
+  maxZoom: 2.5,
 };
 
 const DEFAULT_TOOLBAR_OFFSET = 64;
+/** Room kept free under a fitted graph for the zoom dock. */
+const DOCK_RESERVE = 56;
+const ZOOM_BUTTON_FACTOR = 1.25;
 const STAGE_RESIZE_THRESHOLD_PX = 24;
 
 const DRAG_THRESHOLD_PX = 4;
 const EMPTY_GRAPH_ICON = <Icon name="link" size={24} />;
-const SEARCH_ICON = <Icon aria-hidden="true" name="search" size={14} />;
+const SEARCH_ICON = <Icon aria-hidden="true" name="search" size={15} />;
+const CLEAR_ICON = <Icon aria-hidden="true" name="close" size={13} />;
 const INSPECT_ICON = <Icon aria-hidden="true" name="eye" size={13} />;
 
 function classes(...values: readonly (string | false | undefined)[]): string {
@@ -270,10 +277,12 @@ function canvasReducer(state: CanvasState, action: CanvasAction): CanvasState {
         ...state,
         viewport: action.viewport,
         userAdjusted: action.userAdjusted,
+        animate: action.animate,
       };
     case "dragMove":
       return {
         ...state,
+        animate: false,
         draggingNodeId: action.nodeId,
         dragOverrides: {
           ...state.dragOverrides,
@@ -290,6 +299,7 @@ function canvasReducer(state: CanvasState, action: CanvasAction): CanvasState {
         dragOverrides: {},
         draggingNodeId: null,
         userAdjusted: false,
+        animate: true,
       };
     case "syncObserved": {
       const nextStageSize = action.stageSize ?? state.stageSize;
@@ -320,11 +330,14 @@ function computeFitViewport(
   if (size.width <= 0 || size.height <= 0) {
     return { x: 24, y: toolbarTopOffset, zoom: 1 };
   }
-  const usableHeight = Math.max(160, size.height - toolbarTopOffset);
+  const usableHeight = Math.max(
+    160,
+    size.height - toolbarTopOffset - DOCK_RESERVE,
+  );
   const fitted = fitGraphViewport(
     bounds,
     { width: size.width, height: usableHeight },
-    { padding: 24, minZoom: 0.15, maxZoom: 1 },
+    { padding: 24, minZoom: VIEWPORT_LIMITS.minZoom ?? 0.05, maxZoom: 1 },
   );
   return {
     x: fitted.x,
@@ -665,11 +678,6 @@ interface CardGraphToolbarBarProps {
   readonly onSearchChange: (value: string) => void;
   readonly toolbarLeading?: ReactNode;
   readonly toolbarActions?: ReactNode;
-  readonly zoom: number;
-  readonly onZoomIn: () => void;
-  readonly onZoomOut: () => void;
-  readonly onFitView: () => void;
-  readonly onAutoLayout: () => void;
 }
 
 function CardGraphToolbarBar({
@@ -679,66 +687,56 @@ function CardGraphToolbarBar({
   onSearchChange,
   toolbarLeading,
   toolbarActions,
-  zoom,
-  onZoomIn,
-  onZoomOut,
-  onFitView,
-  onAutoLayout,
 }: CardGraphToolbarBarProps) {
-  const actionsContent = useMemo(
+  const leadingContent = useMemo(
     () => (
-      <div className="od-card-graph-toolbar-right">
-        {toolbarActions}
-        <GraphViewportControls
-          onAutomaticLayout={onAutoLayout}
-          onFitView={onFitView}
-          onZoomIn={onZoomIn}
-          onZoomOut={onZoomOut}
-          zoomInDisabled={zoom >= (VIEWPORT_LIMITS.maxZoom ?? 2)}
-          zoomOutDisabled={zoom <= (VIEWPORT_LIMITS.minZoom ?? 0.25)}
-        />
-      </div>
-    ),
-    [toolbarActions, onAutoLayout, onFitView, onZoomIn, onZoomOut, zoom],
-  );
-  const centerContent = useMemo(
-    () => (
-      <div className="od-card-graph-search">
-        <label className="od-sr-only" htmlFor={searchInputId}>
-          {searchLabel}
-        </label>
-        {SEARCH_ICON}
-        <input
-          aria-label={searchLabel}
-          id={searchInputId}
-          onChange={(event) => {
-            onSearchChange(event.target.value);
-          }}
-          placeholder={searchLabel}
-          type="search"
-          value={searchQuery}
-        />
-        {searchQuery ? (
-          <button
-            aria-label="Clear filter"
-            className="od-card-graph-search-clear"
-            onClick={() => {
-              onSearchChange("");
+      <div className="od-card-graph-toolbar-main">
+        {toolbarLeading}
+        <search className="od-card-graph-search">
+          <label className="od-visually-hidden" htmlFor={searchInputId}>
+            {searchLabel}
+          </label>
+          {SEARCH_ICON}
+          <input
+            aria-label={searchLabel}
+            autoComplete="off"
+            id={searchInputId}
+            onChange={(event) => {
+              onSearchChange(event.target.value);
             }}
-            type="button"
-          >
-            ×
-          </button>
-        ) : null}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && searchQuery) {
+                event.preventDefault();
+                onSearchChange("");
+              }
+            }}
+            placeholder={searchLabel}
+            spellCheck={false}
+            type="text"
+            value={searchQuery}
+          />
+          {searchQuery ? (
+            <button
+              aria-label="Clear filter"
+              className="od-card-graph-search-clear"
+              onClick={() => {
+                onSearchChange("");
+              }}
+              type="button"
+            >
+              {CLEAR_ICON}
+            </button>
+          ) : null}
+        </search>
       </div>
     ),
-    [searchInputId, searchLabel, searchQuery, onSearchChange],
+    [searchInputId, searchLabel, searchQuery, onSearchChange, toolbarLeading],
   );
   return (
     <GraphToolbar
-      actions={actionsContent}
-      center={centerContent}
-      leading={toolbarLeading}
+      actions={toolbarActions}
+      className="od-card-graph-toolbar"
+      leading={leadingContent}
     />
   );
 }
@@ -757,6 +755,7 @@ function useCardGraphCanvas(
   const [canvasState, dispatch] = useReducer(canvasReducer, {
     viewport: { x: 24, y: DEFAULT_TOOLBAR_OFFSET, zoom: 1 },
     userAdjusted: false,
+    animate: false,
     stageSize: null,
     toolbarOffset: DEFAULT_TOOLBAR_OFFSET,
     dragOverrides: {},
@@ -958,37 +957,47 @@ function useCardGraphCanvas(
     [edges, positions, metricsByNode, cardWidth],
   );
 
-  const handleViewportChange = useCallback((next: GraphViewportValue) => {
-    dispatch({ type: "setViewport", viewport: next, userAdjusted: true });
-  }, []);
+  const handleViewportChange = useCallback(
+    (next: GraphViewportValue, reason: GraphViewportChangeReason) => {
+      dispatch({
+        type: "setViewport",
+        viewport: next,
+        userAdjusted: true,
+        animate: reason === "keyboard" || reason === "double-click",
+      });
+    },
+    [],
+  );
+
+  const zoomAtStageCenter = useCallback(
+    (zoom: number) => {
+      const size = canvasState.stageSize ?? { width: 960, height: 600 };
+      dispatch({
+        type: "setViewport",
+        viewport: zoomGraphViewportAtPoint(
+          effectiveViewport,
+          zoom,
+          { x: size.width / 2, y: size.height / 2 },
+          VIEWPORT_LIMITS,
+        ),
+        userAdjusted: true,
+        animate: true,
+      });
+    },
+    [canvasState.stageSize, effectiveViewport],
+  );
 
   const handleZoomIn = useCallback(() => {
-    const size = canvasState.stageSize ?? { width: 960, height: 600 };
-    dispatch({
-      type: "setViewport",
-      viewport: zoomGraphViewportAtPoint(
-        effectiveViewport,
-        effectiveViewport.zoom + 0.15,
-        { x: size.width / 2, y: size.height / 2 },
-        VIEWPORT_LIMITS,
-      ),
-      userAdjusted: true,
-    });
-  }, [canvasState.stageSize, effectiveViewport]);
+    zoomAtStageCenter(effectiveViewport.zoom * ZOOM_BUTTON_FACTOR);
+  }, [effectiveViewport.zoom, zoomAtStageCenter]);
 
   const handleZoomOut = useCallback(() => {
-    const size = canvasState.stageSize ?? { width: 960, height: 600 };
-    dispatch({
-      type: "setViewport",
-      viewport: zoomGraphViewportAtPoint(
-        effectiveViewport,
-        effectiveViewport.zoom - 0.15,
-        { x: size.width / 2, y: size.height / 2 },
-        VIEWPORT_LIMITS,
-      ),
-      userAdjusted: true,
-    });
-  }, [canvasState.stageSize, effectiveViewport]);
+    zoomAtStageCenter(effectiveViewport.zoom / ZOOM_BUTTON_FACTOR);
+  }, [effectiveViewport.zoom, zoomAtStageCenter]);
+
+  const handleZoomReset = useCallback(() => {
+    zoomAtStageCenter(1);
+  }, [zoomAtStageCenter]);
 
   const handleFitView = useCallback(() => {
     const size = canvasState.stageSize ?? { width: 960, height: 600 };
@@ -1000,6 +1009,7 @@ function useCardGraphCanvas(
         canvasState.toolbarOffset,
       ),
       userAdjusted: true,
+      animate: true,
     });
   }, [canvasState.stageSize, canvasState.toolbarOffset, contentBounds]);
 
@@ -1086,6 +1096,7 @@ function useCardGraphCanvas(
   return {
     stageRef,
     viewport: effectiveViewport,
+    animateViewport: canvasState.animate,
     draggingNodeId: canvasState.draggingNodeId,
     canvasSize,
     positions,
@@ -1093,6 +1104,7 @@ function useCardGraphCanvas(
     handleViewportChange,
     handleZoomIn,
     handleZoomOut,
+    handleZoomReset,
     handleFitView,
     handleAutoLayout,
     registerCardElement,
@@ -1145,6 +1157,7 @@ export function CardGraph({
   const {
     stageRef,
     viewport,
+    animateViewport,
     draggingNodeId,
     canvasSize,
     positions,
@@ -1152,6 +1165,7 @@ export function CardGraph({
     handleViewportChange,
     handleZoomIn,
     handleZoomOut,
+    handleZoomReset,
     handleFitView,
     handleAutoLayout,
     registerCardElement,
@@ -1198,31 +1212,15 @@ export function CardGraph({
   const toolbar = useMemo(
     () => (
       <CardGraphToolbarBar
-        onAutoLayout={handleAutoLayout}
-        onFitView={handleFitView}
         onSearchChange={setSearchQuery}
-        onZoomIn={handleZoomIn}
-        onZoomOut={handleZoomOut}
         searchInputId={searchInputId}
         searchLabel={searchLabel}
         searchQuery={searchQuery}
         toolbarActions={toolbarActions}
         toolbarLeading={toolbarLeading}
-        zoom={viewport.zoom}
       />
     ),
-    [
-      handleAutoLayout,
-      handleFitView,
-      handleZoomIn,
-      handleZoomOut,
-      searchInputId,
-      searchLabel,
-      searchQuery,
-      toolbarActions,
-      toolbarLeading,
-      viewport.zoom,
-    ],
+    [searchInputId, searchLabel, searchQuery, toolbarActions, toolbarLeading],
   );
 
   return (
@@ -1244,8 +1242,11 @@ export function CardGraph({
           <GraphViewport
             aria-label={ariaLabel}
             canvasClassName="od-card-graph-canvas"
+            className="od-card-graph-viewport"
+            data-animating={animateViewport ? "true" : "false"}
             canvasHeight={canvasSize.height}
             canvasWidth={canvasSize.width}
+            doubleClickZoom
             onClick={(event) => {
               if (
                 event.target instanceof Element &&
@@ -1258,6 +1259,7 @@ export function CardGraph({
             onViewportChange={handleViewportChange}
             viewport={viewport}
             viewportLimits={VIEWPORT_LIMITS}
+            wheelBehavior="zoom"
           >
             <GraphEdges height={canvasSize.height} width={canvasSize.width}>
               {renderedEdges.map(({ edge, path, labelX, labelY, selfLoop }) => {
@@ -1331,6 +1333,20 @@ export function CardGraph({
             })}
           </GraphViewport>
         )}
+        {nodes.length > 0 ? (
+          <GraphViewportControls
+            className="od-card-graph-dock"
+            onAutomaticLayout={handleAutoLayout}
+            onFitView={handleFitView}
+            onZoomIn={handleZoomIn}
+            onZoomOut={handleZoomOut}
+            onZoomReset={handleZoomReset}
+            variant="compact"
+            zoomInDisabled={viewport.zoom >= (VIEWPORT_LIMITS.maxZoom ?? 2.5)}
+            zoomLevel={viewport.zoom}
+            zoomOutDisabled={viewport.zoom <= (VIEWPORT_LIMITS.minZoom ?? 0.05)}
+          />
+        ) : null}
       </div>
     </GraphWorkspace>
   );

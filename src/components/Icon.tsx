@@ -77,6 +77,10 @@ const extraIconPaths = {
   warning: "m12 4 9 16H3l9-16Zm0 5v4m0 3h.1",
   waveform: "M2 10v3 M6 6v11 M10 3v18 M14 8v7 M18 5v13 M22 10v3",
   workspace: "M4 5h16v14H4z M4 9h16 M8 5v4",
+  "fit-view":
+    "M3 8V5a2 2 0 0 1 2-2h3 M16 3h3a2 2 0 0 1 2 2v3 M21 16v3a2 2 0 0 1-2 2h-3 M8 21H5a2 2 0 0 1-2-2v-3 M9 9h6v6H9z",
+  "auto-layout":
+    "M9 3h6v5H9z M3 16h6v5H3z M15 16h6v5h-6z M12 8v4 M6 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2",
 } as const;
 
 export type IconName = keyof typeof iconShapes | keyof typeof extraIconPaths;

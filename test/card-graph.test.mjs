@@ -180,6 +180,42 @@ test("CardGraph SSR renders clickable card and sub-item links and single card pe
   assert.match(html, /variant of/);
 });
 
+test("CardGraph SSR renders a labelled zoom dock with wheel and double-click zoom", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(CardGraph, {
+      "aria-label": "Zoom graph",
+      nodes: [{ id: "a1", title: "Stage" }],
+      edges: [],
+      searchLabel: "Filter assets",
+    }),
+  );
+  assert.match(html, /data-wheel="zoom"/);
+  assert.match(html, /class="od-graph-viewport-controls od-card-graph-dock"/);
+  assert.match(html, /data-variant="compact"/);
+  for (const label of ["Zoom out", "Zoom in", "Fit view", "Automatic layout"]) {
+    assert.match(
+      html,
+      new RegExp(`aria-label="${label}"[^>]*data-tooltip="${label}"`),
+    );
+  }
+  assert.match(html, /aria-label="Reset zoom \(100%\)"/);
+  assert.match(
+    html,
+    /<label class="od-visually-hidden"[^>]*>Filter assets<\/label>/,
+  );
+});
+
+test("CardGraph SSR shows no zoom dock for an empty graph", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(CardGraph, {
+      "aria-label": "Empty graph",
+      nodes: [],
+      edges: [],
+    }),
+  );
+  assert.doesNotMatch(html, /od-card-graph-dock/);
+});
+
 test("layoutCardGraph layered mode places DAG ranks left-to-right without overlap", () => {
   const nodes = [
     { id: "master", hasMedia: true, hasSubtitle: true },
