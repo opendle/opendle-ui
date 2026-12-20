@@ -4,9 +4,10 @@ export interface MarkdownViewProps {
     readonly className?: string;
 }
 /**
- * A small Markdown view with no dependencies: headings, paragraphs, lists,
- * quotes, code, rules, tables, links, bold and italic. Links accept only
- * http, https, a root path or a fragment.
+ * A small Markdown view with no dependencies: headings, paragraphs, nested
+ * lists, quotes, code, rules, tables, links (inline, reference, and bare
+ * URLs), bold, italic, and strikethrough. Links accept only http, https, a
+ * root path, or a fragment.
  */
 export declare function MarkdownView({ className, source }: MarkdownViewProps): import("react").JSX.Element;
 //# sourceMappingURL=MarkdownView.d.ts.map

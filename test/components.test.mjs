@@ -243,6 +243,68 @@ test("MarkdownView renders blocks and drops unsafe links", () => {
   assert.match(markup, /&lt;script&gt;/);
 });
 
+test("MarkdownView renders nested links, formatting, autolinks, references, and nested lists", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(MarkdownView, {
+      source: [
+        '**Open [`/validation`](https://studio.opendle.dev/validation) and [Studio Home](https://studio.opendle.dev/ "Home").**',
+        "",
+        "**Park on [`Cheating on Me` — Timeline](https://studio.opendle.dev/projects/cheating-on-me/timeline) at `S03` (*Astra Blue Pro*)**",
+        "",
+        "See https://en.wikipedia.org/wiki/Foo_(bar), (https://suno.com/song/abc_def), and <https://app.popster.ai>.",
+        "",
+        "Keep `https://studio.opendle.dev/` and snake_case_name literal, strike ~~old [ref][home]~~ and drop [proto](//evil.example).",
+        "",
+        "| Beat | Visual | Count |",
+        "| :--- | :---: | ---: |",
+        "| **B1** | Use `a | b` or a \\| b on [**Home**][home] | 42 |",
+        "",
+        "- Parent item",
+        "  continued on next line",
+        "  - Nested child with [link](/assets)",
+        "  > Quoted answer",
+        "",
+        '[home]: https://studio.opendle.dev/ "Studio"',
+      ].join("\n"),
+    }),
+  );
+
+  // Links inside bold and inline code inside link labels
+  assert.match(
+    markup,
+    /<strong>Open <a href="https:\/\/studio\.opendle\.dev\/validation" rel="noopener noreferrer" target="_blank"><code class="od-markdown-code">\/validation<\/code><\/a> and <a href="https:\/\/studio\.opendle\.dev\/" rel="noopener noreferrer" target="_blank" title="Home">Studio Home<\/a>\.<\/strong>/,
+  );
+  // Bold containing link, inline code, and italic
+  assert.match(
+    markup,
+    /<strong>Park on <a href="https:\/\/studio\.opendle\.dev\/projects\/cheating-on-me\/timeline" rel="noopener noreferrer" target="_blank"><code class="od-markdown-code">Cheating on Me<\/code> — Timeline<\/a> at <code class="od-markdown-code">S03<\/code> \(<em>Astra Blue Pro<\/em>\)<\/strong>/,
+  );
+  // Bare URLs (balanced parens vs surrounding parens, underscores intact) + angle-bracket autolink
+  assert.match(
+    markup,
+    /<a href="https:\/\/en\.wikipedia\.org\/wiki\/Foo_\(bar\)" rel="noopener noreferrer" target="_blank">https:\/\/en\.wikipedia\.org\/wiki\/Foo_\(bar\)<\/a>, \(<a href="https:\/\/suno\.com\/song\/abc_def" rel="noopener noreferrer" target="_blank">https:\/\/suno\.com\/song\/abc_def<\/a>\), and <a href="https:\/\/app\.popster\.ai" rel="noopener noreferrer" target="_blank">https:\/\/app\.popster\.ai<\/a>\./,
+  );
+  // Inline code URL stays unlinked; intraword underscores stay plain; strikethrough + reference link; protocol-relative URL dropped
+  assert.match(
+    markup,
+    /<code class="od-markdown-code">https:\/\/studio\.opendle\.dev\/<\/code> and snake_case_name literal, strike <del>old <a href="https:\/\/studio\.opendle\.dev\/" rel="noopener noreferrer" target="_blank" title="Studio">ref<\/a><\/del> and drop proto\./,
+  );
+  assert.doesNotMatch(markup, /href="\/\/evil\.example"/);
+  assert.doesNotMatch(markup, /\[home\]:/);
+  // Table alignment, pipe inside code, escaped pipe, bold inside reference link
+  assert.match(markup, /<th class="od-markdown-align-center">Visual<\/th>/);
+  assert.match(markup, /<td class="od-markdown-align-right">42<\/td>/);
+  assert.match(
+    markup,
+    /<td class="od-markdown-align-center">Use <code class="od-markdown-code">a \| b<\/code> or a \| b on <a href="https:\/\/studio\.opendle\.dev\/" rel="noopener noreferrer" target="_blank" title="Studio"><strong>Home<\/strong><\/a><\/td>/,
+  );
+  // Nested list, wrapped line continuation, nested blockquote inside list item
+  assert.match(
+    markup,
+    /<li>Parent item continued on next line<ul class="od-markdown-list"><li>Nested child with <a href="\/assets" rel="noopener noreferrer">link<\/a><\/li><\/ul><blockquote class="od-markdown-quote"><p class="od-markdown-p">Quoted answer<\/p><\/blockquote><\/li>/,
+  );
+});
+
 test("MediaLightbox shows a side rail, actions and a comment box", () => {
   const markup = renderToStaticMarkup(
     React.createElement(MediaLightbox, {
