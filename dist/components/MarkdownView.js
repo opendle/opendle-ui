@@ -11,6 +11,7 @@ const ORDERED_ITEM_RE = /^(\s*)\d+\.\s+(.*)$/;
 const FENCE_OPEN_RE = /^(`{3,}|~{3,})/;
 const LINK_DEF_RE = /^[ ]{0,3}\[([^\]]+)\]:[ \t]*(?:<([^>\n]+)>|(\S+))(?:[ \t]+(?:"([^"\n]*)"|'([^'\n]*)'|\(([^)\n]*)\)))?[ \t]*$/;
 const AUTOLINK_RE = /^<(https?:\/\/[^\s<>]+)>/i;
+const HTML_BR_RE = /^<br[ \t]*\/?>/i;
 const BARE_URL_START_RE = /^https?:\/\//i;
 const TRAILING_URL_PUNCT = new Set([".", ",", ":", ";", "!", "?", "*", "~"]);
 const URL_BRACKET_OPENERS = new Map([
@@ -369,6 +370,24 @@ function renderLinkNode(href, title, children, key) {
     }
     return (_jsx("a", { href: href, rel: "noopener noreferrer", target: isExternalHref(href) ? "_blank" : undefined, title: title !== undefined && title.length > 0 ? title : undefined, children: children }, key));
 }
+function parseAngleToken(text, pos, inLink, nextKey) {
+    const slice = text.slice(pos);
+    const brMatch = HTML_BR_RE.exec(slice);
+    if (brMatch?.[0]) {
+        return { node: _jsx("br", {}, nextKey()), endIndex: pos + brMatch[0].length };
+    }
+    if (!inLink) {
+        const autoMatch = AUTOLINK_RE.exec(slice);
+        if (autoMatch?.[1]) {
+            const href = autoMatch[1];
+            return {
+                node: renderLinkNode(href, undefined, href, nextKey()),
+                endIndex: pos + autoMatch[0].length,
+            };
+        }
+    }
+    return null;
+}
 function parseInline(text, defs, inLink, keyPrefix, depth = 0) {
     if (!text || depth > MAX_INLINE_DEPTH)
         return text ? [text] : [];
@@ -421,14 +440,13 @@ function parseInline(text, defs, inLink, keyPrefix, depth = 0) {
             pos += tickLen;
             continue;
         }
-        // Angle-bracket autolink <https://...>
-        if (!inLink && ch === "<") {
-            const autoMatch = AUTOLINK_RE.exec(text.slice(pos));
-            if (autoMatch?.[1]) {
-                const href = autoMatch[1];
+        // HTML line break <br> / <br /> or angle-bracket autolink <https://...>
+        if (ch === "<") {
+            const angle = parseAngleToken(text, pos, inLink, nextKey);
+            if (angle) {
                 flushPlain();
-                nodes.push(renderLinkNode(href, undefined, href, nextKey()));
-                pos += autoMatch[0].length;
+                nodes.push(angle.node);
+                pos = angle.endIndex;
                 continue;
             }
         }
@@ -855,9 +873,9 @@ function parseBlocks(lines, defs, defLines, keyPrefix, depth = 0) {
 }
 /**
  * A small Markdown view with no dependencies: headings, paragraphs, nested
- * lists, quotes, code, rules, tables, links (inline, reference, and bare
- * URLs), bold, italic, and strikethrough. Links accept only http, https, a
- * root path, or a fragment.
+ * lists, quotes, code, rules, tables, inline `<br>` line breaks, links
+ * (inline, reference, and bare URLs), bold, italic, and strikethrough. Links
+ * accept only http, https, a root path, or a fragment.
  */
 export function MarkdownView({ className, source }) {
     const lines = source.replace(/\r\n/g, "\n").split("\n");

@@ -305,6 +305,34 @@ test("MarkdownView renders nested links, formatting, autolinks, references, and 
   );
 });
 
+test("MarkdownView renders bare <br> line breaks and keeps other HTML or code literal", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(MarkdownView, {
+      source: [
+        "| Beat | Show |",
+        "| --- | --- |",
+        "| **B2-L2** | - Switch to **agent chat**.<br>- Switch back to Studio.<br />- Check [Brief](/brief).<BR/>Done. |",
+        '| Code | Keep `<br>` and \\<br> and <br class="x"> literal |',
+        "",
+        "**Bold<br>break** and [Link<br/>label](/docs) and https://studio.opendle.dev/<br>next",
+      ].join("\n"),
+    }),
+  );
+
+  assert.match(
+    markup,
+    /<td>- Switch to <strong>agent chat<\/strong>\.<br\/>- Switch back to Studio\.<br\/>- Check <a href="\/brief" rel="noopener noreferrer">Brief<\/a>\.<br\/>Done\.<\/td>/,
+  );
+  assert.match(
+    markup,
+    /<td>Keep <code class="od-markdown-code">&lt;br&gt;<\/code> and &lt;br&gt; and &lt;br class=&quot;x&quot;&gt; literal<\/td>/,
+  );
+  assert.match(
+    markup,
+    /<strong>Bold<br\/>break<\/strong> and <a href="\/docs" rel="noopener noreferrer">Link<br\/>label<\/a> and <a href="https:\/\/studio\.opendle\.dev\/" rel="noopener noreferrer" target="_blank">https:\/\/studio\.opendle\.dev\/<\/a><br\/>next/,
+  );
+});
+
 test("MediaLightbox shows a side rail, actions and a comment box", () => {
   const markup = renderToStaticMarkup(
     React.createElement(MediaLightbox, {

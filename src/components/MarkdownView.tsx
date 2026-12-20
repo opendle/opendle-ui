@@ -23,6 +23,7 @@ const FENCE_OPEN_RE = /^(`{3,}|~{3,})/;
 const LINK_DEF_RE =
   /^[ ]{0,3}\[([^\]]+)\]:[ \t]*(?:<([^>\n]+)>|(\S+))(?:[ \t]+(?:"([^"\n]*)"|'([^'\n]*)'|\(([^)\n]*)\)))?[ \t]*$/;
 const AUTOLINK_RE = /^<(https?:\/\/[^\s<>]+)>/i;
+const HTML_BR_RE = /^<br[ \t]*\/?>/i;
 const BARE_URL_START_RE = /^https?:\/\//i;
 const TRAILING_URL_PUNCT = new Set([".", ",", ":", ";", "!", "?", "*", "~"]);
 const URL_BRACKET_OPENERS = new Map<string, string>([
@@ -426,6 +427,30 @@ function renderLinkNode(
   );
 }
 
+function parseAngleToken(
+  text: string,
+  pos: number,
+  inLink: boolean,
+  nextKey: () => string,
+): { readonly node: ReactNode; readonly endIndex: number } | null {
+  const slice = text.slice(pos);
+  const brMatch = HTML_BR_RE.exec(slice);
+  if (brMatch?.[0]) {
+    return { node: <br key={nextKey()} />, endIndex: pos + brMatch[0].length };
+  }
+  if (!inLink) {
+    const autoMatch = AUTOLINK_RE.exec(slice);
+    if (autoMatch?.[1]) {
+      const href = autoMatch[1];
+      return {
+        node: renderLinkNode(href, undefined, href, nextKey()),
+        endIndex: pos + autoMatch[0].length,
+      };
+    }
+  }
+  return null;
+}
+
 function parseInline(
   text: string,
   defs: ReadonlyMap<string, LinkDefinition>,
@@ -494,14 +519,13 @@ function parseInline(
       continue;
     }
 
-    // Angle-bracket autolink <https://...>
-    if (!inLink && ch === "<") {
-      const autoMatch = AUTOLINK_RE.exec(text.slice(pos));
-      if (autoMatch?.[1]) {
-        const href = autoMatch[1];
+    // HTML line break <br> / <br /> or angle-bracket autolink <https://...>
+    if (ch === "<") {
+      const angle = parseAngleToken(text, pos, inLink, nextKey);
+      if (angle) {
         flushPlain();
-        nodes.push(renderLinkNode(href, undefined, href, nextKey()));
-        pos += autoMatch[0].length;
+        nodes.push(angle.node);
+        pos = angle.endIndex;
         continue;
       }
     }
@@ -1178,16 +1202,16 @@ function parseBlocks(
 }
 
 export interface MarkdownViewProps {
-  /** Markdown text. The view never renders raw HTML. */
+  /** Markdown text. Only bare `<br>` / `<br />` tags become line breaks; all other raw HTML shows as text. */
   readonly source: string;
   readonly className?: string;
 }
 
 /**
  * A small Markdown view with no dependencies: headings, paragraphs, nested
- * lists, quotes, code, rules, tables, links (inline, reference, and bare
- * URLs), bold, italic, and strikethrough. Links accept only http, https, a
- * root path, or a fragment.
+ * lists, quotes, code, rules, tables, inline `<br>` line breaks, links
+ * (inline, reference, and bare URLs), bold, italic, and strikethrough. Links
+ * accept only http, https, a root path, or a fragment.
  */
 export function MarkdownView({ className, source }: MarkdownViewProps) {
   const lines = source.replace(/\r\n/g, "\n").split("\n");

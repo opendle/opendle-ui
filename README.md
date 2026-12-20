@@ -497,11 +497,12 @@ their navigation, routes, product copy, mock data, and service behavior here.
 
 `MarkdownView` shows Markdown text with no dependency: headings, paragraphs,
 nested lists, quotes, fenced code, rules, tables (with column alignment),
-links (inline, reference, angle-bracket autolinks, and bare URLs), bold,
-italic, strikethrough, and inline code, including nested inline formatting. It
-never renders raw HTML. A link must use `http`, `https`, a root path (not
-protocol-relative `//`), or a fragment; other links show as text. `className`
-adds a host class to the `od-markdown` root.
+inline `<br>` / `<br />` line breaks, links (inline, reference, angle-bracket
+autolinks, and bare URLs), bold, italic, strikethrough, and inline code,
+including nested inline formatting. It renders no other raw HTML. A link must
+use `http`, `https`, a root path (not protocol-relative `//`), or a fragment;
+other links show as text. `className` adds a host class to the `od-markdown`
+root.
 
 Use `PanelHeader` for a card title, description, and related actions. Use
 `PanelBody` for padded content with consistent spacing. `SummaryFacts` shows
