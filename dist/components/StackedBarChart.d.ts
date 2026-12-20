@@ -19,11 +19,13 @@ export interface StackedBarChartProps {
     /** Set false when one legend of the page names the series. */
     readonly legend?: boolean;
     /**
-     * `bar` (default) for a value of each day, for example the likes of a day.
+     * `bar` (default) for a value of each day, for example the likes of a day;
+     * negative values stack below the zero axis.
      * `area` for a level that continues, for example the followers: a day
      * without a value keeps the last known value.
+     * `line` for rates or ratios that do not stack across series.
      */
-    readonly variant?: "bar" | "area";
+    readonly variant?: "bar" | "area" | "line";
     /**
      * Makes the days selectable: a click, Enter, or a second tap selects one
      * day, and a drag or Shift with the arrow keys selects a range. Gets the

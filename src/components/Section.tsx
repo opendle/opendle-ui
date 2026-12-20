@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type MouseEvent, type ReactNode } from "react";
 
 import { classes } from "./classes.js";
 import { Icon } from "./Icon.js";
@@ -10,6 +10,10 @@ export interface SectionHelp {
 
 export interface SectionProps {
   readonly title: ReactNode;
+  /** When set, the section heading links to this path. */
+  readonly titleHref?: string;
+  /** Optional click handler for client-side navigation when `titleHref` is set. */
+  readonly onTitleClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   readonly actions?: ReactNode;
   /** An external documentation link shown as a quiet icon next to the title. */
   readonly help?: SectionHelp;
@@ -26,9 +30,27 @@ export function Section({
   className,
   help,
   id,
+  onTitleClick,
   title,
+  titleHref,
 }: SectionProps) {
   const headingId = useId();
+  const heading = (
+    <h2 id={headingId}>
+      {titleHref === undefined ? (
+        title
+      ) : (
+        <a className="od-section-link" href={titleHref} onClick={onTitleClick}>
+          <span>{title}</span>
+          <Icon
+            className="od-section-link-icon"
+            name="chevron-right"
+            size={18}
+          />
+        </a>
+      )}
+    </h2>
+  );
   return (
     <section
       aria-labelledby={headingId}
@@ -37,10 +59,10 @@ export function Section({
     >
       <div className="od-section-heading">
         {help === undefined ? (
-          <h2 id={headingId}>{title}</h2>
+          heading
         ) : (
           <div className="od-section-title">
-            <h2 id={headingId}>{title}</h2>
+            {heading}
             <a
               aria-label={help.label}
               className="od-icon-button od-section-help"

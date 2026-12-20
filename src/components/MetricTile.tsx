@@ -1,6 +1,12 @@
-import { Children, type CSSProperties, type ReactNode } from "react";
+import {
+  Children,
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
 
 import { classes } from "./classes.js";
+import { Icon } from "./Icon.js";
 import { balancedColumns } from "./metricColumns.js";
 
 export interface MetricTileProps {
@@ -21,6 +27,10 @@ export interface MetricTileProps {
    * a value of each day, for example views: a day without a value has no bar.
    */
   readonly chart?: "line" | "bars";
+  /** When set, the full tile links to this path. */
+  readonly href?: string;
+  /** Optional click handler for client-side navigation when `href` is set. */
+  readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
   readonly className?: string;
 }
 
@@ -146,14 +156,33 @@ export function MetricTile({
   change = null,
   chart = "line",
   className,
+  href,
   label,
+  onClick,
   points,
   trend = "flat",
   value,
 }: MetricTileProps) {
   return (
-    <div className={classes("od-metric", className)} data-trend={trend}>
-      <dt className="od-metric-label">{label}</dt>
+    <div
+      className={classes("od-metric", className)}
+      data-interactive={href === undefined ? undefined : "true"}
+      data-trend={trend}
+    >
+      <dt className="od-metric-label">
+        {href === undefined ? (
+          label
+        ) : (
+          <a className="od-metric-link" href={href} onClick={onClick}>
+            <span>{label}</span>
+            <Icon
+              className="od-metric-chevron"
+              name="chevron-right"
+              size={14}
+            />
+          </a>
+        )}
+      </dt>
       <dd className="od-metric-value">
         {value}
         {change === null ? null : (

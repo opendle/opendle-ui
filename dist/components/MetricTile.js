@@ -1,6 +1,7 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { Children } from "react";
+import { Children, } from "react";
 import { classes } from "./classes.js";
+import { Icon } from "./Icon.js";
 import { balancedColumns } from "./metricColumns.js";
 const width = 100;
 const height = 32;
@@ -73,8 +74,8 @@ function SparkBars({ points, }) {
             }) }) }));
 }
 /** One key number with its change from the period before. */
-export function MetricTile({ change = null, chart = "line", className, label, points, trend = "flat", value, }) {
-    return (_jsxs("div", { className: classes("od-metric", className), "data-trend": trend, children: [_jsx("dt", { className: "od-metric-label", children: label }), _jsxs("dd", { className: "od-metric-value", children: [value, change === null ? null : (_jsx("span", { className: "od-metric-change", "data-trend": trend, children: change }))] }), points === undefined ? null : chart === "bars" ? (_jsx(SparkBars, { points: points })) : (_jsx(Sparkline, { points: points }))] }));
+export function MetricTile({ change = null, chart = "line", className, href, label, onClick, points, trend = "flat", value, }) {
+    return (_jsxs("div", { className: classes("od-metric", className), "data-interactive": href === undefined ? undefined : "true", "data-trend": trend, children: [_jsx("dt", { className: "od-metric-label", children: href === undefined ? (label) : (_jsxs("a", { className: "od-metric-link", href: href, onClick: onClick, children: [_jsx("span", { children: label }), _jsx(Icon, { className: "od-metric-chevron", name: "chevron-right", size: 14 })] })) }), _jsxs("dd", { className: "od-metric-value", children: [value, change === null ? null : (_jsx("span", { className: "od-metric-change", "data-trend": trend, children: change }))] }), points === undefined ? null : chart === "bars" ? (_jsx(SparkBars, { points: points })) : (_jsx(Sparkline, { points: points }))] }));
 }
 /**
  * The metric tiles in complete rows: the count of columns follows the width

@@ -841,6 +841,38 @@ span.od-tag {
   line-height: 1.2;
 }
 
+.od-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--od-radius-sm);
+  color: inherit;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.od-section-link-icon {
+  flex: none;
+  color: var(--od-color-muted);
+  transition:
+    color 140ms ease,
+    transform 140ms ease;
+}
+
+.od-section-link:hover {
+  color: var(--od-color-brand-text);
+}
+
+.od-section-link:hover .od-section-link-icon {
+  color: var(--od-color-brand-text);
+  transform: translateX(2px);
+}
+
+.od-section-link:focus-visible {
+  outline: 2px solid var(--od-color-focus);
+  outline-offset: 3px;
+}
+
 .od-section-title {
   display: inline-flex;
   min-width: 0;
@@ -10403,10 +10435,68 @@ html:has(.od-dialog:modal) {
   background: var(--od-color-surface);
 }
 
+.od-metric[data-interactive="true"] {
+  position: relative;
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.od-metric[data-interactive="true"]:hover {
+  border-color: var(--od-color-border-strong);
+  background: var(--od-color-surface-raised);
+}
+
 .od-metric-label {
   color: var(--od-color-muted);
   font-size: 0.78125rem;
   font-weight: 500;
+}
+
+.od-metric-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.od-metric-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.od-metric-chevron {
+  flex: none;
+  color: var(--od-color-muted);
+  opacity: 0.75;
+  transition:
+    color 140ms ease,
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.od-metric[data-interactive="true"]:hover .od-metric-link {
+  color: var(--od-color-foreground);
+}
+
+.od-metric[data-interactive="true"]:hover .od-metric-chevron {
+  color: var(--od-color-foreground);
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.od-metric-link:focus-visible {
+  outline: none;
+}
+
+.od-metric-link:focus-visible::after {
+  outline: 2px solid var(--od-color-focus);
+  outline-offset: 2px;
 }
 
 .od-metric-value {
@@ -11502,6 +11592,10 @@ button.od-message-action:hover {
 
 [data-active="true"] > .od-chart-area {
   fill-opacity: 0.5;
+}
+
+[data-active="true"] > .od-chart-line {
+  stroke-width: 2.5;
 }
 
 .od-chart-cursor {

@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type MouseEvent, type ReactNode } from "react";
 export interface MetricTileProps {
     readonly label: ReactNode;
     /** The value, already formatted. */
@@ -17,10 +17,14 @@ export interface MetricTileProps {
      * a value of each day, for example views: a day without a value has no bar.
      */
     readonly chart?: "line" | "bars";
+    /** When set, the full tile links to this path. */
+    readonly href?: string;
+    /** Optional click handler for client-side navigation when `href` is set. */
+    readonly onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
     readonly className?: string;
 }
 /** One key number with its change from the period before. */
-export declare function MetricTile({ change, chart, className, label, points, trend, value, }: MetricTileProps): import("react").JSX.Element;
+export declare function MetricTile({ change, chart, className, href, label, onClick, points, trend, value, }: MetricTileProps): import("react").JSX.Element;
 export interface MetricGridProps {
     /** The `MetricTile` items. */
     readonly children: ReactNode;
