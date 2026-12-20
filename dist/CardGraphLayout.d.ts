@@ -21,7 +21,7 @@ export interface CardGraphMeasuredMetrics {
     readonly headerAnchorY: number;
     readonly itemAnchorY: Readonly<Record<string, number>>;
 }
-export type CardGraphLayoutMode = "force" | "layered";
+export type CardGraphLayoutMode = "force" | "layered" | "focus";
 export interface CardGraphLayoutOptions {
     readonly cardWidth?: number;
     readonly padding?: number;
@@ -29,6 +29,10 @@ export interface CardGraphLayoutOptions {
     readonly verticalGap?: number;
     readonly layout?: CardGraphLayoutMode;
     readonly viewport?: GraphSize;
+    /** The `focus` layout puts the first ID in the center column. */
+    readonly focusNodeIds?: readonly string[];
+    /** Measured card metrics. The `focus` layout aligns cards with them. */
+    readonly metrics?: Readonly<Record<string, CardGraphMeasuredMetrics>>;
 }
 export interface CardGraphLayoutResult {
     readonly width: number;

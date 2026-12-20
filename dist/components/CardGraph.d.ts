@@ -21,7 +21,15 @@ export interface CardGraphNode {
     readonly tone?: GraphNodeTone;
     readonly items?: readonly CardGraphSubItem[];
     readonly searchText?: readonly string[];
+    /** Links to cards that the graph does not show, by side of the card. */
+    readonly hiddenLinks?: CardGraphHiddenLinks;
 }
+/** `start` counts hidden incoming links and `end` counts hidden outgoing links. */
+export interface CardGraphHiddenLinks {
+    readonly start?: number;
+    readonly end?: number;
+}
+export type CardGraphSide = keyof CardGraphHiddenLinks;
 export interface CardGraphEdge {
     readonly id: string;
     readonly sourceNodeId: string;
@@ -57,6 +65,8 @@ export interface CardGraphProps {
     readonly edges: readonly CardGraphEdge[];
     readonly cardWidth?: number;
     readonly layout?: CardGraphLayoutMode;
+    /** Cards at the center of the `focus` layout. Keep the array stable. */
+    readonly focusNodeIds?: readonly string[];
     readonly fullPage?: boolean;
     readonly emptyTitle?: ReactNode;
     readonly emptyDescription?: ReactNode;
@@ -65,11 +75,16 @@ export interface CardGraphProps {
     readonly selection?: CardGraphSelection | null;
     readonly onSelectionChange?: (selection: CardGraphSelection | null) => void;
     readonly onLinkClick?: (event: MouseEvent<HTMLAnchorElement>, target: CardGraphLinkTarget) => void;
+    /** A double click on a card calls this in place of a zoom. */
+    readonly onNodeDoubleClick?: (nodeId: string) => void;
+    /** Shows a handle on each side of a card that has `hiddenLinks`. */
+    readonly onNodeExpand?: (nodeId: string, side: CardGraphSide) => void;
+    readonly expandLabel?: (node: CardGraphNode, side: CardGraphSide, count: number) => string;
     readonly toolbarLeading?: ReactNode;
     readonly toolbarActions?: ReactNode;
     readonly inspector?: ReactNode;
     readonly className?: string;
 }
 /** A reusable pannable, zoomable, draggable 2D graph of rich cards with nested sub-items and directed links. */
-export declare function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth, layout, fullPage, emptyTitle, emptyDescription, searchLabel, initialSelection, selection: controlledSelection, onSelectionChange, onLinkClick, toolbarLeading, toolbarActions, inspector, className, }: CardGraphProps): import("react").JSX.Element;
+export declare function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth, layout, focusNodeIds, fullPage, emptyTitle, emptyDescription, searchLabel, initialSelection, selection: controlledSelection, onSelectionChange, onLinkClick, onNodeDoubleClick, onNodeExpand, expandLabel, toolbarLeading, toolbarActions, inspector, className, }: CardGraphProps): import("react").JSX.Element;
 //# sourceMappingURL=CardGraph.d.ts.map

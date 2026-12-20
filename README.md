@@ -557,7 +557,15 @@ pans), and `doubleClickZoom` to zoom in with a double click (Shift zooms out).
 `GraphViewportControls` with `variant="compact"` shows icon buttons with
 tooltips and, with `zoomLevel` and `onZoomReset`, a zoom readout that resets
 the zoom. `CardGraph` uses wheel zoom, double-click zoom, and a compact zoom
-dock. `GraphViewport` can center an intrinsic tree canvas while
+dock. Its cards snap to the 24 px dot grid, and a card drag does not move the
+view. Set `layout="focus"` with `focusNodeIds` to put the first focus card in
+the center column, link sources to its left, and link targets to its right.
+Each card sits level with the rows that it links to, so that links do not
+cross. Set `hiddenLinks` on a node and `onNodeExpand` on the graph to show a
+handle with the count of hidden links on each side of the card. Set
+`onNodeDoubleClick` to replace the double-click zoom on a card. When the set of
+nodes changes, the cards move to their new places and the view fits them
+again. `GraphViewport` can center an intrinsic tree canvas while
 free-position canvases keep start alignment. `GraphInspector` manages initial
 focus, Escape close, and focus return to the exact opening control. Its host
 width selects a split panel, a non-modal overlay, or a modal bottom sheet.

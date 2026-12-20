@@ -3304,6 +3304,7 @@ samp {
 }
 
 .od-graph-workspace {
+  --od-graph-accent: var(--od-color-lime-strong);
   width: 100%;
   min-width: 0;
   height: max(32rem, calc(100dvh - 4rem));
@@ -3439,7 +3440,7 @@ samp {
 }
 
 .od-graph-viewport-controls button:hover:not(:disabled) {
-  border-color: var(--od-color-lime);
+  border-color: var(--od-graph-accent, var(--od-color-lime));
   background: #3a4547;
 }
 
@@ -3510,7 +3511,7 @@ samp {
 }
 
 .od-graph-viewport-controls[data-variant="compact"] button:focus-visible {
-  outline: 2px solid var(--od-color-lime);
+  outline: 2px solid var(--od-graph-accent, var(--od-color-lime));
   outline-offset: 1px;
 }
 
@@ -3791,7 +3792,7 @@ samp {
   place-items: center;
   border: 1px solid #596667;
   border-radius: 1rem;
-  color: var(--od-color-lime);
+  color: var(--od-graph-accent, var(--od-color-lime));
   background: rgb(42 51 54 / 92%);
   box-shadow: 0 0.75rem 2rem rgb(4 8 10 / 28%);
 }
@@ -3868,7 +3869,7 @@ samp {
 .od-graph-edge:hover .od-graph-edge-line,
 .od-graph-edge:focus .od-graph-edge-line,
 .od-graph-edge[data-selected="true"] .od-graph-edge-line {
-  stroke: var(--od-color-lime);
+  stroke: var(--od-graph-accent, var(--od-color-lime));
   stroke-width: 2.5px;
 }
 
@@ -3883,7 +3884,7 @@ samp {
 .od-graph-edge:hover .od-graph-edge-arrow,
 .od-graph-edge:focus .od-graph-edge-arrow,
 .od-graph-edge[data-selected="true"] .od-graph-edge-arrow {
-  fill: var(--od-color-lime);
+  fill: var(--od-graph-accent, var(--od-color-lime));
 }
 
 .od-graph-edge-label text {
@@ -3943,7 +3944,7 @@ samp {
 .od-graph-bundled-link:hover .od-graph-bundled-link-branch,
 .od-graph-bundled-link:focus-visible .od-graph-bundled-link-branch,
 .od-graph-bundled-link[data-selected="true"] .od-graph-bundled-link-branch {
-  stroke: var(--od-color-lime);
+  stroke: var(--od-graph-accent, var(--od-color-lime));
   stroke-width: 2.75px;
 }
 
@@ -3952,7 +3953,7 @@ samp {
 .od-graph-bundled-link[data-selected="true"]
   .od-graph-bundled-link-junction
   rect {
-  stroke: var(--od-color-lime);
+  stroke: var(--od-graph-accent, var(--od-color-lime));
   stroke-width: 2.5px;
 }
 
@@ -4005,9 +4006,14 @@ samp {
 
 .od-graph-node[data-selected="true"],
 .od-graph-node[data-root="true"] {
-  border-color: var(--od-color-lime);
+  border-color: var(--od-graph-accent, var(--od-color-lime));
   box-shadow:
-    0 0 0 3px rgb(215 243 106 / 13%),
+    0 0 0 3px
+      color-mix(
+        in srgb,
+        var(--od-graph-accent, var(--od-color-lime)) 13%,
+        transparent
+      ),
     0 0.75rem 1.625rem rgb(4 8 10 / 35%);
 }
 
@@ -4029,10 +4035,10 @@ samp {
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid var(--od-color-lime);
+  border: 1px solid var(--od-graph-accent, var(--od-color-lime));
   border-radius: 999px;
   color: #20282b;
-  background: var(--od-color-lime);
+  background: var(--od-graph-accent, var(--od-color-lime));
   box-shadow: 0 0.5rem 1rem rgb(4 8 10 / 35%);
   font: inherit;
   font-weight: 800;

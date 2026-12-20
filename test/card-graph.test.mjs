@@ -385,3 +385,80 @@ test("layoutCardGraph viewport-aware layered mode wraps tall leaf fan-out into s
     }
   }
 });
+
+test("the focus layout puts sources left and targets right in link order", () => {
+  const nodes = [
+    {
+      id: "focus",
+      hasMedia: true,
+      items: [{ id: "top" }, { id: "middle" }, { id: "bottom" }],
+    },
+    { id: "to-bottom", hasMedia: true },
+    { id: "to-top", hasMedia: true },
+    { id: "to-middle", hasMedia: true },
+    { id: "target", hasMedia: true },
+  ];
+  const edges = [
+    {
+      id: "a",
+      sourceNodeId: "to-bottom",
+      targetNodeId: "focus",
+      targetItemId: "bottom",
+    },
+    {
+      id: "b",
+      sourceNodeId: "to-top",
+      targetNodeId: "focus",
+      targetItemId: "top",
+    },
+    {
+      id: "c",
+      sourceNodeId: "to-middle",
+      targetNodeId: "focus",
+      targetItemId: "middle",
+    },
+    { id: "d", sourceNodeId: "focus", targetNodeId: "target" },
+  ];
+  const { positions, sizes } = layoutCardGraph(nodes, edges, {
+    layout: "focus",
+    focusNodeIds: ["focus"],
+  });
+  const focus = positions.focus;
+  for (const id of ["to-bottom", "to-top", "to-middle"]) {
+    assert.ok(positions[id].x < focus.x, `${id} is left of the focus card`);
+  }
+  assert.ok(positions.target.x > focus.x);
+  // The sources keep the order of the rows they link to, so no links cross.
+  assert.ok(positions["to-top"].y < positions["to-middle"].y);
+  assert.ok(positions["to-middle"].y < positions["to-bottom"].y);
+  // Cards in one column do not overlap.
+  const column = ["to-top", "to-middle", "to-bottom"];
+  for (let index = 1; index < column.length; index += 1) {
+    const above = column[index - 1];
+    assert.ok(
+      positions[above].y + sizes[above].height <= positions[column[index]].y,
+    );
+  }
+});
+
+test("CardGraph shows expand handles only for hidden links when it can expand", () => {
+  const nodes = [
+    { id: "a", title: "Anna", hiddenLinks: { start: 2, end: 0 } },
+    { id: "b", title: "Ben" },
+  ];
+  const expandable = renderToStaticMarkup(
+    React.createElement(CardGraph, {
+      "aria-label": "Graph",
+      edges: [],
+      nodes,
+      onNodeExpand: () => {},
+    }),
+  );
+  assert.match(expandable, /aria-label="Show 2 hidden incoming links of Anna"/);
+  assert.equal(expandable.match(/od-card-graph-expand"/g)?.length, 1);
+
+  const fixed = renderToStaticMarkup(
+    React.createElement(CardGraph, { "aria-label": "Graph", edges: [], nodes }),
+  );
+  assert.doesNotMatch(fixed, /od-card-graph-expand/);
+});

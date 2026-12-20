@@ -176,8 +176,13 @@ try {
 
   // Dragging a card moves its transform position
   const guitarCard = page.locator('.od-card-graph-card[data-node-id="guitar"]');
+  const stadiumCard = page.locator(
+    '.od-card-graph-card[data-node-id="stadium"]',
+  );
   const before = await guitarCard.boundingBox();
+  const stadiumBefore = await stadiumCard.boundingBox();
   assert.ok(before);
+  assert.ok(stadiumBefore);
   await page.mouse.move(before.x + before.width / 2, before.y + 20);
   await page.mouse.down();
   await page.mouse.move(before.x + before.width / 2 + 120, before.y + 80, {
@@ -189,6 +194,20 @@ try {
   assert.ok(
     Math.hypot(after.x - before.x, after.y - before.y) > 40,
     "Dragging moves the card",
+  );
+  const stadiumAfter = await stadiumCard.boundingBox();
+  assert.ok(stadiumAfter);
+  assert.ok(
+    Math.abs(stadiumAfter.x - stadiumBefore.x) < 1 &&
+      Math.abs(stadiumAfter.y - stadiumBefore.y) < 1,
+    "Dragging a card does not move the view",
+  );
+  const snapped = await guitarCard.evaluate((el) =>
+    [...el.style.transform.matchAll(/(-?[\d.]+)px/g)].map((m) => Number(m[1])),
+  );
+  assert.ok(
+    snapped.length === 2 && snapped.every((value) => value % 24 === 0),
+    `A dropped card snaps to the grid, got ${JSON.stringify(snapped)}`,
   );
 
   // Self-link is rendered
@@ -228,6 +247,18 @@ try {
   assert.ok(
     maxChannel < 80,
     `Expected dark inspector background in dark mode, got ${darkBg}`,
+  );
+  const nightLink = page.locator(
+    '.od-card-graph-item[data-card-graph-item="night"] .od-card-graph-item-link',
+  );
+  await nightLink.hover();
+  const hoverColor = await nightLink.evaluate(
+    (el) => getComputedStyle(el).color,
+  );
+  const hoverChannels = hoverColor.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+  assert.ok(
+    Math.max(...hoverChannels) > 180,
+    `A hovered link stays readable in dark mode, got ${hoverColor}`,
   );
   const darkAxe = await new AxeBuilder({ page }).analyze();
   assert.deepEqual(

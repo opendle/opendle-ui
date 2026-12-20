@@ -33,7 +33,7 @@ export interface CardGraphMeasuredMetrics {
   readonly itemAnchorY: Readonly<Record<string, number>>;
 }
 
-export type CardGraphLayoutMode = "force" | "layered";
+export type CardGraphLayoutMode = "force" | "layered" | "focus";
 
 export interface CardGraphLayoutOptions {
   readonly cardWidth?: number;
@@ -42,6 +42,10 @@ export interface CardGraphLayoutOptions {
   readonly verticalGap?: number;
   readonly layout?: CardGraphLayoutMode;
   readonly viewport?: GraphSize;
+  /** The `focus` layout puts the first ID in the center column. */
+  readonly focusNodeIds?: readonly string[];
+  /** Measured card metrics. The `focus` layout aligns cards with them. */
+  readonly metrics?: Readonly<Record<string, CardGraphMeasuredMetrics>>;
 }
 
 export interface CardGraphLayoutResult {
@@ -1000,6 +1004,241 @@ function packForViewport(
   return best.pos;
 }
 
+interface FocusLink {
+  readonly other: string;
+  readonly ownAnchor: (metrics: CardGraphMeasuredMetrics) => number;
+  readonly otherAnchor: (metrics: CardGraphMeasuredMetrics) => number;
+}
+
+interface FocusSlot {
+  readonly id: string;
+  readonly target: number;
+  readonly weight: number;
+  readonly height: number;
+}
+
+/** Weighted isotonic placement: keep the order, keep the gaps, stay near each target. */
+function placeColumnSlots(
+  slots: readonly FocusSlot[],
+  gap: number,
+): Record<string, number> {
+  const offsets: number[] = [];
+  let offset = 0;
+  for (const slot of slots) {
+    offsets.push(offset);
+    offset += slot.height + gap;
+  }
+  const blocks: { weight: number; sum: number; count: number }[] = [];
+  slots.forEach((slot, index) => {
+    blocks.push({
+      weight: slot.weight,
+      sum: slot.weight * (slot.target - (offsets[index] ?? 0)),
+      count: 1,
+    });
+    for (;;) {
+      const last = blocks.at(-1);
+      const previous = blocks.at(-2);
+      if (
+        !last ||
+        !previous ||
+        previous.sum / previous.weight <= last.sum / last.weight
+      ) {
+        break;
+      }
+      blocks.pop();
+      blocks.pop();
+      blocks.push({
+        weight: previous.weight + last.weight,
+        sum: previous.sum + last.sum,
+        count: previous.count + last.count,
+      });
+    }
+  });
+  const tops: Record<string, number> = {};
+  let index = 0;
+  for (const block of blocks) {
+    const level = block.sum / block.weight;
+    for (let step = 0; step < block.count; step += 1) {
+      const slot = slots[index];
+      if (slot) tops[slot.id] = level + (offsets[index] ?? 0);
+      index += 1;
+    }
+  }
+  return tops;
+}
+
+/**
+ * Lay out a neighborhood around focus cards: sources go left of the card they
+ * link to and targets go right. Each card sits level with the rows it links
+ * to, so links stay short and rarely cross.
+ */
+function layoutFocusGraph(
+  nodeIds: readonly string[],
+  edges: readonly CardGraphLayoutEdge[],
+  metrics: Readonly<Record<string, CardGraphMeasuredMetrics>>,
+  focusIds: readonly string[],
+  selfLinkCount: ReadonlyMap<string, number>,
+  cardWidth: number,
+  verticalGap: number,
+): Record<string, GraphPoint> {
+  const idSet = new Set(nodeIds);
+  const outgoing = new Map<string, FocusLink[]>();
+  const incoming = new Map<string, FocusLink[]>();
+  for (const id of nodeIds) {
+    outgoing.set(id, []);
+    incoming.set(id, []);
+  }
+  for (const edge of edges) {
+    const { sourceNodeId: source, targetNodeId: target } = edge;
+    if (source === target || !idSet.has(source) || !idSet.has(target)) {
+      continue;
+    }
+    const sourceAnchor = (m: CardGraphMeasuredMetrics) =>
+      resolveAnchorY(edge.sourceItemId, m);
+    const targetAnchor = (m: CardGraphMeasuredMetrics) =>
+      resolveAnchorY(edge.targetItemId, m);
+    outgoing.get(source)?.push({
+      other: target,
+      ownAnchor: sourceAnchor,
+      otherAnchor: targetAnchor,
+    });
+    incoming.get(target)?.push({
+      other: source,
+      ownAnchor: targetAnchor,
+      otherAnchor: sourceAnchor,
+    });
+  }
+
+  const column = new Map<string, number>();
+  const roots = [...focusIds.filter((id) => idSet.has(id)), ...nodeIds];
+  for (const root of roots) {
+    if (column.has(root)) continue;
+    column.set(root, 0);
+    const queue = [root];
+    for (const current of queue) {
+      const at = column.get(current) ?? 0;
+      for (const link of outgoing.get(current) ?? []) {
+        if (column.has(link.other)) continue;
+        column.set(link.other, at + 1);
+        queue.push(link.other);
+      }
+      for (const link of incoming.get(current) ?? []) {
+        if (column.has(link.other)) continue;
+        column.set(link.other, at - 1);
+        queue.push(link.other);
+      }
+    }
+  }
+
+  const columns = new Map<number, string[]>();
+  for (const id of nodeIds) {
+    const at = column.get(id) ?? 0;
+    const list = columns.get(at) ?? [];
+    list.push(id);
+    columns.set(at, list);
+  }
+  const keys = [...columns.keys()].sort((a, b) => a - b);
+  const primary = focusIds.find((id) => idSet.has(id));
+  const center = primary === undefined ? 0 : (column.get(primary) ?? 0);
+  const sweep = keys.toSorted(
+    (a, b) => Math.abs(a - center) - Math.abs(b - center) || b - a,
+  );
+  const focusRank = new Map(focusIds.map((id, index) => [id, index]));
+  const metricsOf = (id: string) =>
+    metrics[id] ?? { height: 160, headerAnchorY: 80, itemAnchorY: {} };
+
+  const tops: Record<string, number> = {};
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const key of sweep) {
+      const ids = columns.get(key) ?? [];
+      const slots: FocusSlot[] = [];
+      for (const id of ids) {
+        const own = metricsOf(id);
+        let sum = 0;
+        let count = 0;
+        for (const link of [
+          ...(outgoing.get(id) ?? []),
+          ...(incoming.get(id) ?? []),
+        ]) {
+          const otherTop = tops[link.other];
+          if (otherTop === undefined || column.get(link.other) === key) {
+            continue;
+          }
+          sum +=
+            otherTop +
+            link.otherAnchor(metricsOf(link.other)) -
+            link.ownAnchor(own);
+          count += 1;
+        }
+        const isPrimary = id === primary;
+        const target = isPrimary
+          ? 0
+          : count > 0
+            ? sum / count
+            : (tops[id] ?? Number.NaN);
+        slots.push({
+          id,
+          target,
+          weight: isPrimary ? 1_000 : Math.max(1, count),
+          height: own.height,
+        });
+      }
+      const known = slots.filter((slot) => Number.isFinite(slot.target));
+      const unknown = slots
+        .filter((slot) => !Number.isFinite(slot.target))
+        .sort(
+          (a, b) =>
+            (focusRank.get(a.id) ?? Number.MAX_SAFE_INTEGER) -
+            (focusRank.get(b.id) ?? Number.MAX_SAFE_INTEGER),
+        );
+      known.sort((a, b) => a.target - b.target);
+      let tail = known.reduce(
+        (bottom, slot) => Math.max(bottom, slot.target + slot.height),
+        Number.NEGATIVE_INFINITY,
+      );
+      if (!Number.isFinite(tail)) tail = 0;
+      const ordered = [
+        ...known,
+        ...unknown.map((slot) => {
+          const placed = { ...slot, target: tail + verticalGap, weight: 1 };
+          tail = placed.target + slot.height;
+          return placed;
+        }),
+      ];
+      Object.assign(tops, placeColumnSlots(ordered, verticalGap));
+    }
+  }
+
+  const xByColumn = new Map<number, number>();
+  let cursorX = 0;
+  keys.forEach((key, index) => {
+    xByColumn.set(key, cursorX);
+    const next = keys[index + 1];
+    if (next === undefined) return;
+    let links = 0;
+    for (const edge of edges) {
+      const a = column.get(edge.sourceNodeId);
+      const b = column.get(edge.targetNodeId);
+      if ((a === key && b === next) || (a === next && b === key)) links += 1;
+    }
+    const ids = columns.get(key) ?? [];
+    const loops = ids.some((id) => (selfLinkCount.get(id) ?? 0) > 0);
+    cursorX +=
+      cardWidth +
+      Math.min(300, 156 + links * 14) +
+      (loops ? SELF_LOOP_MARGIN : 0);
+  });
+
+  const positions: Record<string, GraphPoint> = {};
+  for (const id of nodeIds) {
+    positions[id] = {
+      x: xByColumn.get(column.get(id) ?? 0) ?? 0,
+      y: tops[id] ?? 0,
+    };
+  }
+  return positions;
+}
+
 /** Compute deterministic, collision-free positions for a general graph of rich cards. */
 export function layoutCardGraph(
   nodes: readonly CardGraphLayoutNode[],
@@ -1042,6 +1281,50 @@ export function layoutCardGraph(
     nodeIds,
     edges,
   );
+  if (layoutMode === "focus") {
+    const metrics: Record<string, CardGraphMeasuredMetrics> = {};
+    for (const node of nodes) {
+      metrics[node.id] =
+        options.metrics?.[node.id] ?? estimateCardGraphMetrics(node, cardWidth);
+    }
+    const local = layoutFocusGraph(
+      nodeIds,
+      edges,
+      metrics,
+      options.focusNodeIds ?? [],
+      selfLinkCount,
+      cardWidth,
+      verticalGap,
+    );
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    for (const point of Object.values(local)) {
+      minX = Math.min(minX, point.x);
+      minY = Math.min(minY, point.y);
+    }
+    const positions: Record<string, GraphPoint> = {};
+    let maxX = 640;
+    let maxY = 400;
+    for (const id of nodeIds) {
+      const point = local[id] ?? { x: 0, y: 0 };
+      const x = Math.round(point.x - minX + padding);
+      const y = Math.round(point.y - minY + padding);
+      positions[id] = { x, y };
+      const height = metrics[id]?.height ?? 160;
+      sizes[id] = { width: cardWidth, height };
+      const selfExtra =
+        (selfLinkCount.get(id) ?? 0) > 0 ? SELF_LOOP_MARGIN + 32 : 0;
+      maxX = Math.max(maxX, x + cardWidth + selfExtra + padding);
+      maxY = Math.max(maxY, y + height + padding);
+    }
+    return {
+      width: Math.ceil(maxX),
+      height: Math.ceil(maxY),
+      positions,
+      sizes,
+    };
+  }
+
   const allComponents = findComponents(nodeIds, neighbors);
 
   const connected: string[][] = [];

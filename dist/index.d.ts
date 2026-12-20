@@ -234,5 +234,5 @@ export { RadioGroup, type RadioGroupOption, type RadioGroupProps, } from "./comp
 export { timeZoneParts, timeZoneDayKey, dateTimeInputValue, dateTimeInputInstant, timeZoneOptions, type TimeZoneOption, type TimeZoneParts, } from "./components/timeZones.js";
 export { languageName, languageOptions, type LanguageOption, } from "./components/languages.js";
 export { CARD_GRAPH_DEFAULT_WIDTH, cardGraphEdgeGeometry, estimateCardGraphMetrics, layoutCardGraph, type CardGraphEdgeGeometry, type CardGraphLayoutEdge, type CardGraphLayoutItem, type CardGraphLayoutMode, type CardGraphLayoutNode, type CardGraphLayoutOptions, type CardGraphLayoutResult, type CardGraphMeasuredMetrics, } from "./CardGraphLayout.js";
-export { CardGraph, type CardGraphEdge, type CardGraphLinkTarget, type CardGraphNode, type CardGraphProps, type CardGraphSelection, type CardGraphSubItem, } from "./components/CardGraph.js";
+export { CardGraph, type CardGraphEdge, type CardGraphHiddenLinks, type CardGraphLinkTarget, type CardGraphNode, type CardGraphProps, type CardGraphSelection, type CardGraphSide, type CardGraphSubItem, } from "./components/CardGraph.js";
 //# sourceMappingURL=index.d.ts.map

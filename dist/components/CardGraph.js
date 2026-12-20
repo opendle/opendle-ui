@@ -1,5 +1,5 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
-import { useCallback, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useReducer, useRef, useState, } from "react";
 import { CARD_GRAPH_DEFAULT_WIDTH, cardGraphEdgeGeometry, estimateCardGraphMetrics, layoutCardGraph, } from "../CardGraphLayout.js";
 import { fitGraphViewport, zoomGraphViewportAtPoint, } from "../GraphLayout.js";
 import { GraphEdge, GraphEdges, GraphEmptyState, GraphToolbar, GraphViewport, GraphViewportControls, GraphWorkspace, } from "./GraphWorkspace.js";
@@ -14,10 +14,32 @@ const DOCK_RESERVE = 56;
 const ZOOM_BUTTON_FACTOR = 1.25;
 const STAGE_RESIZE_THRESHOLD_PX = 24;
 const DRAG_THRESHOLD_PX = 4;
+/** Cards snap to this step. It is the spacing of the viewport dot grid. */
+const GRID_STEP = 24;
+const LAYOUT_TWEEN_MS = 320;
+const EXPAND_HANDLE_SIZE = 22;
+const EXPAND_HANDLE_GAP = 6;
 const EMPTY_GRAPH_ICON = _jsx(Icon, { name: "link", size: 24 });
 const SEARCH_ICON = _jsx(Icon, { "aria-hidden": "true", name: "search", size: 15 });
 const CLEAR_ICON = _jsx(Icon, { "aria-hidden": "true", name: "close", size: 13 });
 const INSPECT_ICON = _jsx(Icon, { "aria-hidden": "true", name: "eye", size: 13 });
+const EXPAND_ICONS = {
+    start: _jsx(Icon, { "aria-hidden": "true", name: "chevron-left", size: 12 }),
+    end: _jsx(Icon, { "aria-hidden": "true", name: "chevron-right", size: 12 }),
+};
+function snapToGrid(point) {
+    return {
+        x: Math.round(point.x / GRID_STEP) * GRID_STEP,
+        y: Math.round(point.y / GRID_STEP) * GRID_STEP,
+    };
+}
+function easeOutCubic(t) {
+    return 1 - (1 - t) ** 3;
+}
+function defaultExpandLabel(node, side, count) {
+    const direction = side === "start" ? "incoming" : "outgoing";
+    return `Show ${String(count)} hidden ${direction} ${count === 1 ? "link" : "links"} of ${node.title}`;
+}
 function classes(...values) {
     return values.filter(Boolean).join(" ");
 }
@@ -131,6 +153,26 @@ function canvasReducer(state, action) {
                 draggingNodeId: null,
                 userAdjusted: false,
                 animate: true,
+                layoutGeneration: state.layoutGeneration + 1,
+            };
+        case "holdViewport":
+            return state.userAdjusted
+                ? state
+                : {
+                    ...state,
+                    viewport: action.viewport,
+                    userAdjusted: true,
+                    animate: false,
+                };
+        case "nodesChanged":
+            return {
+                ...state,
+                nodeKey: action.nodeKey,
+                dragOverrides: {},
+                draggingNodeId: null,
+                userAdjusted: false,
+                animate: true,
+                layoutGeneration: state.layoutGeneration + 1,
             };
         case "syncObserved": {
             const nextStageSize = action.stageSize ?? state.stageSize;
@@ -162,9 +204,14 @@ function computeFitViewport(size, bounds, toolbarTopOffset = DEFAULT_TOOLBAR_OFF
         zoom: fitted.zoom,
     };
 }
-function CardGraphCard({ node, position, cardWidth, activeSelection, isDragging, isDimmed, connectedItemKeys, matchedItems, onRegisterElement, onPointerDown, onPointerMove, onPointerEnd, onSelect, onLinkClick, }) {
+function CardGraphCard({ node, position, cardWidth, activeSelection, isDragging, isDimmed, connectedItemKeys, matchedItems, onRegisterElement, onPointerDown, onPointerMove, onPointerEnd, onSelect, onDoubleClick, onLinkClick, }) {
     const isSelected = activeSelection?.kind === "node" && activeSelection.nodeId === node.id;
-    return (_jsxs("article", { "aria-label": node.title, className: "od-card-graph-card", "data-dimmed": isDimmed ? "true" : "false", "data-dragging": isDragging ? "true" : "false", "data-node-id": node.id, "data-selected": isSelected ? "true" : "false", "data-tone": node.tone ?? "neutral", onLostPointerCapture: (event) => {
+    return (_jsxs("article", { "aria-label": node.title, className: "od-card-graph-card", "data-dimmed": isDimmed ? "true" : "false", "data-dragging": isDragging ? "true" : "false", "data-node-id": node.id, "data-selected": isSelected ? "true" : "false", "data-tone": node.tone ?? "neutral", onDoubleClick: (event) => {
+            if (!onDoubleClick || isInteractiveTarget(event.target))
+                return;
+            event.preventDefault();
+            onDoubleClick(node.id);
+        }, onLostPointerCapture: (event) => {
             onPointerEnd(event, true);
         }, onPointerCancel: (event) => {
             onPointerEnd(event, true);
@@ -211,6 +258,104 @@ function CardGraphCard({ node, position, cardWidth, activeSelection, isDragging,
                                         });
                                 }, title: `Highlight links for ${item.title}`, type: "button", children: "\u00B7" })] }, item.id));
                 }) })) : null] }));
+}
+/**
+ * Links attach at the header and the rows, so a handle beside the 16:9
+ * thumbnail stays clear of them.
+ */
+function expandHandleY(node, cardWidth, metrics) {
+    if (node.thumbnailUrl ?? node.media)
+        return Math.round((cardWidth * 9) / 32);
+    return metrics?.headerAnchorY ?? 40;
+}
+/** Small handles beside a card that show and open its hidden links. */
+function CardGraphExpandHandles({ node, position, anchorY, cardWidth, isDimmed, label, onExpand, }) {
+    const sides = ["start", "end"];
+    const top = position.y + anchorY - EXPAND_HANDLE_SIZE / 2;
+    return sides.map((side) => {
+        const count = node.hiddenLinks?.[side] ?? 0;
+        if (count <= 0)
+            return null;
+        const text = label(node, side, count);
+        const x = side === "start"
+            ? position.x - EXPAND_HANDLE_GAP
+            : position.x + cardWidth + EXPAND_HANDLE_GAP;
+        return (_jsxs("button", { "aria-label": text, className: "od-card-graph-expand", "data-dimmed": isDimmed ? "true" : "false", "data-side": side, onClick: (event) => {
+                event.stopPropagation();
+                onExpand(node.id, side);
+            }, style: {
+                transform: `translate(${String(x)}px, ${String(top)}px)${side === "start" ? " translateX(-100%)" : ""}`,
+            }, title: text, type: "button", children: [side === "start" ? EXPAND_ICONS.start : null, _jsx("span", { children: count }), side === "end" ? EXPAND_ICONS.end : null] }, side));
+    });
+}
+function prefersReducedMotion() {
+    return (typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+function interpolatePositions(from, to, amount) {
+    const next = {};
+    for (const [id, end] of Object.entries(to)) {
+        const start = from[id] ?? end;
+        next[id] = {
+            x: start.x + (end.x - start.x) * amount,
+            y: start.y + (end.y - start.y) * amount,
+        };
+    }
+    return next;
+}
+/**
+ * Show the cards at `target`. A new `generation` glides each card from where
+ * it is shown to its new place; the links follow on every frame.
+ */
+function useTweenedPositions(target, generation) {
+    const [tween, setTween] = useState({
+        generation,
+        from: null,
+        progress: 1,
+        lastTarget: target,
+    });
+    let current = tween;
+    if (tween.generation !== generation) {
+        const shownBefore = tween.from && tween.progress < 1
+            ? interpolatePositions(tween.from, tween.lastTarget, easeOutCubic(tween.progress))
+            : tween.lastTarget;
+        current = {
+            generation,
+            from: prefersReducedMotion() ? null : shownBefore,
+            progress: 0,
+            lastTarget: target,
+        };
+        setTween(current);
+    }
+    else if (tween.lastTarget !== target) {
+        current = { ...tween, lastTarget: target };
+        setTween(current);
+    }
+    const from = current.progress < 1 ? current.from : null;
+    const progress = current.progress;
+    const shown = useMemo(() => from
+        ? interpolatePositions(from, target, easeOutCubic(progress))
+        : target, [from, target, progress]);
+    const animating = from !== null;
+    useEffect(() => {
+        if (!animating)
+            return;
+        let request = 0;
+        let startedAt = null;
+        const step = (time) => {
+            startedAt ??= time;
+            const next = Math.min(1, (time - startedAt) / LAYOUT_TWEEN_MS);
+            setTween((value) => value.generation === generation ? { ...value, progress: next } : value);
+            if (next < 1)
+                request = requestAnimationFrame(step);
+        };
+        request = requestAnimationFrame(step);
+        return () => {
+            cancelAnimationFrame(request);
+        };
+    }, [animating, generation]);
+    return shown;
 }
 function computeContentBounds(nodes, edges, positions, metricsByNode, cardWidth) {
     if (nodes.length === 0) {
@@ -310,7 +455,10 @@ function CardGraphToolbarBar({ searchInputId, searchLabel, searchQuery, onSearch
                         }, type: "button", children: CLEAR_ICON })) : null] })] })), [searchInputId, searchLabel, searchQuery, onSearchChange, toolbarLeading]);
     return (_jsx(GraphToolbar, { actions: toolbarActions, className: "od-card-graph-toolbar", leading: leadingContent }));
 }
-function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
+function cardGraphNodeKey(nodes) {
+    return nodes.map((node) => node.id).join("\n");
+}
+function useCardGraphCanvas(nodes, edges, cardWidth, layout, focusNodeIds, setSelection) {
     const stageRef = useRef(null);
     const cardElementsRef = useRef(new Map());
     const dragRef = useRef(null);
@@ -323,7 +471,14 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
         dragOverrides: {},
         draggingNodeId: null,
         measuredMetrics: {},
+        nodeKey: cardGraphNodeKey(nodes),
+        layoutGeneration: 0,
     });
+    const nodeKey = cardGraphNodeKey(nodes);
+    if (canvasState.nodeKey !== nodeKey) {
+        // A new set of cards: lay them out again and fit them in the view.
+        dispatch({ type: "nodesChanged", nodeKey });
+    }
     const layoutViewport = useMemo(() => {
         const size = canvasState.stageSize;
         if (!size || size.width <= 0 || size.height <= 0)
@@ -333,27 +488,6 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
             height: Math.max(160, size.height - canvasState.toolbarOffset - 32),
         };
     }, [canvasState.stageSize, canvasState.toolbarOffset]);
-    const baseLayout = useMemo(() => {
-        const layoutNodes = nodes.map((node) => ({
-            id: node.id,
-            hasMedia: Boolean(node.thumbnailUrl ?? node.media),
-            hasSubtitle: Boolean(node.subtitle),
-            ...(node.items ? { items: node.items } : {}),
-        }));
-        return layoutCardGraph(layoutNodes, edges, {
-            cardWidth,
-            layout,
-            ...(layoutViewport ? { viewport: layoutViewport } : {}),
-        });
-    }, [nodes, edges, cardWidth, layout, layoutViewport]);
-    const positions = useMemo(() => {
-        const merged = {};
-        for (const node of nodes) {
-            merged[node.id] = canvasState.dragOverrides[node.id] ??
-                baseLayout.positions[node.id] ?? { x: 80, y: 80 };
-        }
-        return merged;
-    }, [nodes, baseLayout.positions, canvasState.dragOverrides]);
     const metricsByNode = useMemo(() => {
         const map = {};
         for (const node of nodes) {
@@ -367,6 +501,42 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
         }
         return map;
     }, [nodes, cardWidth, canvasState.measuredMetrics]);
+    // Only the focus layout reads card metrics; other layouts must not run
+    // again each time a card is measured.
+    const layoutMetrics = layout === "focus" ? metricsByNode : undefined;
+    const baseLayout = useMemo(() => {
+        const layoutNodes = nodes.map((node) => ({
+            id: node.id,
+            hasMedia: Boolean(node.thumbnailUrl ?? node.media),
+            hasSubtitle: Boolean(node.subtitle),
+            ...(node.items ? { items: node.items } : {}),
+        }));
+        return layoutCardGraph(layoutNodes, edges, {
+            cardWidth,
+            layout,
+            ...(layoutViewport ? { viewport: layoutViewport } : {}),
+            ...(focusNodeIds ? { focusNodeIds } : {}),
+            ...(layoutMetrics ? { metrics: layoutMetrics } : {}),
+        });
+    }, [
+        nodes,
+        edges,
+        cardWidth,
+        layout,
+        layoutViewport,
+        focusNodeIds,
+        layoutMetrics,
+    ]);
+    const positions = useMemo(() => {
+        const merged = {};
+        for (const node of nodes) {
+            merged[node.id] =
+                canvasState.dragOverrides[node.id] ??
+                    snapToGrid(baseLayout.positions[node.id] ?? { x: 80, y: 80 });
+        }
+        return merged;
+    }, [nodes, baseLayout.positions, canvasState.dragOverrides]);
+    const shownPositions = useTweenedPositions(positions, canvasState.layoutGeneration);
     const contentBounds = useMemo(() => computeContentBounds(nodes, edges, positions, metricsByNode, cardWidth), [nodes, edges, positions, metricsByNode, cardWidth]);
     const effectiveViewport = useMemo(() => {
         if (!canvasState.userAdjusted && canvasState.stageSize !== null) {
@@ -473,7 +643,7 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
             observer.disconnect();
         };
     }, [nodes, cardWidth]);
-    const renderedEdges = useMemo(() => computeRenderedEdges(edges, positions, metricsByNode, cardWidth), [edges, positions, metricsByNode, cardWidth]);
+    const renderedEdges = useMemo(() => computeRenderedEdges(edges, shownPositions, metricsByNode, cardWidth), [edges, shownPositions, metricsByNode, cardWidth]);
     const handleViewportChange = useCallback((next, reason) => {
         dispatch({
             type: "setViewport",
@@ -547,18 +717,22 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
         const dy = event.clientY - drag.startClientY;
         if (!drag.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX)
             return;
+        if (!drag.moved) {
+            // Hold the view still: a fitted view would follow the moved card.
+            dispatch({ type: "holdViewport", viewport: effectiveViewport });
+        }
         drag.moved = true;
         event.preventDefault();
         event.stopPropagation();
         dispatch({
             type: "dragMove",
             nodeId: drag.nodeId,
-            pos: {
-                x: Math.round(drag.startPos.x + dx / effectiveViewport.zoom),
-                y: Math.round(drag.startPos.y + dy / effectiveViewport.zoom),
-            },
+            pos: snapToGrid({
+                x: drag.startPos.x + dx / effectiveViewport.zoom,
+                y: drag.startPos.y + dy / effectiveViewport.zoom,
+            }),
         });
-    }, [effectiveViewport.zoom]);
+    }, [effectiveViewport]);
     const handleCardPointerEnd = useCallback((event, cancelled) => {
         const drag = dragRef.current;
         if (drag?.pointerId !== event.pointerId)
@@ -569,18 +743,25 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
         }
         dispatch({ type: "dragEnd" });
         if (!cancelled && !drag.moved) {
+            dispatch({ type: "holdViewport", viewport: effectiveViewport });
             setSelection(drag.itemId
                 ? { kind: "item", nodeId: drag.nodeId, itemId: drag.itemId }
                 : { kind: "node", nodeId: drag.nodeId });
         }
-    }, [setSelection]);
+    }, [effectiveViewport, setSelection]);
+    // An inspector that opens or closes resizes the stage. Hold the view so
+    // that the cards stay under the pointer.
+    const holdViewport = useCallback(() => {
+        dispatch({ type: "holdViewport", viewport: effectiveViewport });
+    }, [effectiveViewport]);
     return {
         stageRef,
         viewport: effectiveViewport,
         animateViewport: canvasState.animate,
         draggingNodeId: canvasState.draggingNodeId,
         canvasSize,
-        positions,
+        positions: shownPositions,
+        metricsByNode,
         renderedEdges,
         handleViewportChange,
         handleZoomIn,
@@ -592,10 +773,11 @@ function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
         handleCardPointerDown,
         handleCardPointerMove,
         handleCardPointerEnd,
+        holdViewport,
     };
 }
 /** A reusable pannable, zoomable, draggable 2D graph of rich cards with nested sub-items and directed links. */
-export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = CARD_GRAPH_DEFAULT_WIDTH, layout = "force", fullPage = false, emptyTitle = "No items in graph", emptyDescription = "Add items to see them arranged here.", searchLabel = "Filter graph", initialSelection = null, selection: controlledSelection, onSelectionChange, onLinkClick, toolbarLeading, toolbarActions, inspector, className, }) {
+export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = CARD_GRAPH_DEFAULT_WIDTH, layout = "force", focusNodeIds, fullPage = false, emptyTitle = "No items in graph", emptyDescription = "Add items to see them arranged here.", searchLabel = "Filter graph", initialSelection = null, selection: controlledSelection, onSelectionChange, onLinkClick, onNodeDoubleClick, onNodeExpand, expandLabel = defaultExpandLabel, toolbarLeading, toolbarActions, inspector, className, }) {
     const searchInputId = useId();
     const [uncontrolledSelection, setUncontrolledSelection] = useState(initialSelection);
     const [searchQuery, setSearchQuery] = useState("");
@@ -608,7 +790,11 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
         }
         onSelectionChange?.(next);
     }, [controlledSelection, onSelectionChange]);
-    const { stageRef, viewport, animateViewport, draggingNodeId, canvasSize, positions, renderedEdges, handleViewportChange, handleZoomIn, handleZoomOut, handleZoomReset, handleFitView, handleAutoLayout, registerCardElement, handleCardPointerDown, handleCardPointerMove, handleCardPointerEnd, } = useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection);
+    const { stageRef, viewport, animateViewport, draggingNodeId, canvasSize, positions, metricsByNode, renderedEdges, handleViewportChange, handleZoomIn, handleZoomOut, handleZoomReset, handleFitView, handleAutoLayout, registerCardElement, handleCardPointerDown, handleCardPointerMove, handleCardPointerEnd, holdViewport, } = useCardGraphCanvas(nodes, edges, cardWidth, layout, focusNodeIds, setSelection);
+    const selectInGraph = useCallback((next) => {
+        holdViewport();
+        setSelection(next);
+    }, [holdViewport, setSelection]);
     const searchMatches = useMemo(() => computeSearchMatches(nodes, edges, searchQuery.trim().toLowerCase()), [nodes, edges, searchQuery]);
     const highlighted = useMemo(() => {
         if (!activeSelection)
@@ -644,7 +830,7 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
                         if (event.target instanceof Element &&
                             (event.target.classList.contains("od-graph-viewport") ||
                                 event.target.classList.contains("od-graph-canvas"))) {
-                            setSelection(null);
+                            selectInGraph(null);
                         }
                     }, onViewportChange: handleViewportChange, viewport: viewport, viewportLimits: VIEWPORT_LIMITS, wheelBehavior: "zoom", children: [_jsx(GraphEdges, { height: canvasSize.height, width: canvasSize.width, children: renderedEdges.map(({ edge, path, labelX, labelY, selfLoop }) => {
                                 const isSelected = activeSelection?.kind === "edge" &&
@@ -659,13 +845,20 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
                                         `Link ${edge.sourceNodeId} to ${edge.targetNodeId}`, className: "od-card-graph-edge", dashed: edge.dashed ?? false, "data-dimmed": isDimmedBySelection || isDimmedBySearch ? "true" : "false", "data-emphasized": isEmphasized ? "true" : "false", "data-self-loop": selfLoop ? "true" : "false", directed: edge.directed ?? true, ...(edge.tone !== undefined
                                         ? { "data-tone": edge.tone }
                                         : {}), ...(edge.label !== undefined ? { label: edge.label } : {}), labelX: labelX, labelY: labelY, onSelect: () => {
-                                        setSelection({ kind: "edge", edgeId: edge.id });
+                                        selectInGraph({ kind: "edge", edgeId: edge.id });
                                     }, path: path, selected: isSelected }, edge.id));
                             }) }), nodes.map((node) => {
                             const isDimmedBySelection = highlighted !== null && !highlighted.nodeIds.has(node.id);
                             const isDimmedBySearch = searchMatches !== null &&
                                 !searchMatches.matchedNodes.has(node.id);
-                            return (_jsx(CardGraphCard, { activeSelection: activeSelection, cardWidth: cardWidth, connectedItemKeys: connectedItemKeys, isDimmed: isDimmedBySelection || isDimmedBySearch, isDragging: draggingNodeId === node.id, matchedItems: searchMatches?.matchedItems ?? null, node: node, ...(onLinkClick ? { onLinkClick } : {}), onPointerDown: handleCardPointerDown, onPointerEnd: handleCardPointerEnd, onPointerMove: handleCardPointerMove, onRegisterElement: registerCardElement, onSelect: setSelection, position: positions[node.id] ?? { x: 0, y: 0 } }, node.id));
-                        })] })), nodes.length > 0 ? (_jsx(GraphViewportControls, { className: "od-card-graph-dock", onAutomaticLayout: handleAutoLayout, onFitView: handleFitView, onZoomIn: handleZoomIn, onZoomOut: handleZoomOut, onZoomReset: handleZoomReset, variant: "compact", zoomInDisabled: viewport.zoom >= (VIEWPORT_LIMITS.maxZoom ?? 2.5), zoomLevel: viewport.zoom, zoomOutDisabled: viewport.zoom <= (VIEWPORT_LIMITS.minZoom ?? 0.05) })) : null] }) }));
+                            return (_jsx(CardGraphCard, { activeSelection: activeSelection, cardWidth: cardWidth, connectedItemKeys: connectedItemKeys, isDimmed: isDimmedBySelection || isDimmedBySearch, isDragging: draggingNodeId === node.id, matchedItems: searchMatches?.matchedItems ?? null, node: node, ...(onLinkClick ? { onLinkClick } : {}), ...(onNodeDoubleClick
+                                    ? { onDoubleClick: onNodeDoubleClick }
+                                    : {}), onPointerDown: handleCardPointerDown, onPointerEnd: handleCardPointerEnd, onPointerMove: handleCardPointerMove, onRegisterElement: registerCardElement, onSelect: selectInGraph, position: positions[node.id] ?? { x: 0, y: 0 } }, node.id));
+                        }), onNodeExpand
+                            ? nodes.map((node) => node.hiddenLinks ? (_jsx(CardGraphExpandHandles, { anchorY: expandHandleY(node, cardWidth, metricsByNode[node.id]), cardWidth: cardWidth, isDimmed: (highlighted !== null &&
+                                    !highlighted.nodeIds.has(node.id)) ||
+                                    (searchMatches !== null &&
+                                        !searchMatches.matchedNodes.has(node.id)), label: expandLabel, node: node, onExpand: onNodeExpand, position: positions[node.id] ?? { x: 0, y: 0 } }, `expand-${node.id}`)) : null)
+                            : null] })), nodes.length > 0 ? (_jsx(GraphViewportControls, { className: "od-card-graph-dock", onAutomaticLayout: handleAutoLayout, onFitView: handleFitView, onZoomIn: handleZoomIn, onZoomOut: handleZoomOut, onZoomReset: handleZoomReset, variant: "compact", zoomInDisabled: viewport.zoom >= (VIEWPORT_LIMITS.maxZoom ?? 2.5), zoomLevel: viewport.zoom, zoomOutDisabled: viewport.zoom <= (VIEWPORT_LIMITS.minZoom ?? 0.05) })) : null] }) }));
 }
 //# sourceMappingURL=CardGraph.js.map

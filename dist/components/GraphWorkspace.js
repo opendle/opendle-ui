@@ -154,8 +154,10 @@ function gridStyle(viewport, style) {
     return {
         ...style,
         "--od-graph-grid-size": `${size.toFixed(2)}px`,
-        "--od-graph-grid-x": `${viewport.x.toFixed(1)}px`,
-        "--od-graph-grid-y": `${viewport.y.toFixed(1)}px`,
+        // Each dot sits at the center of its tile: shift the tiles by half a tile
+        // so that the dots fall on whole grid steps of the canvas.
+        "--od-graph-grid-x": `${(viewport.x - size / 2).toFixed(1)}px`,
+        "--od-graph-grid-y": `${(viewport.y - size / 2).toFixed(1)}px`,
     };
 }
 function pointInElement(event) {

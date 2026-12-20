@@ -993,9 +993,11 @@ export {
 export {
   CardGraph,
   type CardGraphEdge,
+  type CardGraphHiddenLinks,
   type CardGraphLinkTarget,
   type CardGraphNode,
   type CardGraphProps,
   type CardGraphSelection,
+  type CardGraphSide,
   type CardGraphSubItem,
 } from "./components/CardGraph.js";
