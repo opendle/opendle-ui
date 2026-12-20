@@ -2,7 +2,7 @@ export interface AsyncAction {
     readonly pending: boolean;
     readonly failure: string | null;
     /** Run the work. It resolves `true` when the work succeeds. */
-    readonly run: (work: () => Promise<void>) => Promise<boolean>;
+    readonly run: (work: () => Promise<unknown>) => Promise<boolean>;
     readonly reset: () => void;
 }
 /**

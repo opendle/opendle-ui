@@ -56,6 +56,10 @@ export {
 } from "./components/RelativeTime.js";
 export { useMediaQuery } from "./components/useMediaQuery.js";
 export {
+  useAsyncAction,
+  type AsyncAction,
+} from "./components/useAsyncAction.js";
+export {
   useSortableList,
   type SortableHandleProps,
   type SortableItemProps,

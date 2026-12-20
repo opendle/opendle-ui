@@ -4,7 +4,7 @@ export interface AsyncAction {
   readonly pending: boolean;
   readonly failure: string | null;
   /** Run the work. It resolves `true` when the work succeeds. */
-  readonly run: (work: () => Promise<void>) => Promise<boolean>;
+  readonly run: (work: () => Promise<unknown>) => Promise<boolean>;
   readonly reset: () => void;
 }
 
@@ -19,7 +19,7 @@ export function useAsyncAction(
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const run = useCallback(
-    async (work: () => Promise<void>) => {
+    async (work: () => Promise<unknown>) => {
       setPending(true);
       setFailure(null);
       try {

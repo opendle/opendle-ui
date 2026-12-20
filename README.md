@@ -17,7 +17,7 @@ light and a dark theme that follow `prefers-color-scheme`.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`                                            |
 | Controls              | `Button`, `IconButton`, `SegmentedControl`, `Checkbox`, `TagChip`, `FilterChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                |
-| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`                                  |
+| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `FormDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `useAsyncAction`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel` |
 | Identity              | `SessionPage`, `SignInCard`, `ProviderSignInButton`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet`, `WorkspaceLinkGate` |
 | Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                                                             |
 | Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                                                          |
@@ -474,6 +474,12 @@ agrees. Without a statement, the first focus is on Cancel, so Enter cancels;
 `confirmOnEnter` moves it to the confirm button for a safe action.
 `irreversible` adds the "This cannot be undone." line in the danger color.
 Host apps keep the target, effect, impact text, and mutation behavior.
+`FormDialog` composes `Dialog` for a form with Cancel, a submit button with a
+pending state, and an inline error alert. Its default `size` is `narrow` and
+its default `submitVariant` is `primary`; pass `size` for a wider form or
+`submitVariant` for a danger or secondary submit action. `useAsyncAction`
+tracks `pending` and `failure` for one asynchronous action, or forwards each
+failure message to an optional `onError` callback.
 `MediaLightbox` previews one host-owned image, video or PDF. The source is a
 blob URL or a same-origin path that starts with `/`; remote URLs are refused.
 A video plays with its controls and an optional `poster`. `details` shows

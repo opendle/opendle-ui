@@ -1,7 +1,7 @@
 import { useId, type ReactNode, type SyntheticEvent } from "react";
 
-import { Button } from "./Button.js";
-import { Dialog } from "./Dialog.js";
+import { Button, type ButtonVariant } from "./Button.js";
+import { Dialog, type DialogSize } from "./Dialog.js";
 import { InlineAlert } from "./InlineAlert.js";
 import { useAsyncAction } from "./useAsyncAction.js";
 
@@ -12,8 +12,10 @@ export interface FormDialogProps {
   /** The fields of the form. Give the first one `data-dialog-initial-focus`. */
   readonly children: ReactNode;
   readonly submitLabel: ReactNode;
+  readonly submitVariant?: ButtonVariant;
   readonly cancelLabel?: ReactNode;
   readonly submitDisabled?: boolean;
+  readonly size?: DialogSize;
   readonly className?: string;
   /** The dialog closes when the work succeeds. */
   readonly onSubmit: () => Promise<void>;
@@ -23,8 +25,8 @@ export interface FormDialogProps {
 }
 
 /**
- * A narrow modal with one small form: the fields, a failure message, Cancel
- * and a submit button with a pending state.
+ * A modal with one small form: the fields, a failure message, Cancel and a
+ * submit button with a pending state. Its default size is `narrow`.
  */
 export function FormDialog({
   cancelLabel = "Cancel",
@@ -35,8 +37,10 @@ export function FormDialog({
   onClose,
   onSubmit,
   open,
+  size = "narrow",
   submitDisabled = false,
   submitLabel,
+  submitVariant = "primary",
   title,
 }: FormDialogProps) {
   const formId = useId();
@@ -66,6 +70,7 @@ export function FormDialog({
             form={formId}
             loading={action.pending}
             type="submit"
+            variant={submitVariant}
           >
             {submitLabel}
           </Button>
@@ -77,7 +82,7 @@ export function FormDialog({
       {...(description === undefined ? {} : { description })}
       onClose={close}
       open={open}
-      size="narrow"
+      size={size}
       title={title}
     >
       <form className="od-form-dialog-form" id={formId} onSubmit={submit}>
