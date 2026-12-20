@@ -1,4 +1,5 @@
 import { type MouseEvent, type ReactNode } from "react";
+import { type CardGraphLayoutMode } from "../CardGraphLayout.js";
 import { type GraphNodeTone } from "./GraphWorkspace.js";
 export interface CardGraphSubItem {
     readonly id: string;
@@ -31,6 +32,7 @@ export interface CardGraphEdge {
     readonly accessibleLabel?: string;
     readonly directed?: boolean;
     readonly dashed?: boolean;
+    readonly tone?: GraphNodeTone;
     readonly searchText?: readonly string[];
 }
 export type CardGraphSelection = {
@@ -54,6 +56,7 @@ export interface CardGraphProps {
     readonly nodes: readonly CardGraphNode[];
     readonly edges: readonly CardGraphEdge[];
     readonly cardWidth?: number;
+    readonly layout?: CardGraphLayoutMode;
     readonly fullPage?: boolean;
     readonly emptyTitle?: ReactNode;
     readonly emptyDescription?: ReactNode;
@@ -68,5 +71,5 @@ export interface CardGraphProps {
     readonly className?: string;
 }
 /** A reusable pannable, zoomable, draggable 2D graph of rich cards with nested sub-items and directed links. */
-export declare function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth, fullPage, emptyTitle, emptyDescription, searchLabel, initialSelection, selection: controlledSelection, onSelectionChange, onLinkClick, toolbarLeading, toolbarActions, inspector, className, }: CardGraphProps): import("react").JSX.Element;
+export declare function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth, layout, fullPage, emptyTitle, emptyDescription, searchLabel, initialSelection, selection: controlledSelection, onSelectionChange, onLinkClick, toolbarLeading, toolbarActions, inspector, className, }: CardGraphProps): import("react").JSX.Element;
 //# sourceMappingURL=CardGraph.d.ts.map

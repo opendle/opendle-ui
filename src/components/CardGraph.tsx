@@ -16,6 +16,7 @@ import {
   cardGraphEdgeGeometry,
   estimateCardGraphMetrics,
   layoutCardGraph,
+  type CardGraphLayoutMode,
   type CardGraphMeasuredMetrics,
 } from "../CardGraphLayout.js";
 import {
@@ -71,6 +72,7 @@ export interface CardGraphEdge {
   readonly accessibleLabel?: string;
   readonly directed?: boolean;
   readonly dashed?: boolean;
+  readonly tone?: GraphNodeTone;
   readonly searchText?: readonly string[];
 }
 
@@ -90,6 +92,7 @@ export interface CardGraphProps {
   readonly nodes: readonly CardGraphNode[];
   readonly edges: readonly CardGraphEdge[];
   readonly cardWidth?: number;
+  readonly layout?: CardGraphLayoutMode;
   readonly fullPage?: boolean;
   readonly emptyTitle?: ReactNode;
   readonly emptyDescription?: ReactNode;
@@ -726,6 +729,7 @@ function useCardGraphCanvas(
   nodes: readonly CardGraphNode[],
   edges: readonly CardGraphEdge[],
   cardWidth: number,
+  layout: CardGraphLayoutMode,
   setSelection: (next: CardGraphSelection | null) => void,
 ) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -748,8 +752,8 @@ function useCardGraphCanvas(
       hasSubtitle: Boolean(node.subtitle),
       ...(node.items ? { items: node.items } : {}),
     }));
-    return layoutCardGraph(layoutNodes, edges, { cardWidth });
-  }, [nodes, edges, cardWidth]);
+    return layoutCardGraph(layoutNodes, edges, { cardWidth, layout });
+  }, [nodes, edges, cardWidth, layout]);
 
   const positions = useMemo(() => {
     const merged: Record<string, GraphPoint> = {};
@@ -1020,6 +1024,7 @@ export function CardGraph({
   nodes,
   edges,
   cardWidth = CARD_GRAPH_DEFAULT_WIDTH,
+  layout = "force",
   fullPage = false,
   emptyTitle = "No items in graph",
   emptyDescription = "Add items to see them arranged here.",
@@ -1068,7 +1073,7 @@ export function CardGraph({
     handleCardPointerDown,
     handleCardPointerMove,
     handleCardPointerEnd,
-  } = useCardGraphCanvas(nodes, edges, cardWidth, setSelection);
+  } = useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection);
 
   const searchMatches = useMemo(
     () => computeSearchMatches(nodes, edges, searchQuery.trim().toLowerCase()),
@@ -1197,6 +1202,9 @@ export function CardGraph({
                     data-self-loop={selfLoop ? "true" : "false"}
                     directed={edge.directed ?? true}
                     key={edge.id}
+                    {...(edge.tone !== undefined
+                      ? { "data-tone": edge.tone }
+                      : {})}
                     {...(edge.label !== undefined ? { label: edge.label } : {})}
                     labelX={labelX}
                     labelY={labelY}

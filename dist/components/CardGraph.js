@@ -291,7 +291,7 @@ function CardGraphToolbarBar({ searchInputId, searchLabel, searchQuery, onSearch
                 }, type: "button", children: "\u00D7" })) : null] })), [searchInputId, searchLabel, searchQuery, onSearchChange]);
     return (_jsx(GraphToolbar, { actions: actionsContent, center: centerContent, leading: toolbarLeading }));
 }
-function useCardGraphCanvas(nodes, edges, cardWidth, setSelection) {
+function useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection) {
     const stageRef = useRef(null);
     const cardElementsRef = useRef(new Map());
     const dragRef = useRef(null);
@@ -310,8 +310,8 @@ function useCardGraphCanvas(nodes, edges, cardWidth, setSelection) {
             hasSubtitle: Boolean(node.subtitle),
             ...(node.items ? { items: node.items } : {}),
         }));
-        return layoutCardGraph(layoutNodes, edges, { cardWidth });
-    }, [nodes, edges, cardWidth]);
+        return layoutCardGraph(layoutNodes, edges, { cardWidth, layout });
+    }, [nodes, edges, cardWidth, layout]);
     const positions = useMemo(() => {
         const merged = {};
         for (const node of nodes) {
@@ -512,7 +512,7 @@ function useCardGraphCanvas(nodes, edges, cardWidth, setSelection) {
     };
 }
 /** A reusable pannable, zoomable, draggable 2D graph of rich cards with nested sub-items and directed links. */
-export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = CARD_GRAPH_DEFAULT_WIDTH, fullPage = false, emptyTitle = "No items in graph", emptyDescription = "Add items to see them arranged here.", searchLabel = "Filter graph", initialSelection = null, selection: controlledSelection, onSelectionChange, onLinkClick, toolbarLeading, toolbarActions, inspector, className, }) {
+export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = CARD_GRAPH_DEFAULT_WIDTH, layout = "force", fullPage = false, emptyTitle = "No items in graph", emptyDescription = "Add items to see them arranged here.", searchLabel = "Filter graph", initialSelection = null, selection: controlledSelection, onSelectionChange, onLinkClick, toolbarLeading, toolbarActions, inspector, className, }) {
     const searchInputId = useId();
     const [uncontrolledSelection, setUncontrolledSelection] = useState(initialSelection);
     const [searchQuery, setSearchQuery] = useState("");
@@ -525,7 +525,7 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
         }
         onSelectionChange?.(next);
     }, [controlledSelection, onSelectionChange]);
-    const { stageRef, canvasState, canvasSize, positions, renderedEdges, handleViewportChange, handleZoomIn, handleZoomOut, handleFitView, handleAutoLayout, registerCardElement, handleCardPointerDown, handleCardPointerMove, handleCardPointerEnd, } = useCardGraphCanvas(nodes, edges, cardWidth, setSelection);
+    const { stageRef, canvasState, canvasSize, positions, renderedEdges, handleViewportChange, handleZoomIn, handleZoomOut, handleFitView, handleAutoLayout, registerCardElement, handleCardPointerDown, handleCardPointerMove, handleCardPointerEnd, } = useCardGraphCanvas(nodes, edges, cardWidth, layout, setSelection);
     const searchMatches = useMemo(() => computeSearchMatches(nodes, edges, searchQuery.trim().toLowerCase()), [nodes, edges, searchQuery]);
     const highlighted = useMemo(() => {
         if (!activeSelection)
@@ -584,7 +584,9 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
                                 !searchMatches.matchedNodes.has(edge.targetNodeId);
                             return (_jsx(GraphEdge, { "aria-label": edge.accessibleLabel ??
                                     edge.label ??
-                                    `Link ${edge.sourceNodeId} to ${edge.targetNodeId}`, className: "od-card-graph-edge", dashed: edge.dashed ?? false, "data-dimmed": isDimmedBySelection || isDimmedBySearch ? "true" : "false", "data-emphasized": isEmphasized ? "true" : "false", "data-self-loop": selfLoop ? "true" : "false", directed: edge.directed ?? true, ...(edge.label !== undefined ? { label: edge.label } : {}), labelX: labelX, labelY: labelY, onSelect: () => {
+                                    `Link ${edge.sourceNodeId} to ${edge.targetNodeId}`, className: "od-card-graph-edge", dashed: edge.dashed ?? false, "data-dimmed": isDimmedBySelection || isDimmedBySearch ? "true" : "false", "data-emphasized": isEmphasized ? "true" : "false", "data-self-loop": selfLoop ? "true" : "false", directed: edge.directed ?? true, ...(edge.tone !== undefined
+                                    ? { "data-tone": edge.tone }
+                                    : {}), ...(edge.label !== undefined ? { label: edge.label } : {}), labelX: labelX, labelY: labelY, onSelect: () => {
                                     setSelection({ kind: "edge", edgeId: edge.id });
                                 }, path: path, selected: isSelected }, edge.id));
                         }) }), nodes.map((node) => {

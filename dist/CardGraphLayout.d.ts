@@ -21,11 +21,13 @@ export interface CardGraphMeasuredMetrics {
     readonly headerAnchorY: number;
     readonly itemAnchorY: Readonly<Record<string, number>>;
 }
+export type CardGraphLayoutMode = "force" | "layered";
 export interface CardGraphLayoutOptions {
     readonly cardWidth?: number;
     readonly padding?: number;
     readonly horizontalGap?: number;
     readonly verticalGap?: number;
+    readonly layout?: CardGraphLayoutMode;
 }
 export interface CardGraphLayoutResult {
     readonly width: number;

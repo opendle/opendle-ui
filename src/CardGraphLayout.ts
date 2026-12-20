@@ -33,11 +33,14 @@ export interface CardGraphMeasuredMetrics {
   readonly itemAnchorY: Readonly<Record<string, number>>;
 }
 
+export type CardGraphLayoutMode = "force" | "layered";
+
 export interface CardGraphLayoutOptions {
   readonly cardWidth?: number;
   readonly padding?: number;
   readonly horizontalGap?: number;
   readonly verticalGap?: number;
+  readonly layout?: CardGraphLayoutMode;
 }
 
 export interface CardGraphLayoutResult {
@@ -87,9 +90,13 @@ function buildAdjacency(
 ) {
   const idSet = new Set(nodeIds);
   const neighbors = new Map<string, Set<string>>();
+  const outEdges = new Map<string, Set<string>>();
+  const inEdges = new Map<string, Set<string>>();
   const selfLinkCount = new Map<string, number>();
   for (const id of nodeIds) {
     neighbors.set(id, new Set());
+    outEdges.set(id, new Set());
+    inEdges.set(id, new Set());
     selfLinkCount.set(id, 0);
   }
   for (const edge of edges) {
@@ -105,8 +112,10 @@ function buildAdjacency(
     }
     neighbors.get(edge.sourceNodeId)?.add(edge.targetNodeId);
     neighbors.get(edge.targetNodeId)?.add(edge.sourceNodeId);
+    outEdges.get(edge.sourceNodeId)?.add(edge.targetNodeId);
+    inEdges.get(edge.targetNodeId)?.add(edge.sourceNodeId);
   }
-  return { neighbors, selfLinkCount };
+  return { neighbors, outEdges, inEdges, selfLinkCount };
 }
 
 function findComponents(
@@ -404,25 +413,312 @@ function layoutConnectedComponent(
   return result;
 }
 
+function orderColumnByBarycenter(
+  ids: readonly string[],
+  neighborList: (id: string) => readonly string[],
+  positionIndex: ReadonlyMap<string, number>,
+  indexById: ReadonlyMap<string, number>,
+): string[] {
+  const scored = ids.map((id, currentIdx) => {
+    const linked = neighborList(id);
+    let sum = 0;
+    let count = 0;
+    for (const other of linked) {
+      const idx = positionIndex.get(other);
+      if (idx !== undefined) {
+        sum += idx;
+        count += 1;
+      }
+    }
+    return {
+      id,
+      score: count > 0 ? sum / count : currentIdx,
+      tie: indexById.get(id) ?? 0,
+    };
+  });
+  scored.sort((a, b) =>
+    a.score !== b.score ? a.score - b.score : a.tie - b.tie,
+  );
+  return scored.map((entry) => entry.id);
+}
+
+function packColumnTowardsTargets(
+  ids: readonly string[],
+  targets: ReadonlyMap<string, number>,
+  sizes: Readonly<Record<string, GraphSize>>,
+  verticalGap: number,
+): Map<string, number> {
+  const yById = new Map<string, number>();
+  if (ids.length === 0) return yById;
+
+  // Place each card near its desired center while preventing overlaps top-down.
+  let cursor = Number.NEGATIVE_INFINITY;
+  for (const id of ids) {
+    const h = sizes[id]?.height ?? 160;
+    const desiredCenter = targets.get(id);
+    const desiredTop =
+      desiredCenter !== undefined
+        ? desiredCenter - h / 2
+        : Number.isFinite(cursor)
+          ? cursor
+          : 0;
+    const top = Number.isFinite(cursor)
+      ? Math.max(cursor, desiredTop)
+      : desiredTop;
+    yById.set(id, top);
+    cursor = top + h + verticalGap;
+  }
+
+  // Re-center the packed block around the mean desired shift when possible.
+  let shiftSum = 0;
+  let shiftCount = 0;
+  for (const id of ids) {
+    const desiredCenter = targets.get(id);
+    const top = yById.get(id);
+    if (desiredCenter !== undefined && top !== undefined) {
+      const h = sizes[id]?.height ?? 160;
+      shiftSum += desiredCenter - (top + h / 2);
+      shiftCount += 1;
+    }
+  }
+  if (shiftCount > 0) {
+    const shift = shiftSum / shiftCount;
+    for (const id of ids) {
+      yById.set(id, (yById.get(id) ?? 0) + shift);
+    }
+  }
+  return yById;
+}
+
+function layoutLayeredComponent(
+  componentIds: readonly string[],
+  indexById: ReadonlyMap<string, number>,
+  outEdges: ReadonlyMap<string, ReadonlySet<string>>,
+  inEdges: ReadonlyMap<string, ReadonlySet<string>>,
+  selfLinkCount: ReadonlyMap<string, number>,
+  sizes: Readonly<Record<string, GraphSize>>,
+  cardWidth: number,
+  horizontalGap: number,
+  verticalGap: number,
+): Record<string, GraphPoint> {
+  if (componentIds.length === 1) {
+    const only = componentIds[0];
+    return only === undefined ? {} : { [only]: { x: 0, y: 0 } };
+  }
+
+  const compSet = new Set(componentIds);
+  const remaining = new Set(componentIds);
+  const inDeg = new Map<string, number>();
+  for (const id of componentIds) {
+    let deg = 0;
+    for (const src of inEdges.get(id) ?? []) {
+      if (compSet.has(src)) deg += 1;
+    }
+    inDeg.set(id, deg);
+  }
+
+  // Deterministic topological peel; breaks any cycle by picking the lowest in-degree node.
+  const topoOrder: string[] = [];
+  while (remaining.size > 0) {
+    let bestId: string | null = null;
+    let bestDeg = Number.POSITIVE_INFINITY;
+    let bestIndex = Number.POSITIVE_INFINITY;
+    for (const id of remaining) {
+      const deg = inDeg.get(id) ?? 0;
+      const idx = indexById.get(id) ?? 0;
+      if (deg < bestDeg || (deg === bestDeg && idx < bestIndex)) {
+        bestId = id;
+        bestDeg = deg;
+        bestIndex = idx;
+      }
+    }
+    if (bestId === null) break;
+    remaining.delete(bestId);
+    topoOrder.push(bestId);
+    for (const next of outEdges.get(bestId) ?? []) {
+      if (remaining.has(next)) {
+        inDeg.set(next, Math.max(0, (inDeg.get(next) ?? 0) - 1));
+      }
+    }
+  }
+
+  const topoIndex = new Map<string, number>();
+  for (let i = 0; i < topoOrder.length; i += 1) {
+    const id = topoOrder[i];
+    if (id !== undefined) topoIndex.set(id, i);
+  }
+
+  // Keep forward DAG edges and compute longest-path rank from roots.
+  const dagOut = new Map<string, string[]>();
+  const dagIn = new Map<string, string[]>();
+  const rankById = new Map<string, number>();
+  for (const id of topoOrder) {
+    dagOut.set(id, []);
+    dagIn.set(id, []);
+    rankById.set(id, 0);
+  }
+  for (const u of topoOrder) {
+    const uIdx = topoIndex.get(u) ?? 0;
+    const uRank = rankById.get(u) ?? 0;
+    for (const v of outEdges.get(u) ?? []) {
+      if (!compSet.has(v)) continue;
+      if ((topoIndex.get(v) ?? 0) > uIdx) {
+        dagOut.get(u)?.push(v);
+        dagIn.get(v)?.push(u);
+        const prev = rankById.get(v) ?? 0;
+        if (uRank + 1 > prev) {
+          rankById.set(v, uRank + 1);
+        }
+      }
+    }
+  }
+
+  let maxRank = 0;
+  for (const rank of rankById.values()) {
+    if (rank > maxRank) maxRank = rank;
+  }
+
+  const columns: string[][] = Array.from({ length: maxRank + 1 }, () => []);
+  for (const id of componentIds) {
+    const rank = rankById.get(id) ?? 0;
+    columns[rank]?.push(id);
+  }
+  for (const col of columns) {
+    col.sort((a, b) => (indexById.get(a) ?? 0) - (indexById.get(b) ?? 0));
+  }
+
+  // Crossing minimization: 3 left-to-right and right-to-left barycenter sweeps.
+  const indexInColumns = () => {
+    const pos = new Map<string, number>();
+    for (const col of columns) {
+      for (let i = 0; i < col.length; i += 1) {
+        const id = col[i];
+        if (id !== undefined) pos.set(id, i);
+      }
+    }
+    return pos;
+  };
+  for (let sweep = 0; sweep < 3; sweep += 1) {
+    for (let r = 1; r <= maxRank; r += 1) {
+      const pos = indexInColumns();
+      columns[r] = orderColumnByBarycenter(
+        columns[r] ?? [],
+        (id) => dagIn.get(id) ?? [],
+        pos,
+        indexById,
+      );
+    }
+    for (let r = maxRank - 1; r >= 0; r -= 1) {
+      const pos = indexInColumns();
+      columns[r] = orderColumnByBarycenter(
+        columns[r] ?? [],
+        (id) => dagOut.get(id) ?? [],
+        pos,
+        indexById,
+      );
+    }
+  }
+
+  const colX: number[] = [];
+  let cursorX = 0;
+  for (let r = 0; r <= maxRank; r += 1) {
+    colX.push(cursorX);
+    const hasSelfLoop = (columns[r] ?? []).some(
+      (id) => (selfLinkCount.get(id) ?? 0) > 0,
+    );
+    cursorX += cardWidth + (hasSelfLoop ? SELF_LOOP_MARGIN : 0) + horizontalGap;
+  }
+
+  // Initial vertically centered stack per column.
+  const posY = new Map<string, number>();
+  for (const col of columns) {
+    if (col.length === 0) continue;
+    const totalHeight = col.reduce(
+      (sum, id) => sum + (sizes[id]?.height ?? 160) + verticalGap,
+      -verticalGap,
+    );
+    let y = -totalHeight / 2;
+    for (const id of col) {
+      const h = sizes[id]?.height ?? 160;
+      posY.set(id, y);
+      y += h + verticalGap;
+    }
+  }
+
+  const centerOf = (id: string) =>
+    (posY.get(id) ?? 0) + (sizes[id]?.height ?? 160) / 2;
+
+  // Align children toward parent midpoints, then parents toward child midpoints.
+  for (let r = 1; r <= maxRank; r += 1) {
+    const col = columns[r] ?? [];
+    const targets = new Map<string, number>();
+    for (const id of col) {
+      const parents = dagIn.get(id) ?? [];
+      if (parents.length > 0) {
+        const avg =
+          parents.reduce((sum, p) => sum + centerOf(p), 0) / parents.length;
+        targets.set(id, avg);
+      }
+    }
+    const packed = packColumnTowardsTargets(col, targets, sizes, verticalGap);
+    for (const [id, y] of packed) posY.set(id, y);
+  }
+  for (let r = maxRank - 1; r >= 0; r -= 1) {
+    const col = columns[r] ?? [];
+    const targets = new Map<string, number>();
+    for (const id of col) {
+      const children = dagOut.get(id) ?? [];
+      if (children.length > 0) {
+        const avg =
+          children.reduce((sum, c) => sum + centerOf(c), 0) / children.length;
+        targets.set(id, avg);
+      }
+    }
+    const packed = packColumnTowardsTargets(col, targets, sizes, verticalGap);
+    for (const [id, y] of packed) posY.set(id, y);
+  }
+
+  let minY = Number.POSITIVE_INFINITY;
+  for (const id of componentIds) {
+    minY = Math.min(minY, posY.get(id) ?? 0);
+  }
+
+  const result: Record<string, GraphPoint> = {};
+  for (let r = 0; r <= maxRank; r += 1) {
+    const x = Math.round(colX[r] ?? 0);
+    for (const id of columns[r] ?? []) {
+      result[id] = {
+        x,
+        y: Math.round((posY.get(id) ?? 0) - minY),
+      };
+    }
+  }
+  return result;
+}
+
 /** Compute deterministic, collision-free positions for a general graph of rich cards. */
 export function layoutCardGraph(
   nodes: readonly CardGraphLayoutNode[],
   edges: readonly CardGraphLayoutEdge[],
   options: CardGraphLayoutOptions = {},
 ): CardGraphLayoutResult {
+  const layoutMode: CardGraphLayoutMode = options.layout ?? "force";
   const cardWidth = options.cardWidth ?? CARD_GRAPH_DEFAULT_WIDTH;
   const padding = options.padding ?? 48;
-  const horizontalGap = options.horizontalGap ?? 72;
+  const horizontalGap =
+    options.horizontalGap ?? (layoutMode === "layered" ? 96 : 72);
   const verticalGap = options.verticalGap ?? 36;
 
   const seen = new Set<string>();
   const sizes: Record<string, GraphSize> = {};
   const nodeIds: string[] = [];
+  const indexById = new Map<string, number>();
   for (const node of nodes) {
     if (seen.has(node.id)) {
       throw new Error(`Duplicate card graph node ID "${node.id}".`);
     }
     seen.add(node.id);
+    indexById.set(node.id, nodeIds.length);
     nodeIds.push(node.id);
     const metrics = estimateCardGraphMetrics(node, cardWidth);
     sizes[node.id] = { width: cardWidth, height: metrics.height };
@@ -432,7 +728,10 @@ export function layoutCardGraph(
     return { width: 640, height: 400, positions: {}, sizes: {} };
   }
 
-  const { neighbors, selfLinkCount } = buildAdjacency(nodeIds, edges);
+  const { neighbors, outEdges, inEdges, selfLinkCount } = buildAdjacency(
+    nodeIds,
+    edges,
+  );
   const allComponents = findComponents(nodeIds, neighbors);
 
   const connected: string[][] = [];
@@ -449,11 +748,13 @@ export function layoutCardGraph(
       connected.push(comp);
     }
   }
-  connected.sort((a, b) => b.length - a.length);
+  if (layoutMode === "force") {
+    connected.sort((a, b) => b.length - a.length);
+  }
 
   const positions: Record<string, GraphPoint> = {};
   const componentGapX = 72;
-  const componentGapY = 52;
+  const componentGapY = 56;
   const maxRowWidth = Math.max(
     1120,
     Math.round(Math.sqrt(nodes.length) * (cardWidth + horizontalGap) * 1.25),
@@ -464,15 +765,28 @@ export function layoutCardGraph(
   let rowHeight = 0;
 
   for (const comp of connected) {
-    const local = layoutConnectedComponent(
-      comp,
-      neighbors,
-      selfLinkCount,
-      sizes,
-      cardWidth,
-      horizontalGap,
-      verticalGap,
-    );
+    const local =
+      layoutMode === "layered"
+        ? layoutLayeredComponent(
+            comp,
+            indexById,
+            outEdges,
+            inEdges,
+            selfLinkCount,
+            sizes,
+            cardWidth,
+            horizontalGap,
+            verticalGap,
+          )
+        : layoutConnectedComponent(
+            comp,
+            neighbors,
+            selfLinkCount,
+            sizes,
+            cardWidth,
+            horizontalGap,
+            verticalGap,
+          );
     let compWidth = 0;
     let compHeight = 0;
     for (const id of comp) {
@@ -482,17 +796,26 @@ export function layoutCardGraph(
       compWidth = Math.max(compWidth, p.x + s.width + selfExtra);
       compHeight = Math.max(compHeight, p.y + s.height);
     }
-    if (cursorX > padding && cursorX + compWidth > maxRowWidth) {
-      cursorX = padding;
-      cursorY += rowHeight + componentGapY;
-      rowHeight = 0;
+    if (
+      layoutMode === "layered" ||
+      (cursorX > padding && cursorX + compWidth > maxRowWidth)
+    ) {
+      if (rowHeight > 0) {
+        cursorX = padding;
+        cursorY += rowHeight + componentGapY;
+        rowHeight = 0;
+      }
     }
     for (const id of comp) {
       const p = local[id] ?? { x: 0, y: 0 };
       positions[id] = { x: cursorX + p.x, y: cursorY + p.y };
     }
-    cursorX += compWidth + componentGapX;
-    rowHeight = Math.max(rowHeight, compHeight);
+    if (layoutMode === "layered") {
+      rowHeight = compHeight;
+    } else {
+      cursorX += compWidth + componentGapX;
+      rowHeight = Math.max(rowHeight, compHeight);
+    }
   }
 
   if (isolated.length > 0) {

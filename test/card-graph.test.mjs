@@ -179,3 +179,93 @@ test("CardGraph SSR renders clickable card and sub-item links and single card pe
   assert.match(html, /href="\/assets\/a1\?subgroup=sg2"/);
   assert.match(html, /variant of/);
 });
+
+test("layoutCardGraph layered mode places DAG ranks left-to-right without overlap", () => {
+  const nodes = [
+    { id: "master", hasMedia: true, hasSubtitle: true },
+    { id: "closest-a", hasMedia: true, hasSubtitle: true },
+    { id: "closest-b", hasMedia: true, hasSubtitle: true },
+    { id: "detail", hasMedia: true, hasSubtitle: true },
+    { id: "setup2-root", hasMedia: true },
+    { id: "setup2-child", hasMedia: true },
+  ];
+  const edges = [
+    { id: "e1", sourceNodeId: "master", targetNodeId: "closest-a" },
+    { id: "e2", sourceNodeId: "master", targetNodeId: "closest-b" },
+    { id: "e3", sourceNodeId: "master", targetNodeId: "detail" },
+    { id: "e4", sourceNodeId: "closest-a", targetNodeId: "detail" },
+    { id: "e5", sourceNodeId: "setup2-root", targetNodeId: "setup2-child" },
+  ];
+  const layout = layoutCardGraph(nodes, edges, { layout: "layered" });
+  assert.ok(layout.positions["closest-a"].x > layout.positions.master.x);
+  assert.equal(
+    layout.positions["closest-a"].x,
+    layout.positions["closest-b"].x,
+  );
+  // Longest-path rank places detail strictly to the right of closest-a.
+  assert.ok(layout.positions.detail.x > layout.positions["closest-a"].x);
+  // Separate components stack vertically with setup2 below setup1.
+  const setup1MaxY = Math.max(
+    layout.positions.master.y + layout.sizes.master.height,
+    layout.positions["closest-a"].y + layout.sizes["closest-a"].height,
+    layout.positions["closest-b"].y + layout.sizes["closest-b"].height,
+    layout.positions.detail.y + layout.sizes.detail.height,
+  );
+  assert.ok(layout.positions["setup2-root"].y > setup1MaxY);
+  assert.ok(
+    layout.positions["setup2-child"].x > layout.positions["setup2-root"].x,
+  );
+  // Guarantee zero bounding-box overlap across all cards.
+  for (let i = 0; i < nodes.length; i += 1) {
+    const a = nodes[i];
+    const posA = layout.positions[a.id];
+    const sizeA = layout.sizes[a.id];
+    for (let j = i + 1; j < nodes.length; j += 1) {
+      const b = nodes[j];
+      const posB = layout.positions[b.id];
+      const sizeB = layout.sizes[b.id];
+      const overlapX =
+        posA.x < posB.x + sizeB.width && posA.x + sizeA.width > posB.x;
+      const overlapY =
+        posA.y < posB.y + sizeB.height && posA.y + sizeA.height > posB.y;
+      assert.equal(overlapX && overlapY, false, `${a.id} overlaps ${b.id}`);
+    }
+  }
+});
+
+test("layoutCardGraph layered mode breaks cycles deterministically", () => {
+  const nodes = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const edges = [
+    { id: "e1", sourceNodeId: "a", targetNodeId: "b" },
+    { id: "e2", sourceNodeId: "b", targetNodeId: "c" },
+    { id: "e3", sourceNodeId: "c", targetNodeId: "a" },
+  ];
+  const layout = layoutCardGraph(nodes, edges, { layout: "layered" });
+  assert.deepEqual(Object.keys(layout.positions).sort(), ["a", "b", "c"]);
+  assert.ok(layout.positions.b.x > layout.positions.a.x);
+  assert.ok(layout.positions.c.x > layout.positions.b.x);
+});
+
+test("CardGraph SSR renders layered layout and edge tone attributes", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(CardGraph, {
+      "aria-label": "Start frames tree",
+      layout: "layered",
+      nodes: [
+        { id: "s1", title: "S01" },
+        { id: "s2", title: "S02" },
+      ],
+      edges: [
+        {
+          id: "e1",
+          sourceNodeId: "s1",
+          targetNodeId: "s2",
+          label: "place",
+          tone: "coral",
+        },
+      ],
+    }),
+  );
+  assert.match(html, /data-tone="coral"/);
+  assert.match(html, /place/);
+});

@@ -344,13 +344,49 @@
   opacity: 0.2;
 }
 
+.od-card-graph-edge[data-tone="coral"] {
+  --od-edge-tone: var(--od-color-coral);
+}
+
+.od-card-graph-edge[data-tone="amber"] {
+  --od-edge-tone: var(--od-color-amber);
+}
+
+.od-card-graph-edge[data-tone="blue"] {
+  --od-edge-tone: var(--od-color-blue);
+}
+
+.od-card-graph-edge[data-tone="lime"] {
+  --od-edge-tone: var(--od-color-lime);
+}
+
+.od-card-graph-edge[data-tone="purple"] {
+  --od-edge-tone: var(--od-color-purple);
+}
+
+.od-card-graph-edge[data-tone] .od-graph-edge-line {
+  stroke: var(--od-edge-tone);
+}
+
+.od-card-graph-edge[data-tone] .od-graph-edge-arrow {
+  fill: var(--od-edge-tone);
+}
+
+.od-card-graph-edge[data-tone="coral"] .od-graph-edge-line {
+  stroke-width: 2px;
+}
+
+.od-card-graph-edge[data-tone="coral"] .od-graph-edge-label text {
+  fill: var(--od-color-coral);
+}
+
 .od-card-graph-edge[data-emphasized="true"] .od-graph-edge-line {
-  stroke: var(--od-color-lime);
+  stroke: var(--od-edge-tone, var(--od-color-lime));
   stroke-width: 2.25px;
 }
 
 .od-card-graph-edge[data-emphasized="true"] .od-graph-edge-arrow {
-  fill: var(--od-color-lime);
+  fill: var(--od-edge-tone, var(--od-color-lime));
 }
 
 .od-card-graph-edge .od-graph-edge-label text {
@@ -365,5 +401,5 @@
 
 .od-card-graph-edge[data-emphasized="true"] .od-graph-edge-label text,
 .od-card-graph-edge[data-selected="true"] .od-graph-edge-label text {
-  fill: var(--od-color-lime);
+  fill: var(--od-edge-tone, var(--od-color-lime));
 }

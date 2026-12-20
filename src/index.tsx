@@ -979,6 +979,7 @@ export {
   type CardGraphEdgeGeometry,
   type CardGraphLayoutEdge,
   type CardGraphLayoutItem,
+  type CardGraphLayoutMode,
   type CardGraphLayoutNode,
   type CardGraphLayoutOptions,
   type CardGraphLayoutResult,
