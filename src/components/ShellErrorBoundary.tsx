@@ -1,5 +1,7 @@
 import { Component, type ReactNode } from "react";
 
+import { recoverWithUpdate } from "../appUpdate.js";
+
 export interface ShellErrorBoundaryProps {
   readonly children: ReactNode;
   readonly resetKey: unknown;
@@ -37,6 +39,8 @@ export class ShellErrorBoundary extends Component<
 
   override componentDidCatch(): void {
     // A host telemetry adapter can record a value-free failure class here.
+    // A page file of the old build is gone after a deployment.
+    void recoverWithUpdate();
   }
 
   override render() {

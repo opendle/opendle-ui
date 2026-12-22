@@ -3,6 +3,7 @@ export { solvePowChallenge, } from "./pow.js";
 export { workspaceLink } from "./workspaceLink.js";
 export { restoreReturnPage, saveReturnPage } from "./returnPage.js";
 export { lockMobileZoom } from "./mobileZoom.js";
+export { holdAppUpdate, loadUpdatedPage, watchAppUpdate } from "./appUpdate.js";
 export { WorkspaceLinkGate, } from "./components/WorkspaceLinkGate.js";
 export { OrderedChoiceList, } from "./components/OrderedChoiceList.js";
 export { SkipLink } from "./components/SkipLink.js";

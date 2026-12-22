@@ -1,5 +1,6 @@
 import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { Component } from "react";
+import { recoverWithUpdate } from "../appUpdate.js";
 export class ShellErrorBoundary extends Component {
     state = {
         failed: false,
@@ -15,6 +16,8 @@ export class ShellErrorBoundary extends Component {
     }
     componentDidCatch() {
         // A host telemetry adapter can record a value-free failure class here.
+        // A page file of the old build is gone after a deployment.
+        void recoverWithUpdate();
     }
     render() {
         if (this.state.failed) {

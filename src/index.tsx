@@ -14,6 +14,7 @@ export {
 export { workspaceLink } from "./workspaceLink.js";
 export { restoreReturnPage, saveReturnPage } from "./returnPage.js";
 export { lockMobileZoom } from "./mobileZoom.js";
+export { holdAppUpdate, loadUpdatedPage, watchAppUpdate } from "./appUpdate.js";
 export {
   WorkspaceLinkGate,
   type WorkspaceLinkGateProps,

@@ -109,6 +109,16 @@ does not start in an editable field, in a scrolled container, in an element
 whose `touch-action` stops a vertical pan, or when a modal dialog is open. In a
 browser tab, it renders nothing.
 
+`watchAppUpdate()` looks for a new deployed build each minute and when the page
+becomes visible: it compares the entry files of `/` with the files of the open
+page. Call it one time at the start of the host. Nothing reloads while the user
+stays on a page. The router of the host calls `loadUpdatedPage(path)` before it
+changes to another page, or `loadUpdatedPage()` after `popstate`; when it
+returns true, the browser loads the page from the server and the router stops.
+`holdAppUpdate()` keeps the current build during a save, an upload or background
+music, and returns the function that ends the hold. With the watch on,
+`ShellErrorBoundary` reloads a page that failed when a new build is deployed.
+
 `lockMobileZoom()` locks page zoom on touch devices without changing desktop
 zoom. It marks the root element with `data-od-zoom-lock="true"` so the style
 sheet sets `touch-action: pan-x pan-y` on the document, and it cancels WebKit
