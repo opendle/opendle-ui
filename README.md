@@ -369,7 +369,9 @@ Targets with the same text and media share one version tab. Wrap each
 part that the host adds in `PostDetailSection`. With `onTagsChange`, the tags
 are a `TagInput` that suggests `tagSuggestions`; the host saves each change and
 gives the new `tags`. Without it, the tags are read-only. A target `detail`
-shows under its state, for example the collaborators of the channel.
+shows under its state, for example the collaborators of the channel. Target
+`actions` are the `IconButton`s of the host before its time button, and
+`urlLabel` replaces `Open` in the link to `url`.
 
 `HandleList` shows account handles as `@handle`, in the case that the host
 gives, each one time in any case. `profileUrl(network, handle)` gives the

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PostDetailDialog } from "../dist/index.js";
+import { IconButton, PostDetailDialog } from "../dist/index.js";
 
 const target = (id, state, extra = {}) => ({
   id,
@@ -55,4 +55,39 @@ test("PostDetailDialog shows each channel with its picture and network badge", (
   );
   assert.match(markup, /<img alt="" src="\/studio.jpg"\/>/);
   assert.match(markup, /data-badge="true" data-network="youtube"/);
+});
+
+test("PostDetailDialog shows the actions of a channel before its time button", () => {
+  const markup = renderToStaticMarkup(
+    React.createElement(PostDetailDialog, {
+      open: true,
+      onClose: () => undefined,
+      onReschedule: () => undefined,
+      errorMessage: () => "Failed",
+      title: "Take Me With You",
+      targets: [
+        target("p1", "scheduled", {
+          canReschedule: true,
+          actions: React.createElement(IconButton, {
+            icon: null,
+            label: "Send to YouTube now",
+          }),
+        }),
+        target("p2", "transferred", {
+          url: "https://studio.example/p2",
+          urlLabel: "YouTube Studio",
+        }),
+        target("p3", "published", { url: "https://video.example/p3" }),
+      ],
+    }),
+  );
+  assert.match(
+    markup,
+    /od-post-detail-target-actions"><button aria-label="Send to YouTube now".*aria-label="Change date and time/s,
+  );
+  assert.match(
+    markup,
+    /href="https:\/\/studio.example\/p2"[^>]*>YouTube Studio</,
+  );
+  assert.match(markup, /href="https:\/\/video.example\/p3"[^>]*>Open</);
 });

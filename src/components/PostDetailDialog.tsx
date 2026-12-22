@@ -51,6 +51,8 @@ export interface PostDetailTarget {
   readonly state: CalendarItemState;
   /** The address of the published post. */
   readonly url?: string | null;
+  /** The text of the link to `url`, for example "YouTube Studio". */
+  readonly urlLabel?: string;
   /** The reason of a failure. */
   readonly error?: string | null;
   /** A problem of a post that the network has, for example a missing cover. */
@@ -65,6 +67,8 @@ export interface PostDetailTarget {
   readonly scheduleDisabledReason?: string;
   /** More facts of the channel under its state, for example its collaborators. */
   readonly detail?: ReactNode;
+  /** More actions of the channel: each one an `IconButton` before its time button. */
+  readonly actions?: ReactNode;
 }
 
 export interface PostDetailDialogProps {
@@ -470,6 +474,7 @@ function TargetRow({
             {labels.retry}
           </Button>
         ) : null}
+        {target.actions}
         {reschedule && ownTime && onResetSchedule !== undefined ? (
           <IconButton
             className="od-post-detail-target-schedule"
@@ -503,7 +508,7 @@ function TargetRow({
             rel="noreferrer"
             target="_blank"
           >
-            {labels.open}
+            {target.urlLabel ?? labels.open}
             <Icon name="external-link" size={13} />
           </a>
         ) : null}
