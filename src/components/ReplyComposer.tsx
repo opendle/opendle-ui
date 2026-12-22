@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { ActionMenu } from "./ActionMenu.js";
 import { AutoGrowTextarea } from "./AutoGrowTextarea.js";
@@ -25,6 +25,8 @@ export interface ReplyComposerProps {
   readonly label: string;
   /** The text that the reply starts with, for example the `@` mention. */
   readonly mention?: string;
+  /** Restored draft text. When non-empty, replaces the default mention prefix. */
+  readonly initialText?: string;
   /** The character limit of the network, or `null` for none. */
   readonly limit?: number | null;
   readonly suggestions?: readonly string[];
@@ -48,6 +50,11 @@ export interface ReplyComposerProps {
   readonly onSend: (text: string, accountId: string | null) => Promise<void>;
   /** With it, a button next to the send button ignores the message. */
   readonly onIgnore?: () => void;
+  /**
+   * Called with the current draft text when the textarea loses focus or the
+   * composer closes before sending, or `""` when empty or mention-only.
+   */
+  readonly onDraftSave?: (text: string) => void;
   readonly errorMessage: (error: unknown) => string | null;
   /**
    * Show a failure outside the component, for example in a toast. With it,
@@ -61,6 +68,76 @@ const noSuggestions: readonly string[] = [];
 const noSavedReplies: NonNullable<ReplyComposerProps["savedReplies"]> = [];
 const noAccounts: readonly ReplyAccount[] = [];
 
+interface DraftState {
+  text: string;
+  saved: string;
+  settled: boolean;
+  mention: string;
+  save: ((text: string) => void) | undefined;
+}
+
+function draftText(value: string, mention: string): string {
+  const trimmed = value.trim();
+  return trimmed === "" || trimmed === mention ? "" : value;
+}
+
+function flushComposerDraft(state: DraftState): void {
+  if (state.save === undefined || state.settled) return;
+  const next = draftText(state.text, state.mention);
+  if (next === state.saved) return;
+  state.saved = next;
+  state.save(next);
+}
+
+function useReplyDraft(
+  initialText: string,
+  mention: string,
+  onDraftSave: ((text: string) => void) | undefined,
+) {
+  const prefix = mention === "" ? "" : `${mention} `;
+  const initialDraft = draftText(initialText, mention);
+  const initialValue = initialDraft === "" ? prefix : initialDraft;
+  const [text, setText] = useState(initialValue);
+  const draftRef = useRef<DraftState>({
+    text: initialValue,
+    saved: initialDraft,
+    settled: false,
+    mention,
+    save: onDraftSave,
+  });
+
+  useEffect(() => {
+    draftRef.current.mention = mention;
+    draftRef.current.save = onDraftSave;
+  }, [mention, onDraftSave]);
+
+  useEffect(() => {
+    const flush = () => {
+      flushComposerDraft(draftRef.current);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
+
+  return {
+    prefix,
+    text,
+    changeText: (next: string) => {
+      draftRef.current.text = next;
+      setText(next);
+    },
+    flush: () => {
+      flushComposerDraft(draftRef.current);
+    },
+    setSettled: (value: boolean) => {
+      draftRef.current.settled = value;
+    },
+  };
+}
+
 /**
  * A reply box: suggestions, a textarea that grows, an emoji button, a
  * character counter, an optional ignore button and the send button. Enter
@@ -70,10 +147,12 @@ export function ReplyComposer({
   accounts = noAccounts,
   emoji,
   errorMessage,
+  initialText = "",
   label,
   labels,
   limit = null,
   mention = "",
+  onDraftSave,
   onError,
   onIgnore,
   onSend,
@@ -81,8 +160,8 @@ export function ReplyComposer({
   savedReplies = noSavedReplies,
   savedRepliesLabel = "Saved replies",
 }: ReplyComposerProps) {
-  const prefix = mention === "" ? "" : `${mention} `;
-  const [text, setText] = useState(prefix);
+  const draft = useReplyDraft(initialText, mention, onDraftSave);
+  const { changeText, prefix, text } = draft;
   const [chosenAccount, setAccountId] = useState<string | null>(null);
   const account =
     accounts.find((entry) => entry.id === chosenAccount) ?? accounts[0] ?? null;
@@ -101,7 +180,15 @@ export function ReplyComposer({
 
   const submit = () => {
     if (!ready || send.pending) return;
-    void send.run(() => onSend(text.trim(), account?.id ?? null));
+    void send.run(async () => {
+      draft.setSettled(true);
+      try {
+        await onSend(text.trim(), account?.id ?? null);
+      } catch (error) {
+        draft.setSettled(false);
+        throw error;
+      }
+    });
   };
 
   const keyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -119,7 +206,7 @@ export function ReplyComposer({
     const area = areaRef.current;
     const start = area?.selectionStart ?? text.length;
     const end = area?.selectionEnd ?? text.length;
-    setText(text.slice(0, start) + emoji + text.slice(end));
+    changeText(text.slice(0, start) + emoji + text.slice(end));
     area?.focus();
   };
 
@@ -134,7 +221,7 @@ export function ReplyComposer({
             <button
               key={suggestion}
               onClick={() => {
-                setText(prefix + suggestion);
+                changeText(prefix + suggestion);
                 areaRef.current?.focus();
               }}
               type="button"
@@ -149,8 +236,9 @@ export function ReplyComposer({
           aria-label={label}
           className="od-reply-text"
           disabled={send.pending}
+          onBlur={draft.flush}
           onChange={(event) => {
-            setText(event.currentTarget.value);
+            changeText(event.currentTarget.value);
           }}
           maxHeight={null}
           onKeyDown={keyDown}
@@ -201,7 +289,7 @@ export function ReplyComposer({
               disabled={send.pending}
               label={savedRepliesLabel}
               onSelect={(reply) => {
-                setText(prefix + reply.text);
+                changeText(prefix + reply.text);
                 areaRef.current?.focus();
               }}
               replies={savedReplies}
@@ -219,7 +307,10 @@ export function ReplyComposer({
               className="od-reply-ignore"
               disabled={send.pending}
               icon={<Icon name="eye-off" size={15} />}
-              onClick={onIgnore}
+              onClick={() => {
+                draft.setSettled(true);
+                onIgnore();
+              }}
               title={labels.ignore}
               variant="secondary"
             >

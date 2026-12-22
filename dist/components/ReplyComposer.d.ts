@@ -10,6 +10,8 @@ export interface ReplyComposerProps {
     readonly label: string;
     /** The text that the reply starts with, for example the `@` mention. */
     readonly mention?: string;
+    /** Restored draft text. When non-empty, replaces the default mention prefix. */
+    readonly initialText?: string;
     /** The character limit of the network, or `null` for none. */
     readonly limit?: number | null;
     readonly suggestions?: readonly string[];
@@ -33,6 +35,11 @@ export interface ReplyComposerProps {
     readonly onSend: (text: string, accountId: string | null) => Promise<void>;
     /** With it, a button next to the send button ignores the message. */
     readonly onIgnore?: () => void;
+    /**
+     * Called with the current draft text when the textarea loses focus or the
+     * composer closes before sending, or `""` when empty or mention-only.
+     */
+    readonly onDraftSave?: (text: string) => void;
     readonly errorMessage: (error: unknown) => string | null;
     /**
      * Show a failure outside the component, for example in a toast. With it,
@@ -46,5 +53,5 @@ export interface ReplyComposerProps {
  * character counter, an optional ignore button and the send button. Enter
  * sends. Shift+Enter adds a line.
  */
-export declare function ReplyComposer({ accounts, emoji, errorMessage, label, labels, limit, mention, onError, onIgnore, onSend, suggestions, savedReplies, savedRepliesLabel, }: ReplyComposerProps): import("react").JSX.Element;
+export declare function ReplyComposer({ accounts, emoji, errorMessage, initialText, label, labels, limit, mention, onDraftSave, onError, onIgnore, onSend, suggestions, savedReplies, savedRepliesLabel, }: ReplyComposerProps): import("react").JSX.Element;
 //# sourceMappingURL=ReplyComposer.d.ts.map

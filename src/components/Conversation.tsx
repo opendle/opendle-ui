@@ -37,6 +37,13 @@ export interface ConversationProps {
   readonly messageActions?: (message: ConversationMessage) => ReactNode;
   /** The accounts that can send a reply. The first one is the default. */
   readonly replyAccounts?: readonly ReplyAccount[];
+  /** Saved draft text for a message's reply box, if any. */
+  readonly replyDraft?: (id: string) => string;
+  /**
+   * Called with the current draft text when a reply box loses focus or closes
+   * before sending, or `""` when empty or mention-only.
+   */
+  readonly onReplyDraftSave?: (id: string, text: string) => void;
   /**
    * Without it, the messages have no reply box. `accountId` is the selected
    * reply account, or `null` without `replyAccounts`.
@@ -65,6 +72,24 @@ const countFormat = new Intl.NumberFormat(undefined, { notation: "compact" });
 const noError = () => null;
 const noSuggestions: readonly string[] = [];
 
+function draftProps(
+  id: string,
+  replyDraft: ConversationProps["replyDraft"],
+  onReplyDraftSave: ConversationProps["onReplyDraftSave"],
+): Pick<ReplyComposerProps, "initialText" | "onDraftSave"> {
+  const initialText = replyDraft?.(id) ?? "";
+  return {
+    ...(initialText === "" ? {} : { initialText }),
+    ...(onReplyDraftSave === undefined
+      ? {}
+      : {
+          onDraftSave: (text: string) => {
+            onReplyDraftSave(id, text);
+          },
+        }),
+  };
+}
+
 /**
  * The comments of one post, or the messages of one thread, in order. One
  * message at a time has an open reply box.
@@ -81,10 +106,12 @@ export function Conversation({
   onIgnore,
   onLike,
   onReply,
+  onReplyDraftSave,
   onReplyRequest,
   onRestore,
   post,
   replyAccounts,
+  replyDraft,
   selectedId = null,
   suggestions = noSuggestions,
   savedReplies,
@@ -269,6 +296,7 @@ export function Conversation({
                     {...(emoji === undefined ? {} : { emoji })}
                     errorMessage={errorMessage}
                     {...(onError === undefined ? {} : { onError })}
+                    {...draftProps(message.id, replyDraft, onReplyDraftSave)}
                     label={`${labels.replyTo} ${message.authorName}`}
                     labels={labels}
                     limit={limit}

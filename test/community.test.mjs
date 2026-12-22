@@ -703,6 +703,31 @@ test("Conversation links each message with a network address", () => {
   );
 });
 
+test("Conversation restores a saved reply draft instead of the default mention prefix", () => {
+  const restored = render(Conversation, {
+    messages: [message("a")],
+    selectedId: "a",
+    mention: (item) => item.authorHandle,
+    replyDraft: (id) => (id === "a" ? "@mara.keys Working on it!" : ""),
+    onReply: async () => undefined,
+  });
+  assert.match(
+    restored,
+    /aria-label="Reply to Mara Keys"[^>]*>@mara\.keys Working on it!<\/textarea>/,
+  );
+  const mentionOnly = render(Conversation, {
+    messages: [message("a")],
+    selectedId: "a",
+    mention: (item) => item.authorHandle,
+    replyDraft: () => "@mara.keys",
+    onReply: async () => undefined,
+  });
+  assert.match(
+    mentionOnly,
+    /aria-label="Reply to Mara Keys"[^>]*>@mara\.keys <\/textarea>/,
+  );
+});
+
 test("InboxList renders a group without a post card when title and thumbnail are absent", () => {
   const mention = {
     id: "m1",

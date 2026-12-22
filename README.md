@@ -174,7 +174,11 @@ complete rows for each width; a shorter last row fills its width. `CalendarEntry
 
 `Conversation` shows the comments of a post in thread order with one open
 reply box (`ReplyComposer`: suggestions, a textarea that grows, emoji, a
-character counter; Enter sends and Shift+Enter adds a line). A message with a
+character counter; Enter sends and Shift+Enter adds a line). `replyDraft`
+supplies restored draft text (`ReplyComposer` `initialText`) in place of the
+default mention prefix, and `onReplyDraftSave` (`ReplyComposer` `onDraftSave`)
+fires on blur and before close with the draft text, or `""` when empty or
+mention-only. A message with a
 `url` shows an open link (`labels.open`) in its header. With `onIgnore`,
 a new message has its `Ignore` button next to the send button, and a narrow
 box shows only its icon. A message that cannot have a reply box keeps an

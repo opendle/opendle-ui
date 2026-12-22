@@ -37,11 +37,19 @@ const series = names.map((label, slot) => ({id: label, label, slot, total: Strin
 function App() {
   const [messages, setMessages] = useState(start);
   const [sent, setSent] = useState([]);
+  const [drafts, setDrafts] = useState({});
   const [range, setRange] = useState(lastDays("2026-11-14", 30));
   const [opened, setOpened] = useState("");
   const [selected, setSelected] = useState("");
   const select = ({from, to}) => setSelected(from + " " + to);
   window.sent = sent;
+  window.drafts = drafts;
+  const saveDraft = (id, text) => setDrafts((current) => {
+    const next = {...current};
+    if (text === "") delete next[id];
+    else next[id] = text;
+    return next;
+  });
   const patch = (id, change) => setMessages((list) => list.map((m) => m.id === id ? {...m, ...change} : m));
   return (
     <main style={{padding: 16, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 28, maxWidth: 1100, margin: "0 auto"}}>
@@ -54,12 +62,14 @@ function App() {
       <Card>
         <Conversation messages={messages} selectedId="m3" limit={60}
           mention={(message) => message.authorHandle}
+          replyDraft={(id) => drafts[id] ?? ""}
+          onReplyDraftSave={saveDraft}
           suggestions={["Thank you! The full version is out on Friday.", "So happy you like it"]}
           savedReplies={[{id: "thanks", name: "Thank you", text: "Thanks for listening"}]}
           errorMessage={() => "The request failed."}
-          onReply={async (id, text) => { if (text.includes("fail")) throw new Error("no"); setSent((list) => [...list, [id, text]]); patch(id, {state: "replied"}); }}
+          onReply={async (id, text) => { if (text.includes("fail")) throw new Error("no"); setSent((list) => [...list, [id, text]]); saveDraft(id, ""); patch(id, {state: "replied"}); }}
           onLike={(id, liked) => patch(id, {liked})}
-          onIgnore={(id) => patch(id, {state: "ignored"})}
+          onIgnore={(id) => { saveDraft(id, ""); patch(id, {state: "ignored"}); }}
           onRestore={(id) => patch(id, {state: "new"})}
           post={<ConversationPost network="instagram" title="Take Me With You" when="10 Nov, 12:30"
             text={["The night we wrote the chorus, nobody wanted to go home.", "", "Full video on YouTube.", "Lyrics:", "Take me with you", "Into the night", "Where the city sleeps", "And the radio plays"].join("\\n")} stats={["18.4K views", "1,204 likes", "37 comments"]} url="https://example.com/p"
@@ -287,6 +297,22 @@ try {
         );
         await audit(page, `${name}-conversation`);
 
+        // Blurring saves a reply draft; reopening restores it; clearing to
+        // mention-only removes it.
+        await box.fill("@mara.keys Draft text");
+        await box.blur();
+        assert.deepEqual(await page.evaluate(() => window.drafts), {
+          m3: "@mara.keys Draft text",
+        });
+        await page.getByRole("button", { name: "Reply" }).nth(1).click();
+        await box.waitFor({ state: "detached" });
+        await page.getByRole("button", { name: "Reply" }).nth(1).click();
+        await box.waitFor();
+        assert.equal(await box.inputValue(), "@mara.keys Draft text");
+        await box.fill("@mara.keys ");
+        await box.blur();
+        assert.deepEqual(await page.evaluate(() => window.drafts), {});
+
         // A saved reply keeps the mention and returns focus without sending.
         await page.getByRole("button", { name: "Saved replies" }).click();
         await page
@@ -324,6 +350,7 @@ try {
         );
         assert.ok(before > 0);
         await box.waitFor({ state: "detached" });
+        assert.deepEqual(await page.evaluate(() => window.drafts), {});
 
         // Another comment has a reply link that opens a box there.
         await page.getByRole("button", { name: "Reply" }).nth(2).click();
@@ -447,6 +474,7 @@ try {
         assert.equal(await ignore.count(), 1);
         await ignore.click();
         assert.equal(await page.locator(".od-reply").count(), 0);
+        assert.deepEqual(await page.evaluate(() => window.drafts), {});
         assert.equal(await ignore.count(), 0);
         assert.equal(
           await page.getByRole("button", { name: "Move to the inbox" }).count(),

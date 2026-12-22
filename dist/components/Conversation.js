@@ -8,11 +8,24 @@ import { ReplyComposer, } from "./ReplyComposer.js";
 const countFormat = new Intl.NumberFormat(undefined, { notation: "compact" });
 const noError = () => null;
 const noSuggestions = [];
+function draftProps(id, replyDraft, onReplyDraftSave) {
+    const initialText = replyDraft?.(id) ?? "";
+    return {
+        ...(initialText === "" ? {} : { initialText }),
+        ...(onReplyDraftSave === undefined
+            ? {}
+            : {
+                onDraftSave: (text) => {
+                    onReplyDraftSave(id, text);
+                },
+            }),
+    };
+}
 /**
  * The comments of one post, or the messages of one thread, in order. One
  * message at a time has an open reply box.
  */
-export function Conversation({ className, emoji, errorMessage = noError, labels = conversationLabels, limit = null, mention, messages, onError, onIgnore, onLike, onReply, onReplyRequest, onRestore, post, replyAccounts, selectedId = null, suggestions = noSuggestions, savedReplies, savedRepliesLabel, messageActions, }) {
+export function Conversation({ className, emoji, errorMessage = noError, labels = conversationLabels, limit = null, mention, messages, onError, onIgnore, onLike, onReply, onReplyDraftSave, onReplyRequest, onRestore, post, replyAccounts, replyDraft, selectedId = null, suggestions = noSuggestions, savedReplies, savedRepliesLabel, messageActions, }) {
     // Until the user opens or closes a reply box, the selected message has it.
     const [chosenId, setOpenId] = useState(undefined);
     const openId = chosenId === undefined ? selectedId : chosenId;
@@ -60,7 +73,7 @@ export function Conversation({ className, emoji, errorMessage = noError, labels 
                                                     onIgnore(message.id);
                                                 }, title: labels.ignore, type: "button", children: _jsx(Icon, { name: "eye-off", size: 15 }) }))] })), open ? (_jsx(ReplyComposer, { ...(replyAccounts === undefined
                                             ? {}
-                                            : { accounts: replyAccounts }), ...(emoji === undefined ? {} : { emoji }), errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), label: `${labels.replyTo} ${message.authorName}`, labels: labels, limit: limit, mention: mention?.(message) ?? "", onSend: async (text, accountId) => {
+                                            : { accounts: replyAccounts }), ...(emoji === undefined ? {} : { emoji }), errorMessage: errorMessage, ...(onError === undefined ? {} : { onError }), ...draftProps(message.id, replyDraft, onReplyDraftSave), label: `${labels.replyTo} ${message.authorName}`, labels: labels, limit: limit, mention: mention?.(message) ?? "", onSend: async (text, accountId) => {
                                             await onReply(message.id, text, accountId);
                                             setOpenId(null);
                                         }, ...(onIgnore === undefined || message.state !== "new"
