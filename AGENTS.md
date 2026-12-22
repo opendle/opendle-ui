@@ -27,9 +27,7 @@ data in this repository. Keep this package independent of any one host app.
    `repository-tooling` for repeatable agent or test friction.
 7. Keep this file limited to durable policy. Put detailed workflows in skills
    and deterministic work in `scripts/`.
-8. Use ASD-STE100 Simplified Technical English in reports, documentation,
-   pull requests, comments, and agent-created content.
-9. Run the self-review skill and `./scripts/check-repository.sh` before commit.
+8. Run the self-review skill and `./scripts/check-repository.sh` before commit.
    The check script also reports fallow findings and jscpd clones for the
    changed files. Fix the findings that your change adds when the fix makes
    the code simpler.
