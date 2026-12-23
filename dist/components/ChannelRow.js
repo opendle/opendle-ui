@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { ActionMenu } from "./ActionMenu.js";
 import { Button } from "./Button.js";
 import { ChannelAvatar } from "./ChannelAvatar.js";
+import { rowActions } from "./channelRowActions.js";
 import { formatAge } from "./formatAge.js";
 import { Icon } from "./Icon.js";
 import { IconButton } from "./IconButton.js";
@@ -69,29 +70,7 @@ function SwitchChip({ entry, onChange, readOnly, }) {
 }
 /** One connected account in a `ChannelList`. */
 export function ChannelRow({ item, labels, onDisconnect, onRename, onSwitchChange, onSwitchRefresh, onTagsChange, readOnly, reconnect, refreshing, switchIds, tagColors, tagSuggestions, }) {
-    const actions = [
-        ...(reconnect === null
-            ? []
-            : [
-                {
-                    id: "reconnect",
-                    label: labels.reconnect,
-                    icon: _jsx(Icon, { name: "retry", size: 15 }),
-                    ...(typeof reconnect === "function"
-                        ? { onSelect: reconnect }
-                        : { href: reconnect.href }),
-                },
-            ]),
-        {
-            id: "disconnect",
-            label: labels.disconnect,
-            icon: _jsx(Icon, { name: "trash", size: 15 }),
-            tone: "danger",
-            onSelect: () => {
-                onDisconnect(item);
-            },
-        },
-    ];
+    const actions = rowActions(item, labels, reconnect, onDisconnect);
     const syncRow = item.switches.some((entry) => hasSync(entry, readOnly));
     const refresh = readOnly || item.needsReconnect || onSwitchRefresh === undefined
         ? null

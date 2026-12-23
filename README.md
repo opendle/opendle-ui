@@ -17,7 +17,7 @@ light and a dark theme that follow `prefers-color-scheme`.
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Frame                 | `ApplicationShell`, `NavigationLink`, `NavigationItem`, `AccountMenu`, `PageHeading`, `Section`, `SettingsLayout`, `Card`, `ItemList`, `ItemRow`                                            |
 | Controls              | `Button`, `IconButton`, `SegmentedControl`, `Checkbox`, `TagChip`, `FilterChip`, `Tabs`, `TabPanel`, `TextControl`, `AutoGrowTextarea`, `InlineEditableText`                                |
-| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `FormDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `useAsyncAction`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel` |
+| Overlays and feedback | `Dialog`, `ConfirmationDialog`, `FormDialog`, `Popover`, `ActionMenu`, `InlineAlert`, `Toast`, `useToastQueue`, `useAsyncAction`, `SecretValue`, `SecretRevealDialog`, `SecretRevealPanel`  |
 | Identity              | `SessionPage`, `SignInCard`, `ProviderSignInButton`, `PasskeyList`, `ApiTokenList`, `AvatarUpload`, `Avatar`, `AuthorizationConsent`, `McpConnectGuide`, `CodeSnippet`, `WorkspaceLinkGate` |
 | Calendar              | `CalendarHeader`, `CalendarBoard`, `TagFilterBar`, `PostDetailDialog`, `calendarPeriod`, `calendarTitle`, `shiftCalendarAnchor`                                                             |
 | Filters               | `FilterToolbar`, `CalendarViewTabs`, `TagFilterBar`, `SearchField`                                                                                                                          |
@@ -141,6 +141,7 @@ ended authorization also shows a Reconnect button. `ChannelItem.reconnectHref`
 starts the authorization of that account. `onPasswordReconnect` gives an
 account without an authorization address a new app password, and
 `ChannelConnectionProvider.onReconnect` reconnects one account of a host flow.
+`ChannelItem.actions` adds host actions between reconnect and disconnect.
 `disconnectConfirmation` gives the title and the effects in the confirmation.
 Set `connectOpen` and `onConnectOpenChange` to control the connect
 dialog from the host, for example from a navigation link. The list keeps its

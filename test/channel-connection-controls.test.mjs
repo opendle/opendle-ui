@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ChannelList, TextControl } from "../dist/index.js";
+import { rowActions } from "../dist/components/channelRowActions.js";
+import { ChannelList, channelListLabels, TextControl } from "../dist/index.js";
 
 test("TextControl masks a secret and keeps its label, value and validation", () => {
   const render = (type) =>
@@ -124,5 +125,29 @@ test("ChannelList connect dialog takes two entries of one network", () => {
   assert.equal((html.match(/role="option"/g) ?? []).length, 2);
   assert.ok(
     html.indexOf("First authorization") < html.indexOf("Second authorization"),
+  );
+});
+
+test("a channel menu shows the host actions between reconnect and disconnect", () => {
+  const item = {
+    id: "account",
+    network: "tiktok",
+    name: "Music",
+    handle: "@music",
+    tags: [],
+    switches: [],
+    needsReconnect: false,
+  };
+  const ids = (channel, reconnect) =>
+    rowActions(channel, channelListLabels, reconnect, () => {}).map(
+      ({ id }) => id,
+    );
+  assert.deepEqual(ids(item, null), ["disconnect"]);
+  assert.deepEqual(
+    ids(
+      { ...item, actions: [{ id: "inbox", label: "Read comments" }] },
+      { href: "/connect" },
+    ),
+    ["reconnect", "inbox", "disconnect"],
   );
 });

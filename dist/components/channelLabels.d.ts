@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { ActionMenuItem } from "./ActionMenu.js";
 import type { IconName } from "./Icon.js";
 import type { NetworkName } from "./networks.js";
 export interface ChannelSwitch {
@@ -53,6 +54,8 @@ export interface ChannelItem {
      * a reconnection uses the address of the network.
      */
     readonly reconnectHref?: string;
+    /** More actions of the host in the menu, between reconnect and disconnect. */
+    readonly actions?: readonly ActionMenuItem[];
 }
 /** A network that the user can connect. */
 export interface ChannelNetwork {
