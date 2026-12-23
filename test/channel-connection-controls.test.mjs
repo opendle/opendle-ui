@@ -92,3 +92,37 @@ test("ChannelList shows each channel with its picture and network badge", () => 
   assert.match(html, /<img alt="" src="\/studio.jpg"\/>/);
   assert.match(html, /data-badge="true" data-network="instagram"/);
 });
+
+test("ChannelList connect dialog takes two entries of one network", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(ChannelList, {
+      connectOpen: true,
+      errorMessage: () => null,
+      items: [],
+      networks: [
+        {
+          id: "tiktok-business",
+          network: "tiktok",
+          label: "TikTok Business",
+          description: "Second authorization",
+          href: "/oauth/tiktok/start?provider=business",
+        },
+        {
+          network: "tiktok",
+          label: "TikTok",
+          description: "First authorization",
+          href: "/oauth/tiktok/start",
+        },
+      ],
+      onDisconnect: async () => {},
+      onPasswordConnect: async () => {},
+      onRename: async () => {},
+      onSwitchChange: async () => {},
+      onTagsChange: async () => {},
+    }),
+  );
+  assert.equal((html.match(/role="option"/g) ?? []).length, 2);
+  assert.ok(
+    html.indexOf("First authorization") < html.indexOf("Second authorization"),
+  );
+});

@@ -61,7 +61,7 @@ function connectChoices(providers, networks, selectProvider, selectNetwork) {
             },
         })),
         ...networks.map((entry) => ({
-            id: `network-${entry.network}`,
+            id: `network-${entry.id ?? entry.network}`,
             label: entry.label,
             ...(entry.description === undefined
                 ? {}

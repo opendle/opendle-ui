@@ -56,6 +56,11 @@ export interface ChannelItem {
 }
 /** A network that the user can connect. */
 export interface ChannelNetwork {
+    /**
+     * The ID of the choice. Give it when one network has more than one entry,
+     * for example two kinds of authorization. The default is the network.
+     */
+    readonly id?: string;
     readonly network: NetworkName;
     readonly label: string;
     /** Short prerequisite or note shown below the network name. */
