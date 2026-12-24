@@ -57,12 +57,12 @@ export function CalendarEntry({ className, date, drag, item, followUpLabels = ca
         date,
         time,
         item.title,
-        item.summary,
         stateLabels[state],
         item.progress?.sent,
         item.progress?.failed,
         ...marks.map((mark) => `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`),
         people,
+        item.summary,
     ]
         .filter(Boolean)
         .join(", ");

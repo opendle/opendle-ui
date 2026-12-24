@@ -114,7 +114,6 @@ export function CalendarEntry({
     date,
     time,
     item.title,
-    item.summary,
     stateLabels[state],
     item.progress?.sent,
     item.progress?.failed,
@@ -122,6 +121,7 @@ export function CalendarEntry({
       (mark) => `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`,
     ),
     people,
+    item.summary,
   ]
     .filter(Boolean)
     .join(", ");
