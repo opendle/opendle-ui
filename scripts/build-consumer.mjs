@@ -73,7 +73,7 @@ function findSourceRoot() {
 }
 
 function buildSource(sourceRoot) {
-  const compiler = join(sourceRoot, "node_modules/typescript/bin/tsc");
+  const compiler = join(sourceRoot, "node_modules/@typescript/native/bin/tsc");
   if (!existsSync(compiler)) {
     throw new Error(
       `Cannot build @opendle/ui at ${sourceRoot}: TypeScript is not installed there.`,

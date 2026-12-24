@@ -233,8 +233,15 @@ test("consumer build replaces an expired lock that names an active process", (te
     join(source, "package.json"),
     JSON.stringify({ name: "@opendle/ui", type: "module" }),
   );
-  const compiler = join(source, "node_modules", "typescript", "bin", "tsc");
-  mkdirSync(join(source, "node_modules", "typescript", "bin"), {
+  const compiler = join(
+    source,
+    "node_modules",
+    "@typescript",
+    "native",
+    "bin",
+    "tsc",
+  );
+  mkdirSync(join(source, "node_modules", "@typescript", "native", "bin"), {
     recursive: true,
   });
   writeFileSync(
