@@ -5,8 +5,8 @@ set -euo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 
-if [[ "$(node --version)" != "v26.13.0" ]]; then
-  echo "Node.js 26.13.0 is required." >&2
+if ! node -e 'process.exit(parseInt(process.versions.node, 10) >= 26 ? 0 : 1)'; then
+  echo "Node.js 26 or later is required." >&2
   exit 1
 fi
 npm_version="$(npm --version)"

@@ -328,7 +328,8 @@ media library.
 
 `InboxList.groups` accepts post cards and their comments in host order. Each
 group has `id`, optional `title`, optional `label`, optional `thumbnailUrl`,
-and `items`. A group without a `title` or `thumbnailUrl` renders its rows
+and `items`. With `onLoadMore`, a button after the rows of the group asks for
+its older messages; `groupMoreLabel` names it. A group without a `title` or `thumbnailUrl` renders its rows
 without a post card. The host groups and sorts the data. A `ChannelSwitch`
 can have `disabled` and `disabledReason` for an unavailable function.
 
@@ -1131,7 +1132,7 @@ package version updates. The Git dependency is an intentional exception to
 host dependency age and exact-version checks. Keep the built `dist/` files in
 Git because host installs can use `npm ci --ignore-scripts`.
 
-This package uses Node.js 26.13.0 and npm 12. npm 12 refuses Git
+This package uses Node.js 26 or later and npm 12. npm 12 refuses Git
 dependencies by default, so a host adds `allow-git=root` to its `.npmrc`.
 
 Host projects run `scripts/build-consumer.mjs` before development, build,
