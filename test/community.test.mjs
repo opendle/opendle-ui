@@ -641,6 +641,35 @@ test("InboxList keeps host groups with post cards and indented comments", () => 
   );
 });
 
+test("InboxList asks for older messages of the groups that have more", () => {
+  const item = {
+    id: "a",
+    network: "youtube",
+    authorName: "Mara",
+    avatarUrl: null,
+    text: "Hello",
+    when: "3 h",
+    createdAt: "2026-11-14T09:00:00Z",
+    href: "/community/a",
+  };
+  const onLoadMore = () => undefined;
+  const markup = render(InboxList, {
+    items: [],
+    groups: [
+      { id: "post", title: "Post", items: [item], onLoadMore },
+      { id: "mention", items: [item], onLoadMore },
+      { id: "short", title: "Short", items: [item] },
+    ],
+    groupMoreLabel: "More of this post",
+    label: "Inbox",
+    empty: "No messages",
+  });
+  assert.equal(
+    markup.match(/<button[^>]*>More of this post<\/button>/g).length,
+    2,
+  );
+});
+
 test("saved replies and host message actions are available in the conversation", () => {
   const markup = render(Conversation, {
     messages: [message("a")],

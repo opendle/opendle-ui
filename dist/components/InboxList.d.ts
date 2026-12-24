@@ -23,10 +23,12 @@ interface InboxGroup {
     readonly label?: string;
     readonly thumbnailUrl?: string | null;
     readonly items: readonly InboxEntry[];
+    /** With it, a button after the rows asks for older messages of the group. */
+    readonly onLoadMore?: () => void;
 }
 export interface InboxListProps {
     readonly items: readonly InboxEntry[];
-    /** Complete groups in host order. Their items replace the flat list. */
+    /** Groups in host order. Their items replace the flat list. */
     readonly groups?: readonly InboxGroup[];
     readonly selectedId?: string | null;
     /** Called for an unmodified click, with the event to prevent. */
@@ -35,11 +37,13 @@ export interface InboxListProps {
     /** With it, a button at the end asks for older messages. */
     readonly onLoadMore?: () => void;
     readonly moreLabel?: string;
+    /** The label of the button of a group with `onLoadMore`. */
+    readonly groupMoreLabel?: string;
     /** The accessible name of the list. */
     readonly label: string;
     readonly className?: string;
 }
 /** The messages of an inbox. Optional post cards keep related rows together. */
-export declare function InboxList({ className, empty, groups, items, label, moreLabel, onLoadMore, onOpen, selectedId, }: InboxListProps): import("react").JSX.Element;
+export declare function InboxList({ className, empty, groupMoreLabel, groups, items, label, moreLabel, onLoadMore, onOpen, selectedId, }: InboxListProps): import("react").JSX.Element;
 export {};
 //# sourceMappingURL=InboxList.d.ts.map

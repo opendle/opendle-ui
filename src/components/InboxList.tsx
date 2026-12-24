@@ -29,11 +29,13 @@ interface InboxGroup {
   readonly label?: string;
   readonly thumbnailUrl?: string | null;
   readonly items: readonly InboxEntry[];
+  /** With it, a button after the rows asks for older messages of the group. */
+  readonly onLoadMore?: () => void;
 }
 
 export interface InboxListProps {
   readonly items: readonly InboxEntry[];
-  /** Complete groups in host order. Their items replace the flat list. */
+  /** Groups in host order. Their items replace the flat list. */
   readonly groups?: readonly InboxGroup[];
   readonly selectedId?: string | null;
   /** Called for an unmodified click, with the event to prevent. */
@@ -45,6 +47,8 @@ export interface InboxListProps {
   /** With it, a button at the end asks for older messages. */
   readonly onLoadMore?: () => void;
   readonly moreLabel?: string;
+  /** The label of the button of a group with `onLoadMore`. */
+  readonly groupMoreLabel?: string;
   /** The accessible name of the list. */
   readonly label: string;
   readonly className?: string;
@@ -97,6 +101,7 @@ function InboxRow({
 export function InboxList({
   className,
   empty,
+  groupMoreLabel = "Show more",
   groups,
   items,
   label,
@@ -127,6 +132,16 @@ export function InboxList({
             const networks = [
               ...new Set(group.items.map((item) => item.network)),
             ];
+            const more =
+              group.onLoadMore === undefined ? null : (
+                <button
+                  className="od-inbox-group-more"
+                  onClick={group.onLoadMore}
+                  type="button"
+                >
+                  {groupMoreLabel}
+                </button>
+              );
             return (
               <section
                 aria-label={
@@ -166,17 +181,21 @@ export function InboxList({
                           selectedId={selectedId}
                         />
                       ))}
+                      {more}
                     </div>
                   </>
                 ) : (
-                  group.items.map((item) => (
-                    <InboxRow
-                      item={item}
-                      key={item.id}
-                      onOpen={onOpen}
-                      selectedId={selectedId}
-                    />
-                  ))
+                  <>
+                    {group.items.map((item) => (
+                      <InboxRow
+                        item={item}
+                        key={item.id}
+                        onOpen={onOpen}
+                        selectedId={selectedId}
+                      />
+                    ))}
+                    {more}
+                  </>
                 )}
               </section>
             );

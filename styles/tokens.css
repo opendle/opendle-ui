@@ -9790,7 +9790,8 @@ html:has(.od-dialog:modal) {
   opacity: 0.5;
 }
 
-.od-calendar-more {
+.od-calendar-more,
+.od-inbox-group-more {
   height: 36px;
   justify-self: start;
   margin: 6px 0 6px 52px;
@@ -9803,7 +9804,8 @@ html:has(.od-dialog:modal) {
   cursor: pointer;
 }
 
-.od-calendar-more:hover {
+.od-calendar-more:hover,
+.od-inbox-group-more:hover {
   background: var(--od-color-hover);
   color: var(--od-color-foreground);
 }
