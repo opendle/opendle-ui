@@ -289,6 +289,21 @@ try {
           "true",
         );
         await page.getByText("11 / 60").waitFor();
+
+        // The arrow keys move the focus between the inbox messages.
+        const inbox = page.getByRole("navigation", { name: "Inbox" });
+        const focusedRow = () =>
+          inbox.evaluate((list) =>
+            [...list.querySelectorAll(".od-inbox-row")].indexOf(
+              document.activeElement,
+            ),
+          );
+        await inbox.locator(".od-inbox-row").first().focus();
+        await page.keyboard.press("ArrowUp");
+        assert.equal(await focusedRow(), 0);
+        await page.keyboard.press("ArrowDown");
+        assert.equal(await focusedRow(), 1);
+        await box.focus();
         const send = page.locator(".od-reply-send");
         assert.equal(
           await send.isDisabled(),

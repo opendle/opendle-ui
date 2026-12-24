@@ -592,7 +592,7 @@ test("the emoji grid has a broad list without duplicates", () => {
   assert.equal(emoji[0], "🧡");
 });
 
-test("InboxList keeps host groups with post cards and indented comments", () => {
+test("InboxList keeps host groups under the post of each group", () => {
   const item = (id, network) => ({
     id,
     network,

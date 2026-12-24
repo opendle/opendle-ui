@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import type { KeyboardEvent, MouseEvent } from "react";
 
 import { Avatar } from "./Avatar.js";
 import { classes } from "./classes.js";
@@ -54,6 +54,20 @@ export interface InboxListProps {
   readonly className?: string;
 }
 
+/** The up and down arrow keys move the focus between the messages. */
+function moveFocus(event: KeyboardEvent<HTMLAnchorElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+  if (step === 0) return;
+  event.preventDefault();
+  const rows = [
+    ...(event.currentTarget
+      .closest(".od-inbox")
+      ?.querySelectorAll<HTMLAnchorElement>(".od-inbox-row") ?? []),
+  ];
+  rows[rows.indexOf(event.currentTarget) + step]?.focus();
+}
+
 interface InboxRowProps {
   readonly item: InboxEntry;
   readonly selectedId: string | null;
@@ -75,6 +89,7 @@ function InboxRow({
       onClick={(event) => {
         onOpen?.(item, event);
       }}
+      onKeyDown={moveFocus}
     >
       <span className="od-inbox-avatar">
         <Avatar name={item.authorName} src={item.avatarUrl} />
@@ -129,9 +144,6 @@ export function InboxList({
             if (first === undefined) return null;
             const title = group.title ?? "";
             const hasHeader = title !== "" || Boolean(group.thumbnailUrl);
-            const networks = [
-              ...new Set(group.items.map((item) => item.network)),
-            ];
             const more =
               group.onLoadMore === undefined ? null : (
                 <button
@@ -160,16 +172,12 @@ export function InboxList({
                       onClick={(event) => {
                         onOpen?.(first, event);
                       }}
+                      title={title}
                     >
                       {group.thumbnailUrl ? (
                         <img alt="" loading="lazy" src={group.thumbnailUrl} />
                       ) : null}
                       <span className="od-inbox-group-title">{title}</span>
-                      <span className="od-inbox-group-networks">
-                        {networks.map((network) => (
-                          <NetworkIcon key={network} network={network} />
-                        ))}
-                      </span>
                     </a>
                     <div className="od-inbox-group-comments">
                       {group.items.map((item) => (

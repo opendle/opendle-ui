@@ -1,82 +1,63 @@
-.od-inbox-group {
-  padding: 12px;
+/*
+ * Inbox groups: one flat section for each post. The post stays at the top of
+ * the list while its messages scroll. A host with a bar above the list sets
+ * --od-inbox-sticky-top.
+ */
+
+.od-inbox:has(> .od-inbox-group) {
+  padding: 0;
 }
 
-.od-inbox-group > .od-inbox-row {
-  padding: 10px;
+.od-inbox-group {
+  padding: 6px 8px 8px;
 }
 
 .od-inbox-group + .od-inbox-group {
   border-top: 1px solid var(--od-color-border);
 }
 
+.od-inbox-group .od-inbox-row {
+  scroll-margin-block: calc(var(--od-inbox-sticky-top, 0px) + 46px) 12px;
+}
+
+.od-inbox-group .od-inbox-row:focus-visible,
+.od-inbox-group-post:focus-visible {
+  outline-offset: -2px;
+}
+
 .od-inbox-group-post {
+  position: sticky;
+  z-index: 1;
+  top: var(--od-inbox-sticky-top, 0);
   display: flex;
   min-width: 0;
+  min-height: 40px;
   align-items: center;
   gap: 10px;
-  padding: 10px;
-  border: 1px solid var(--od-color-border);
-  border-radius: var(--od-radius-md);
-  background: var(--od-color-sunken);
-  color: var(--od-color-foreground);
+  margin: -6px -8px 0;
+  padding: 6px 20px 4px;
+  background: var(--od-color-surface);
+  color: var(--od-color-muted-strong);
 }
 
 .od-inbox-group-post:hover {
-  background: var(--od-color-hover);
+  color: var(--od-color-foreground);
 }
 
 .od-inbox-group-post > img {
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   flex: none;
   border-radius: var(--od-radius-sm);
   object-fit: cover;
 }
 
 .od-inbox-group-title {
-  display: -webkit-box;
   min-width: 0;
   flex: 1;
   overflow: hidden;
   font-size: 0.8125rem;
   font-weight: 600;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.od-inbox-group-networks {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px;
-  max-width: 72px;
-}
-
-.od-inbox-group-networks > .od-network {
-  --od-network-size: 14px;
-}
-
-.od-inbox-group-comments {
-  margin: 8px 0 0 10px;
-  padding-left: 6px;
-  border-left: 1px solid var(--od-color-border-strong);
-}
-
-.od-inbox-group-comments .od-inbox-row {
-  position: relative;
-  padding-inline: 8px;
-  border-radius: var(--od-radius-md);
-}
-
-/* The group line takes the brand colour next to the selected row. */
-.od-inbox-group-comments .od-inbox-row[aria-current="true"]::before {
-  position: absolute;
-  inset-block: 6px;
-  left: -8px;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--od-color-brand);
-  content: "";
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
