@@ -806,7 +806,7 @@ export function StackedBarChart({
   return (
     <figure className={classes("od-chart", className)}>
       <div className="od-chart-plot" ref={measure}>
-        {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions, react-doctor/no-noninteractive-tabindex, react-doctor/no-static-element-interactions -- The plot is one keyboard stop with the role img, or button when the days are selectable: the arrow keys move the day, as a pointer does. */}
+        {/* react-doctor-disable-next-line react-doctor/no-noninteractive-element-interactions, react-doctor/no-noninteractive-tabindex, react-doctor/no-static-element-interactions -- The plot is one keyboard stop with the role img, or application when the days are selectable: the arrow keys move the day, as a pointer does. */}
         <svg
           aria-describedby={selectable ? descriptionId : undefined}
           aria-label={label}
@@ -832,7 +832,7 @@ export function StackedBarChart({
             selection.pointerMove(event);
           }}
           onPointerUp={selectable ? selection.pointerUp : undefined}
-          role={selectable ? "button" : "img"}
+          role={selectable ? "application" : "img"}
           tabIndex={0}
           viewBox={`0 0 ${String(width)} ${String(height)}`}
         >

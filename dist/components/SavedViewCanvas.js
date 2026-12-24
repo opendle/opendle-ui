@@ -163,7 +163,7 @@ export function SavedViewCanvas(props) {
                             : link.direction === "b_to_a"
                                 ? "B → A"
                                 : "A ↔ B";
-                        return (_jsx(GraphEdge, { "aria-label": `Open ${link.displayTitle}`, onSelect: onSelect
+                        return (_jsx(GraphEdge, { "aria-label": `Open ${link.displayTitle}, ${directionLabel}`, onSelect: onSelect
                                 ? () => {
                                     onSelect(link);
                                 }
@@ -172,11 +172,12 @@ export function SavedViewCanvas(props) {
                     const position = positionByKey.get(object.key);
                     if (!position)
                         return null;
+                    const nodeText = `${object.type} ${object.displayTitle} ${object.key}`;
                     return (_jsx(GraphNode, { "aria-label": onPositionChange
-                            ? `${object.displayTitle}. Drag it or use arrow keys to move it.`
+                            ? `${nodeText}. Drag it or use arrow keys to move it.`
                             : onSelect
-                                ? `Open ${object.displayTitle}`
-                                : object.displayTitle, disabled: !onSelect && !onPositionChange, eyebrow: object.type, meta: object.key, onClick: onSelect
+                                ? `Open ${nodeText}`
+                                : nodeText, disabled: !onSelect && !onPositionChange, eyebrow: object.type, meta: object.key, onClick: onSelect
                             ? () => {
                                 if (suppressClick.current === object.key) {
                                     suppressClick.current = null;

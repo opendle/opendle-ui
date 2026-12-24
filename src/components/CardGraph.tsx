@@ -1998,6 +1998,7 @@ export function CardGraph({
     [searchInputId, searchLabel, searchQuery, toolbarActions, toolbarLeading],
   );
 
+  const draggedNodes = new Set(draggingNodeIds);
   return (
     <GraphWorkspace
       aria-label={ariaLabel}
@@ -2059,7 +2060,7 @@ export function CardGraph({
                   cardWidth={cardWidth}
                   connectedItemKeys={connectedItemKeys}
                   isDimmed={isDimmedBySelection || isDimmedBySearch}
-                  isDragging={draggingNodeIds.includes(node.id)}
+                  isDragging={draggedNodes.has(node.id)}
                   isSelected={shownNodeIds.has(node.id)}
                   key={node.id}
                   matchedItems={searchMatches?.matchedItems ?? null}

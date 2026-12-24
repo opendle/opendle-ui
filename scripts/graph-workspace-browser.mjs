@@ -180,7 +180,7 @@ function Fixture() {
             <GraphEdges aria-label="Ontology graph relationships" height={420} width={720}>
               <GraphEdge dashed directed path="M 168 136 L 420 280" />
               <GraphBundledLink
-                aria-label="Employment connects Company and Person"
+                aria-label="A Employment B connects Company and Person"
                 junctionX={360}
                 junctionY={180}
                 label="Employment"
@@ -276,7 +276,7 @@ function Fixture() {
                 returnFocusRef.current = event.currentTarget;
                 setInspector("ref-only-a");
               }}
-              title="Ref-only A"
+              title="Ref-only service A"
               x={40}
               y={220}
             />
@@ -286,7 +286,7 @@ function Fixture() {
                 returnFocusRef.current = event.currentTarget;
                 setInspector("ref-only-b");
               }}
-              title="Ref-only B"
+              title="Ref-only service B"
               x={280}
               y={220}
             />
@@ -1037,7 +1037,7 @@ try {
   );
 
   const bundledLink = desktop.getByRole("button", {
-    name: "Employment connects Company and Person",
+    name: "A Employment B connects Company and Person",
   });
   await bundledLink.focus();
   await desktop.keyboard.press("Enter");

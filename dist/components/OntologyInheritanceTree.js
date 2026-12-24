@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useId } from "react";
 import { ONTOLOGY_TYPE_LIMIT, assertApiName, assertBoundedItems, assertIdentifier, assertTextMaximum, assertUniqueIdentifiers, } from "../OntologyExplorerContract.js";
 import { layoutLayeredDirectedGraph, treeEdgePath } from "../GraphLayout.js";
@@ -47,13 +47,13 @@ export function OntologyInheritanceTree({ className, definitions, description, e
                                     const relationship = definition.parentTypes.length === 0
                                         ? "Root type"
                                         : `Parents: ${definition.parentTypes.join(", ")}`;
-                                    return (_jsx(GraphNode, { "aria-label": onSelect
-                                            ? `Open ${definition.title}. ${relationship}`
-                                            : `${definition.title}. ${relationship}`, disabled: !onSelect, eyebrow: definition.deprecated
-                                            ? "Deprecated type"
-                                            : definition.inherited
-                                                ? "Inherited type"
-                                                : "Local type", meta: definition.apiName, onClick: onSelect
+                                    const origin = definition.deprecated
+                                        ? "Deprecated type"
+                                        : definition.inherited
+                                            ? "Inherited type"
+                                            : "Local type";
+                                    const nodeText = `${origin} ${definition.title} ${definition.apiName}. ${relationship}`;
+                                    return (_jsx(GraphNode, { "aria-label": onSelect ? `Open ${nodeText}` : nodeText, disabled: !onSelect, eyebrow: origin, meta: definition.apiName, onClick: onSelect
                                             ? () => {
                                                 onSelect(definition);
                                             }

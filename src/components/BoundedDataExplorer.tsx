@@ -93,7 +93,6 @@ export function BoundedDataExplorer({
                   <th scope="row">
                     {onSelect ? (
                       <button
-                        aria-label={openLabel(item)}
                         aria-pressed={item.key === selectedKey}
                         className="od-data-explorer-open"
                         onClick={() => {
@@ -101,7 +100,10 @@ export function BoundedDataExplorer({
                         }}
                         type="button"
                       >
-                        <strong>{item.displayTitle}</strong>
+                        <span className="od-visually-hidden">
+                          {openLabel(item)}{" "}
+                        </span>
+                        <strong aria-hidden="true">{item.displayTitle}</strong>
                         <span>{item.key}</span>
                       </button>
                     ) : (

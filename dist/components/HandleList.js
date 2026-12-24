@@ -1,4 +1,4 @@
-import { jsxs as _jsxs, jsx as _jsx } from "react/jsx-runtime";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { classes } from "./classes.js";
 import { profileUrl } from "./networks.js";
 /** The handles without `@`, each one time in any case. */

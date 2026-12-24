@@ -141,13 +141,10 @@ test("AccountMenu names its count and shows the detail of an item", () => {
     count: 2,
     countLabel: "2 invitations",
   });
-  assert.match(
-    markup,
-    /aria-label="Switch workspace: Studio \(2 invitations\)"/,
-  );
+  assert.match(markup, />Switch workspace: Studio \(2 invitations\)</);
   assert.match(markup, /<span aria-hidden="true" class="od-count">2<\/span>/);
   const without = render(AccountMenu, props);
-  assert.match(without, /aria-label="Switch workspace: Studio"/);
+  assert.match(without, />Switch workspace: Studio</);
   assert.doesNotMatch(without, /od-count/);
 });
 

@@ -166,7 +166,6 @@ export function AccountMenu({
       ref={rootRef}
     >
       <button
-        aria-label={accessibleName}
         aria-controls={open ? menuId : undefined}
         aria-expanded={open}
         aria-haspopup="menu"
@@ -179,8 +178,13 @@ export function AccountMenu({
         type="button"
       >
         {avatar}
+        {accessibleName === undefined ? null : (
+          <span className="od-visually-hidden">{accessibleName}</span>
+        )}
         <span className="od-navigation-label">
-          <strong>{name}</strong>
+          <strong aria-hidden={label?.includes(name) ? true : undefined}>
+            {name}
+          </strong>
           {detail === undefined ? null : <small>{detail}</small>}
         </span>
         {count > 0 ? (

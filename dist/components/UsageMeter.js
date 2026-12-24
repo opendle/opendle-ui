@@ -1,4 +1,4 @@
-import { jsx as _jsx, Fragment as _Fragment, jsxs as _jsxs } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { classes } from "./classes.js";
 /** The share of the limit from which the meter shows a warning. */
 const highShare = 0.8;
@@ -24,7 +24,11 @@ function levelOf(used, limit) {
  * limit the meter shows a warning; at the limit it shows that it is full.
  */
 export function UsageMeter({ className, formatValue = defaultFormat, items, label, labels, legend = true, limit = null, }) {
-    const text = { ...defaultLabels, ...labels };
+    const text = {
+        of: labels?.of ?? defaultLabels.of,
+        free: labels?.free ?? defaultLabels.free,
+        full: labels?.full ?? defaultLabels.full,
+    };
     const used = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
     const scale = Math.max(used, limit ?? 0);
     const level = levelOf(used, limit);

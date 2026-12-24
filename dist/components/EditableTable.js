@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useEffect, useId, useRef, useState, } from "react";
 import { ConfirmationDialog, } from "./ConfirmationDialog.js";
 import { DataTable, } from "./DataTable.js";
@@ -18,9 +18,13 @@ export function EditableTable({ ariaLabel, cancelLabel = "Cancel", className, co
     const rowIds = rows.map((row) => row.id);
     const rowSignature = JSON.stringify(rowIds);
     const rowCreateSignature = JSON.stringify(rows.map((row) => [row.id, Boolean(row.isNew)]));
-    const previousRowIdsRef = useRef(new Set(rowIds));
+    const [firstRows] = useState(() => ({
+        ids: new Set(rowIds),
+        versions: new Map(rowIds.map((rowId) => [rowId, 0])),
+    }));
+    const previousRowIdsRef = useRef(firstRows.ids);
     const previousRowOrderRef = useRef(rowIds);
-    const rowLifecycleVersionsRef = useRef(new Map(rowIds.map((rowId) => [rowId, 0])));
+    const rowLifecycleVersionsRef = useRef(firstRows.versions);
     const pendingCreatedFocusRef = useRef(null);
     const pendingDeletedFocusRef = useRef(null);
     const [messages, setMessages] = useState(EMPTY_MESSAGES);
@@ -360,10 +364,12 @@ export function EditableTable({ ariaLabel, cancelLabel = "Cancel", className, co
                         !context.pending &&
                         columnIndex === 0 &&
                         onEdit &&
-                        !row.locked ? (_jsx("button", { "aria-label": `${editLabel} ${row.label}`, className: "od-editable-table-read-control", "data-data-table-control": "edit", onClick: () => {
+                        !row.locked ? (_jsxs("button", { className: "od-editable-table-read-control", "data-data-table-control": "edit", onClick: () => {
                             setMessage(row.id, null);
                             onEdit(row.id);
-                        }, type: "button", children: content })) : (content), columnIndex === 0 ? (_jsx(EditableRowMessages, { error: context.error, errorId: context.errorId, messageId: context.messageId, stale: context.stale, validation: context.validation, validationId: context.validationId })) : null] }));
+                        }, type: "button", children: [_jsx("span", { className: "od-visually-hidden", children: content === row.label
+                                    ? `${editLabel} `
+                                    : `${editLabel} ${row.label} ` }), _jsx("span", { children: content })] })) : (content), columnIndex === 0 ? (_jsx(EditableRowMessages, { error: context.error, errorId: context.errorId, messageId: context.messageId, stale: context.stale, validation: context.validation, validationId: context.validationId })) : null] }));
         },
     }));
     const actions = [

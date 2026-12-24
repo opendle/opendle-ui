@@ -469,7 +469,7 @@ try {
         assert.equal(await second.inputValue(), "fail");
 
         // Like where the network permits it, ignore and restore.
-        const likes = page.getByRole("button", { name: "Like", exact: true });
+        const likes = page.getByRole("button", { name: /^Like(, \d+)?$/ });
         assert.equal(await likes.count(), 3);
         await likes.nth(1).click();
         assert.equal(await likes.nth(1).getAttribute("aria-pressed"), "true");
@@ -497,7 +497,9 @@ try {
         );
 
         // The chart: a pointer or the arrow keys give the values of one day.
-        const chart = page.getByRole("button", { name: "Views by channel" });
+        const chart = page.getByRole("application", {
+          name: "Views by channel",
+        });
         const figure = page.locator("figure.od-chart").first();
         await chart.scrollIntoViewIfNeeded();
         assert.equal(
@@ -578,7 +580,7 @@ try {
         await checkDaySelection({ chart, figure, name, page, plot, tip });
 
         // A level that continues is a stacked area, with the same marks.
-        const followers = page.getByRole("button", {
+        const followers = page.getByRole("application", {
           name: "Followers by channel",
         });
         const followersFigure = page.locator("figure.od-chart", {
@@ -790,7 +792,7 @@ try {
   });
   const page = await context.newPage();
   await page.goto(pageUrl);
-  const chart = page.getByRole("button", { name: "Views by channel" });
+  const chart = page.getByRole("application", { name: "Views by channel" });
   await chart.scrollIntoViewIfNeeded();
   const box = await chart.boundingBox();
   const x = (day) => dayX(box, day);

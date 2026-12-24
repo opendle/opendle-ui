@@ -120,21 +120,17 @@ export function OntologyInheritanceTree({
                   definition.parentTypes.length === 0
                     ? "Root type"
                     : `Parents: ${definition.parentTypes.join(", ")}`;
+                const origin = definition.deprecated
+                  ? "Deprecated type"
+                  : definition.inherited
+                    ? "Inherited type"
+                    : "Local type";
+                const nodeText = `${origin} ${definition.title} ${definition.apiName}. ${relationship}`;
                 return (
                   <GraphNode
-                    aria-label={
-                      onSelect
-                        ? `Open ${definition.title}. ${relationship}`
-                        : `${definition.title}. ${relationship}`
-                    }
+                    aria-label={onSelect ? `Open ${nodeText}` : nodeText}
                     disabled={!onSelect}
-                    eyebrow={
-                      definition.deprecated
-                        ? "Deprecated type"
-                        : definition.inherited
-                          ? "Inherited type"
-                          : "Local type"
-                    }
+                    eyebrow={origin}
                     key={definition.apiName}
                     meta={definition.apiName}
                     onClick={

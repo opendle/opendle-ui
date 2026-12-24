@@ -132,7 +132,8 @@ const statePriority: readonly CalendarItemState[] = [
 export function urgentState(
   states: readonly CalendarItemState[],
 ): CalendarItemState {
-  return statePriority.find((state) => states.includes(state)) ?? "scheduled";
+  const present = new Set(states);
+  return statePriority.find((state) => present.has(state)) ?? "scheduled";
 }
 
 /** The state of an entry: the most urgent state of its networks. */

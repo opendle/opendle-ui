@@ -107,7 +107,7 @@ test("the month view groups one entry with a badge for each network", () => {
   assert.equal(markup.match(/class="od-calendar-item"/g).length, 2);
   assert.match(
     markup,
-    /aria-label="18:30, Take Me With You, Failed" class="od-calendar-item" data-layout="card" data-state="failed"/,
+    /class="od-calendar-item" data-layout="card" data-state="failed"[^>]*><span class="od-visually-hidden">18:30, Take Me With You, Failed</,
   );
   assert.match(markup, /data-state="failed"[^>]*data-network="pinterest"/);
   // The marks are in the first line with the time. A post with media has a
@@ -200,7 +200,7 @@ test("an entry shows its comments and like with their most urgent state", () => 
   });
   assert.match(
     markup,
-    /aria-label="15:00, Low Tide, Scheduled, Comments: Failed, Like: Scheduled"/,
+    /od-visually-hidden">15:00, Low Tide, Scheduled, Comments: Failed, Like: Scheduled</,
   );
   // A cancelled comment does not count.
   assert.match(

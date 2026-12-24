@@ -358,7 +358,7 @@ export function MediaLightbox({
               {kind === "image" ? (
                 <img alt={imageAlt} key={source} src={source} />
               ) : kind === "video" ? (
-                // react-doctor-disable-next-line react-doctor/media-has-caption -- The host gives no WebVTT caption track for its media.
+                // react-doctor-disable-next-line react-doctor/media-has-caption, react-doctor/no-autoplay-without-muted -- The host gives no WebVTT caption track for its media. The user opened this video to play it.
                 <video
                   aria-label={title}
                   autoPlay

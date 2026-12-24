@@ -18,6 +18,7 @@ export function useSessionAction(action, errorMessage) {
         catch (error) {
             setFailure(errorMessage(error));
             inFlight.current = false;
+            // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- A successful action leaves the page, so it stays pending.
             setPending(false);
         }
     }, [action, errorMessage]);

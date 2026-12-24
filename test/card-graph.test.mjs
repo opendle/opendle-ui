@@ -198,7 +198,7 @@ test("CardGraph SSR renders a labelled zoom dock with wheel and double-click zoo
       new RegExp(`aria-label="${label}"[^>]*data-tooltip="${label}"`),
     );
   }
-  assert.match(html, /aria-label="Reset zoom \(100%\)"/);
+  assert.match(html, /aria-label="Reset zoom: 100%"/);
   assert.match(
     html,
     /<label class="od-visually-hidden"[^>]*>Filter assets<\/label>/,

@@ -412,6 +412,7 @@ function YamlEditorStatus({
           className="od-yaml-editor-diagnostics"
         >
           {diagnostics.map((diagnostic, index) => (
+            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- Two diagnostics can be equal, and an item has no state.
             <li
               key={`${String(diagnostic.from)}-${String(diagnostic.to ?? diagnostic.from)}-${diagnostic.severity}-${diagnostic.message}-${String(index)}`}
             >

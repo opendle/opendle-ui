@@ -297,7 +297,7 @@ test("saved view canvas renders only internal links and finite positions", () =>
   assert.match(markup, /class="od-graph-workspace od-saved-view-canvas"/);
   assert.match(markup, /Saved view with 2 objects and 1 links/);
   assert.match(markup, /Drag it or use arrow keys to move it/);
-  assert.match(markup, /aria-label="Open Project owner"/);
+  assert.match(markup, /aria-label="Open Project owner, [^"]+"/);
   assert.match(markup, /A → B/);
 
   assert.deepEqual(
@@ -457,7 +457,10 @@ test("metadata and file views render bounded contract metadata and transfer stat
       title: "Metadata bags",
     }),
   );
-  assert.match(bags, /Open metadata bag Field report/);
+  assert.match(
+    bags,
+    /Open metadata bag <\/span><span class="od-metadata-bag-title"><strong>Field report/,
+  );
   assert.match(bags, /48.85, 2.35/);
 
   const files = renderToStaticMarkup(

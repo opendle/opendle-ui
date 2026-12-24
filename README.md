@@ -1163,11 +1163,17 @@ the fixed release is younger than the 14-day release age. An expired entry
 fails. Host projects run `node_modules/@opendle/ui/scripts/audit-gate.mjs`
 with their own exception file.
 
-The CLI uses React Doctor `0.2.2` to avoid the vulnerable `deslop-js`
-dependency in `0.2.3`. The overrides keep the existing `oxlint` `1.76.0`
-engine and `oxlint-plugin-react-doctor` `0.2.3` rules. The exact `oxc-parser`
-and `oxc-resolver` dependencies supply the native bindings omitted by the
-CLI package. The gate checks these tools and rejects skipped checks.
+The gate checks the versions of React Doctor, its `oxlint` engine and its
+rules, and rejects skipped checks. Change the versions in
+`scripts/check-react-doctor-runtime.mjs` with each update of the CLI.
+`doctor.config.json` turns off `no-high-complexity-react-function`: it counts
+the branches of a component, and most large components here are one control
+with many options.
+
+TypeScript 7 (`@typescript/native`) builds the package and checks the types.
+`typescript-eslint` needs the TypeScript 6 API, so `typescript` is an alias of
+`@typescript/typescript6`. Remove the alias when `typescript-eslint` supports
+TypeScript 7.
 
 The `minimatch` override uses `11.0.9` to fix `GHSA-g3hv-75wg-m249` and
 `GHSA-cf2h-pxjq-68xw`. Remove it

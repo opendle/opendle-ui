@@ -118,12 +118,12 @@ export function ChangeTimeline({
               <li key={`${item.kind}:${identifier}`}>
                 {onSelect ? (
                   <button
-                    aria-label={`Open ${itemTitle(item)}`}
                     onClick={() => {
                       onSelect(item);
                     }}
                     type="button"
                   >
+                    <span className="od-visually-hidden">Open </span>
                     {content}
                   </button>
                 ) : (

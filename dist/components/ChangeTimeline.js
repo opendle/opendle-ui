@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useId } from "react";
 import { ONTOLOGY_PAGE_LIMIT, assertBoundedItems, assertIdentifier, assertTextMaximum, assertUniqueIdentifiers, validateOntologyMetadataBag, validateOntologyRecordSummary, } from "../OntologyExplorerContract.js";
 import { OntologyLabelList } from "./BoundedDataExplorer.js";
@@ -40,9 +40,9 @@ export function ChangeTimeline({ className, description, empty, items, nextPage,
                     const identifier = itemIdentifier(item);
                     const time = itemTime(item);
                     const content = (_jsxs(_Fragment, { children: [_jsx("span", { className: "od-change-timeline-mark" }), _jsxs("span", { className: "od-change-timeline-copy", children: [_jsx("span", { className: "od-change-timeline-kind", children: item.kind === "metadata_bag" ? "Metadata bag" : item.kind }), _jsx("strong", { children: itemTitle(item) }), _jsx("code", { children: identifier }), item.kind === "metadata_bag" ? null : (_jsx(OntologyLabelList, { labels: item.record.labels }))] }), time ? _jsx("time", { dateTime: time, children: time }) : null] }));
-                    return (_jsx("li", { children: onSelect ? (_jsx("button", { "aria-label": `Open ${itemTitle(item)}`, onClick: () => {
+                    return (_jsx("li", { children: onSelect ? (_jsxs("button", { onClick: () => {
                                 onSelect(item);
-                            }, type: "button", children: content })) : (_jsx("article", { children: content })) }, `${item.kind}:${identifier}`));
+                            }, type: "button", children: [_jsx("span", { className: "od-visually-hidden", children: "Open " }), content] })) : (_jsx("article", { children: content })) }, `${item.kind}:${identifier}`));
                 }) })), nextPage ? (_jsx("footer", { className: "od-change-timeline-pagination", children: nextPage })) : null] }));
 }
 //# sourceMappingURL=ChangeTimeline.js.map

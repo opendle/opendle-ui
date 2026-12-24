@@ -650,7 +650,7 @@ export function PostDetailDialog({
           .split(/\n+/)
           .filter((line) => line.trim() !== "")
           .map((line, index) => (
-            // react-doctor-disable-next-line react-doctor/no-array-index-key -- The lines of one text have no identity and no state.
+            // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- The lines of one text have no identity and no state.
             <p key={`${String(index)}:${line}`}>
               <LinkedText className="od-post-detail-link" text={line} />
             </p>

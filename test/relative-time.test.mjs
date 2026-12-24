@@ -110,7 +110,7 @@ test("CalendarEntry can show a relative time", () => {
       relative: true,
     }),
   );
-  assert.match(relative, /aria-label="Thu 2 Jan, 08:00, Low Tide/);
+  assert.match(relative, /od-visually-hidden">Thu 2 Jan, 08:00, Low Tide/);
   assert.match(relative, /<button [^>]*title="Thu 2 Jan, 08:00"/);
   assert.doesNotMatch(absolute, /<button [^>]*title=/);
   assert.match(relative, /title="Thu 2 Jan, 08:00">\d+ years ago<\/time>/);
@@ -144,7 +144,7 @@ test("CalendarEntry shows the progress of the send and names it", () => {
   );
   assert.match(
     markup,
-    /aria-label="08:00, Low Tide, Failed, 1 of 2 sent, 1 failed"/,
+    /od-visually-hidden">08:00, Low Tide, Failed, 1 of 2 sent, 1 failed</,
   );
   assert.match(markup, /class="od-calendar-item-sent">1 of 2 sent</);
   assert.match(markup, /class="od-calendar-item-failed">.*1 failed</);

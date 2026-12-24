@@ -298,7 +298,7 @@ test("StackedBarChart days are selectable only with onSelectDays", () => {
   assert.ok(id);
   assert.match(
     selectable,
-    /<svg [^>]*data-selectable="true"[^>]*role="button"/,
+    /<svg [^>]*data-selectable="true"[^>]*role="application"/,
   );
   // The description gives the period of the chart.
   assert.match(

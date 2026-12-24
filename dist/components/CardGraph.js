@@ -1069,6 +1069,7 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
     const highlighted = useMemo(() => highlightSelection(shownSelection, edges), [shownSelection, edges]);
     const connectedItemKeys = useMemo(() => connectedItemKeysOf(edges), [edges]);
     const toolbar = useMemo(() => (_jsx(CardGraphToolbarBar, { onSearchChange: setSearchQuery, searchInputId: searchInputId, searchLabel: searchLabel, searchQuery: searchQuery, toolbarActions: toolbarActions, toolbarLeading: toolbarLeading })), [searchInputId, searchLabel, searchQuery, toolbarActions, toolbarLeading]);
+    const draggedNodes = new Set(draggingNodeIds);
     return (_jsx(GraphWorkspace, { "aria-label": ariaLabel, className: classes("od-card-graph", className), fullPage: fullPage, inspector: inspector, onKeyDown: handleKeyDown, toolbar: toolbar, children: _jsxs("div", { className: "od-card-graph-stage", ref: stageRef, children: [nodes.length === 0 ? (_jsx(GraphEmptyState, { description: emptyDescription, icon: EMPTY_GRAPH_ICON, title: emptyTitle })) : (_jsxs(GraphViewport, { "aria-label": ariaLabel, canvasClassName: "od-card-graph-canvas", className: "od-card-graph-viewport", "data-animating": animateViewport ? "true" : "false", canvasHeight: canvasSize.height, canvasWidth: canvasSize.width, doubleClickZoom: true, onClick: (event) => {
                         if (consumeMarqueeClick())
                             return;
@@ -1079,7 +1080,7 @@ export function CardGraph({ "aria-label": ariaLabel, nodes, edges, cardWidth = C
                             const isDimmedBySelection = highlighted !== null && !highlighted.nodeIds.has(node.id);
                             const isDimmedBySearch = searchMatches !== null &&
                                 !searchMatches.matchedNodes.has(node.id);
-                            return (_jsx(CardGraphCard, { activeSelection: shownSelection, cardWidth: cardWidth, connectedItemKeys: connectedItemKeys, isDimmed: isDimmedBySelection || isDimmedBySearch, isDragging: draggingNodeIds.includes(node.id), isSelected: shownNodeIds.has(node.id), matchedItems: searchMatches?.matchedItems ?? null, node: node, ...(onLinkClick ? { onLinkClick } : {}), ...(onNodeDoubleClick
+                            return (_jsx(CardGraphCard, { activeSelection: shownSelection, cardWidth: cardWidth, connectedItemKeys: connectedItemKeys, isDimmed: isDimmedBySelection || isDimmedBySearch, isDragging: draggedNodes.has(node.id), isSelected: shownNodeIds.has(node.id), matchedItems: searchMatches?.matchedItems ?? null, node: node, ...(onLinkClick ? { onLinkClick } : {}), ...(onNodeDoubleClick
                                     ? { onDoubleClick: onNodeDoubleClick }
                                     : {}), onPointerDown: handleCardPointerDown, onPointerEnd: handleCardPointerEnd, onPointerMove: handleCardPointerMove, onRegisterElement: registerCardElement, onSelect: selectInGraph, position: positions[node.id] ?? { x: 0, y: 0 } }, node.id));
                         }), onNodeExpand

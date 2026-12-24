@@ -67,7 +67,11 @@ export function UsageMeter({
   legend = true,
   limit = null,
 }: UsageMeterProps) {
-  const text = { ...defaultLabels, ...labels };
+  const text = {
+    of: labels?.of ?? defaultLabels.of,
+    free: labels?.free ?? defaultLabels.free,
+    full: labels?.full ?? defaultLabels.full,
+  };
   const used = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
   const scale = Math.max(used, limit ?? 0);
   const level = levelOf(used, limit);

@@ -80,12 +80,12 @@ function tagChoices(
     (tag) => !taken.has(tagKey(tag, prefix)),
   );
   const starts = offered.filter((tag) => tagKey(tag, prefix).startsWith(query));
-  const contains = offered.filter(
-    (tag) =>
-      !starts.includes(tag) &&
-      (tagKey(tag, prefix).includes(query) ||
-        (details?.[tag] ?? "").toLowerCase().includes(query)),
-  );
+  const started = new Set(starts);
+  const contains = offered.filter((tag) => {
+    if (started.has(tag)) return false;
+    const searched = `${tagKey(tag, prefix)}\n${(details?.[tag] ?? "").toLowerCase()}`;
+    return searched.includes(query);
+  });
   const found = [...starts, ...contains];
   const creates =
     query !== "" &&

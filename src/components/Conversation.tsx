@@ -216,7 +216,11 @@ export function Conversation({
                     {messageActions?.(message)}
                     {message.canLike && onLike !== undefined ? (
                       <button
-                        aria-label={labels.like}
+                        aria-label={
+                          message.likeCount === null || message.likeCount === 0
+                            ? labels.like
+                            : `${labels.like}, ${countFormat.format(message.likeCount)}`
+                        }
                         aria-pressed={message.liked}
                         className="od-message-action"
                         onClick={() => {

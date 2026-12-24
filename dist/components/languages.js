@@ -81,6 +81,16 @@ const languageTags = [
     "zh-Hant",
     "zu",
 ];
+const displayNames = new Map();
+/** The language names in one locale. An unknown locale tag throws. */
+function namesIn(locale) {
+    const known = displayNames.get(locale);
+    if (known !== undefined)
+        return known;
+    const names = new Intl.DisplayNames([locale], { type: "language" });
+    displayNames.set(locale, names);
+    return names;
+}
 function nameOf(names, tag) {
     try {
         return names.of(tag) ?? tag;
@@ -94,14 +104,14 @@ function nameOf(names, tag) {
  * the list does not have. `locale` is the language of the names.
  */
 export function languageOptions(extra = [], locale = "en") {
-    const names = new Intl.DisplayNames([locale], { type: "language" });
+    const names = namesIn(locale);
     return [...new Set([...languageTags, ...extra])]
         .filter((tag) => tag !== "")
         .map((value) => {
         const label = nameOf(names, value);
         let native = label;
         try {
-            native = nameOf(new Intl.DisplayNames([value], { type: "language" }), value);
+            native = nameOf(namesIn(value), value);
         }
         catch {
             // The runtime does not know the tag: the label is enough.

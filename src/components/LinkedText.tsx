@@ -16,7 +16,7 @@ export function LinkedText({ className, text }: LinkedTextProps): ReactNode {
       <a
         className={className}
         href={part.href}
-        // react-doctor-disable-next-line react-doctor/no-array-index-key -- The parts of one text have no identity and no state.
+        // react-doctor-disable-next-line react-doctor/no-array-index-as-key -- The parts of one text have no identity and no state.
         key={`${String(index)}:${part.href}`}
         rel="noreferrer"
         target="_blank"

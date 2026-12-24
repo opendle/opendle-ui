@@ -5,6 +5,7 @@ function classes(...values) {
 }
 function useFactsFit() {
     const factsRef = useRef(null);
+    // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- The cleanup disconnects both observers and removes each listener and frame.
     useLayoutEffect(() => {
         const facts = factsRef.current;
         if (!facts)

@@ -142,6 +142,7 @@ export interface GraphBundledLinkProps extends Omit<SVGAttributes<SVGGElement>, 
     readonly endpointBLabel?: string;
     readonly selected?: boolean;
     readonly onSelect: () => void;
+    /** Include the visible text in its order: endpoint A, label, endpoint B. */
     readonly "aria-label": string;
 }
 /** One selectable link junction with labelled endpoint A and B branches. */

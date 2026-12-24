@@ -27,6 +27,7 @@ function Fixture() {
   }, []);
   const endX = options.canvasWidth - 212*options.scale;
   const nodes = [{id:'start',x:20*options.scale,y:40*options.scale},{id:'end',x:endX,y:(options.long ? 360 : 190)*options.scale}];
+  const recordTitle = id => options.long && id === 'end' ? 'A long record name with spaces and an identifier '+ 'W'.repeat(40) : id === 'end' ? 'Selected record' : 'First record';
   const activate = (id, trigger) => {opener.current=trigger;setSelected(id);setOpen(true);};
   const reference = id => element => {
     if(element) controls.current.set(id,element); else controls.current.delete(id);
@@ -42,7 +43,7 @@ function Fixture() {
         <GraphViewport aria-label="Native viewport" canvasWidth={options.canvasWidth} canvasHeight={(options.long ? 1000 : 480)*options.scale} canvasAlignment={options.alignment} viewportContent={notice}
           viewport={options.controlled ? viewport : undefined} onViewportChange={setViewport}>
           <GraphEdges aria-hidden="true"><GraphEdge path={'M '+108*options.scale+' '+112*options.scale+' L '+(endX+88*options.scale)+' '+(options.long ? 360 : 190)*options.scale}/></GraphEdges>
-          {nodes.map(node => <GraphNode key={node.id} ref={reference(node.id)} data-control={node.id} aria-label={'Inspect '+node.id} x={node.x} y={node.y} title={options.long && node.id === 'end' ? 'A long record name with spaces and an identifier '+ 'W'.repeat(40) : node.id === 'end' ? 'Selected record' : 'First record'} selected={selected === node.id} onClick={event => activate(node.id,event.currentTarget)}/>)}
+          {nodes.map(node => <GraphNode key={node.id} ref={reference(node.id)} data-control={node.id} aria-label={'Inspect '+recordTitle(node.id)} x={node.x} y={node.y} title={recordTitle(node.id)} selected={selected === node.id} onClick={event => activate(node.id,event.currentTarget)}/>)}
           <GraphNodeAction onFocus={event => {selectedRef.current=event.currentTarget;setSelected('action');}} data-control="action" aria-label="Add related record" variant="text" x={Math.max(0,endX-120*options.scale)} y={(options.long ? 780 : 340)*options.scale} onClick={event => activate('action',event.currentTarget)}>Add related record</GraphNodeAction>
         </GraphViewport>
       </GraphWorkspace>

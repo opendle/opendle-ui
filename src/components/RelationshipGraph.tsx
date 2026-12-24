@@ -250,28 +250,6 @@ function searchValue(node: RelationshipGraphNode) {
   return [node.label, ...(node.searchText ?? [])].join(" ");
 }
 
-function nodeAccessibleName(
-  node: RelationshipGraphColumnItem,
-  column: RelationshipGraphColumn,
-  connectedLabels: readonly string[],
-  group?: RelationshipGraphGroup,
-) {
-  const state = node.state ?? "default";
-  const stateLabel = node.stateLabel ?? nodeStateLabels[state];
-  const relationship = connectedLabels.length
-    ? `Connected to ${connectedLabels.join(", ")}.`
-    : "No connected items.";
-  const groupLabel = group ? ` Nested in ${group.label}.` : "";
-  const tags = node.tags
-    ?.map(
-      (tag) =>
-        tag.description ??
-        (tag.direction ? `${tag.direction} ${tag.label}` : tag.label),
-    )
-    .join(". ");
-  return `${node.label}. ${column.label} column.${groupLabel} ${stateLabel}. ${relationship}${tags ? ` ${tags}.` : ""}`;
-}
-
 interface RelationshipGraphConnectedLabel {
   readonly id: string;
   readonly label: string;
@@ -321,9 +299,9 @@ function RelationshipGraphNodeControl({
   selectedId,
   related = false,
 }: RelationshipGraphNodeControlProps) {
-  const connectedLabels = connectedRelationships.map(({ label }) => label);
   const state = node.state ?? "default";
   const stateLabel = node.stateLabel ?? nodeStateLabels[state];
+  const stateShown = state !== "default" || node.stateLabel !== undefined;
   const active = activeNodeIds.has(node.id);
   const dimmed = activeNodeId !== null && !active;
   const directSearchMatch = directMatchIds.has(node.id);
@@ -338,7 +316,6 @@ function RelationshipGraphNodeControl({
   ) : null;
   const control = (
     <button
-      aria-label={nodeAccessibleName(node, column, connectedLabels, group)}
       aria-pressed={selectedId === node.id}
       className="od-relationship-graph-node"
       data-active={active}
@@ -398,9 +375,12 @@ function RelationshipGraphNodeControl({
             </span>
           ) : null}
         </span>
+        <span className="od-visually-hidden">
+          {`. ${column.label} column. ${group ? `Nested in ${group.label}. ` : ""}${stateShown ? "" : `${stateLabel}. `}`}
+        </span>
         {hasInteractiveTags ? null : tags}
 
-        {state !== "default" || node.stateLabel !== undefined ? (
+        {stateShown ? (
           <span className="od-relationship-graph-node-state">{stateLabel}</span>
         ) : null}
       </span>
@@ -418,12 +398,20 @@ function RelationshipGraphNodeControl({
         </span>
       ) : null}
       {connectedRelationships.length > 0 ? (
-        <span className="od-relationship-graph-node-relationships">
+        <span
+          aria-hidden="true"
+          className="od-relationship-graph-node-relationships"
+        >
           {connectedRelationships.map(({ id, label }) => (
             <span key={id}>{label}</span>
           ))}
         </span>
       ) : null}
+      <span className="od-visually-hidden">
+        {connectedRelationships.length > 0
+          ? ` Connected to ${connectedRelationships.map(({ label }) => label).join(", ")}.`
+          : " No connected items."}
+      </span>
     </button>
   );
   return node.actions === undefined && !hasInteractiveTags ? (

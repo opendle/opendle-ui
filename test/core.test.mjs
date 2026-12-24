@@ -484,9 +484,12 @@ test("workspace menus keep a labelled card trigger and detail", () => {
     sections: [],
   });
   assert.match(markup, /data-appearance="workspace"/);
-  assert.match(markup, /aria-label="Switch workspace: Music"/);
+  assert.match(markup, />Switch workspace: Music</);
   assert.match(markup, /aria-haspopup="menu"/);
-  assert.match(markup, /<strong>Music<\/strong><small>Workspace<\/small>/);
+  assert.match(
+    markup,
+    /<strong aria-hidden="true">Music<\/strong><small>Workspace<\/small>/,
+  );
 });
 
 test("the application shell places the workspace before navigation", () => {

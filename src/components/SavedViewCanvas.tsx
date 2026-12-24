@@ -313,7 +313,7 @@ export function SavedViewCanvas(props: SavedViewCanvasProps) {
                     : "A ↔ B";
               return (
                 <GraphEdge
-                  aria-label={`Open ${link.displayTitle}`}
+                  aria-label={`Open ${link.displayTitle}, ${directionLabel}`}
                   key={link.key}
                   onSelect={
                     onSelect
@@ -334,14 +334,15 @@ export function SavedViewCanvas(props: SavedViewCanvasProps) {
           {objects.map((object) => {
             const position = positionByKey.get(object.key);
             if (!position) return null;
+            const nodeText = `${object.type} ${object.displayTitle} ${object.key}`;
             return (
               <GraphNode
                 aria-label={
                   onPositionChange
-                    ? `${object.displayTitle}. Drag it or use arrow keys to move it.`
+                    ? `${nodeText}. Drag it or use arrow keys to move it.`
                     : onSelect
-                      ? `Open ${object.displayTitle}`
-                      : object.displayTitle
+                      ? `Open ${nodeText}`
+                      : nodeText
                 }
                 disabled={!onSelect && !onPositionChange}
                 eyebrow={object.type}

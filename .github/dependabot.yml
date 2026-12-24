@@ -7,6 +7,12 @@ updates:
     cooldown:
       default-days: 14
     versioning-strategy: increase
+    ignore:
+      # This alias is the TypeScript 6 API for typescript-eslint. The compiler
+      # is `@typescript/native`.
+      - dependency-name: typescript
+        versions:
+          - ">=7"
     groups:
       npm:
         applies-to: version-updates

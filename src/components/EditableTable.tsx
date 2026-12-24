@@ -204,11 +204,13 @@ export function EditableTable<TDraft>({
   const rowCreateSignature = JSON.stringify(
     rows.map((row) => [row.id, Boolean(row.isNew)]),
   );
-  const previousRowIdsRef = useRef(new Set(rowIds));
+  const [firstRows] = useState(() => ({
+    ids: new Set(rowIds),
+    versions: new Map(rowIds.map((rowId) => [rowId, 0])),
+  }));
+  const previousRowIdsRef = useRef(firstRows.ids);
   const previousRowOrderRef = useRef(rowIds);
-  const rowLifecycleVersionsRef = useRef(
-    new Map(rowIds.map((rowId) => [rowId, 0])),
-  );
+  const rowLifecycleVersionsRef = useRef(firstRows.versions);
   const pendingCreatedFocusRef = useRef<{
     readonly sourceRowId: string;
     readonly returnedRowId?: string;
@@ -628,7 +630,6 @@ export function EditableTable<TDraft>({
             onEdit &&
             !row.locked ? (
               <button
-                aria-label={`${editLabel} ${row.label}`}
                 className="od-editable-table-read-control"
                 data-data-table-control="edit"
                 onClick={() => {
@@ -637,7 +638,12 @@ export function EditableTable<TDraft>({
                 }}
                 type="button"
               >
-                {content}
+                <span className="od-visually-hidden">
+                  {content === row.label
+                    ? `${editLabel} `
+                    : `${editLabel} ${row.label} `}
+                </span>
+                <span>{content}</span>
               </button>
             ) : (
               content

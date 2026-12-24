@@ -38,11 +38,11 @@
   },
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
-    "format": "prettier --write src test styles scripts/*.mjs scripts/tests/fixtures/*.json eslint.config.mjs package.json react-doctor.config.json .github/dependabot.yml tsconfig.json tsconfig.build.json",
-    "format:check": "prettier --check src test styles scripts/*.mjs scripts/tests/fixtures/*.json eslint.config.mjs package.json react-doctor.config.json .github/dependabot.yml tsconfig.json tsconfig.build.json",
+    "format": "prettier --write src test styles scripts/*.mjs scripts/tests/fixtures/*.json eslint.config.mjs package.json doctor.config.json .github/dependabot.yml tsconfig.json tsconfig.build.json",
+    "format:check": "prettier --check src test styles scripts/*.mjs scripts/tests/fixtures/*.json eslint.config.mjs package.json doctor.config.json .github/dependabot.yml tsconfig.json tsconfig.build.json",
     "lint": "eslint src --max-warnings 0",
     "prepare": "npm run build",
-    "react-doctor": "react-doctor . --json --json-compact --full --fail-on none",
+    "react-doctor": "react-doctor . --json --json-compact --scope full --fail-on none",
     "security": "node scripts/audit-gate.mjs audit-exceptions.json",
     "test:browser": "npm run build && node scripts/form-controls-browser.mjs && node scripts/ontology-explorer-browser.mjs && node scripts/data-table-browser.mjs && node scripts/editable-table-browser.mjs && node scripts/graph-workspace-browser.mjs && node scripts/graph-edge-browser.mjs && node scripts/docked-panel-layout-browser.mjs && node scripts/relationship-graph-browser.mjs && node scripts/dialog-playground-browser.mjs && node scripts/popover-browser.mjs && node scripts/account-menu-browser.mjs && node scripts/avatar-upload-browser.mjs",
     "typecheck": "tsc --noEmit",
@@ -54,6 +54,7 @@
     "@playwright/test": "1.65.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@typescript/native": "npm:typescript@7.0.2",
     "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
@@ -63,14 +64,12 @@
     "react": "19.3.1",
     "react-doctor": "0.9.23",
     "react-dom": "19.3.1",
-    "typescript": "7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "typescript-eslint": "8.75.0"
   },
   "overrides": {
     "cross-spawn": "7.1.2",
-    "minimatch": "11.0.9",
-    "oxlint": "1.76.0",
-    "oxlint-plugin-react-doctor": "0.2.3"
+    "minimatch": "11.0.9"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

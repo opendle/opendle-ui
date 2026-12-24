@@ -27,5 +27,5 @@ export interface WorkspaceLinkGateProps {
  * button that continues in the current workspace. Links without the
  * parameter show the children at once.
  */
-export declare function WorkspaceLinkGate({ children, continueLabel, currentWorkspaceId, failedTitle, loading, loadingLabel, location, replace, select, title, workspaceIds, }: WorkspaceLinkGateProps): string | number | bigint | boolean | Iterable<ReactNode> | Promise<string | number | bigint | boolean | import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>> | import("react").ReactPortal | Iterable<ReactNode> | null | undefined> | import("react").JSX.Element | null | undefined;
+export declare function WorkspaceLinkGate({ children, continueLabel, currentWorkspaceId, failedTitle, loading, loadingLabel, location, replace, select, title, workspaceIds, }: WorkspaceLinkGateProps): string | number | bigint | boolean | import("react").JSX.Element | Iterable<ReactNode> | Promise<string | number | bigint | boolean | Iterable<ReactNode> | import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>> | import("react").ReactPortal | null | undefined> | null | undefined;
 //# sourceMappingURL=WorkspaceLinkGate.d.ts.map

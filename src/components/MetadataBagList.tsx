@@ -99,13 +99,15 @@ export function MetadataBagList({
               <li data-selected={selectedId === bag.id} key={bag.id}>
                 {onSelect ? (
                   <button
-                    aria-label={`Open metadata bag ${bag.source === undefined || bag.source === "" ? bag.id : bag.source}`}
                     aria-pressed={selectedId === bag.id}
                     onClick={() => {
                       onSelect(bag);
                     }}
                     type="button"
                   >
+                    <span className="od-visually-hidden">
+                      Open metadata bag{" "}
+                    </span>
                     {content}
                   </button>
                 ) : (

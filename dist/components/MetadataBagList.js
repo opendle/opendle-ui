@@ -1,4 +1,4 @@
-import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useId } from "react";
 import { ONTOLOGY_PAGE_LIMIT, assertBoundedItems, assertUniqueIdentifiers, validateOntologyMetadataBag, } from "../OntologyExplorerContract.js";
 function bagContext(bag) {
@@ -33,9 +33,9 @@ export function MetadataBagList({ bags, className, description, empty, nextPage,
                     const content = (_jsxs(_Fragment, { children: [_jsxs("span", { className: "od-metadata-bag-title", children: [_jsx("strong", { children: bag.source === undefined || bag.source === ""
                                             ? bag.id
                                             : bag.source }), _jsx("code", { children: bag.id })] }), _jsx("dl", { children: context.map(([label, value]) => (_jsxs("div", { children: [_jsx("dt", { children: label }), _jsx("dd", { children: value })] }, label))) })] }));
-                    return (_jsx("li", { "data-selected": selectedId === bag.id, children: onSelect ? (_jsx("button", { "aria-label": `Open metadata bag ${bag.source === undefined || bag.source === "" ? bag.id : bag.source}`, "aria-pressed": selectedId === bag.id, onClick: () => {
+                    return (_jsx("li", { "data-selected": selectedId === bag.id, children: onSelect ? (_jsxs("button", { "aria-pressed": selectedId === bag.id, onClick: () => {
                                 onSelect(bag);
-                            }, type: "button", children: content })) : (_jsx("article", { children: content })) }, bag.id));
+                            }, type: "button", children: [_jsxs("span", { className: "od-visually-hidden", children: ["Open metadata bag", " "] }), content] })) : (_jsx("article", { children: content })) }, bag.id));
                 }) })), nextPage ? (_jsx("footer", { className: "od-metadata-bags-pagination", children: nextPage })) : null] }));
 }
 //# sourceMappingURL=MetadataBagList.js.map

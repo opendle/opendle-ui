@@ -303,7 +303,7 @@ export function GraphViewportControls({
       {zoomText !== null ? (
         onZoomReset ? (
           <button
-            aria-label={`${zoomResetLabel} (${zoomText})`}
+            aria-label={`${zoomResetLabel}: ${zoomText}`}
             className="od-graph-viewport-zoom-level"
             data-tooltip={compact ? zoomResetLabel : undefined}
             onClick={onZoomReset}
@@ -1129,8 +1129,8 @@ export function GraphNode({
       <span className="od-graph-node-copy">
         {eyebrow ? (
           <span className="od-graph-node-eyebrow">{eyebrow}</span>
-        ) : null}
-        <strong className="od-graph-node-title">{title}</strong>
+        ) : null}{" "}
+        <strong className="od-graph-node-title">{title}</strong>{" "}
         {meta ? <span className="od-graph-node-meta">{meta}</span> : null}
       </span>
     </button>
@@ -1309,6 +1309,7 @@ export interface GraphBundledLinkProps extends Omit<
   readonly endpointBLabel?: string;
   readonly selected?: boolean;
   readonly onSelect: () => void;
+  /** Include the visible text in its order: endpoint A, label, endpoint B. */
   readonly "aria-label": string;
 }
 
@@ -1366,10 +1367,10 @@ export function GraphBundledLink({
         <rect height="40" rx="8" width="112" x="-56" y="-20" />
         <text className="od-graph-bundled-link-endpoint" x="-45" y="4">
           {endpointALabel}
-        </text>
+        </text>{" "}
         <text className="od-graph-bundled-link-label" x="0" y="4">
           {label}
-        </text>
+        </text>{" "}
         <text className="od-graph-bundled-link-endpoint" x="45" y="4">
           {endpointBLabel}
         </text>
@@ -1580,6 +1581,7 @@ function useGraphInspectorMode(
     };
   }, [inspectorRef]);
 
+  // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- The cleanup disconnects both observers and removes the probe.
   useLayoutEffect(() => {
     const inspector = inspectorRef.current;
     const host = inspector?.parentElement?.closest<HTMLElement>(

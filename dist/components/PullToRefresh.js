@@ -65,6 +65,7 @@ function pageScrolled() {
 export function PullToRefresh() {
     const installed = useMediaQuery(INSTALLED_APP);
     const indicator = useRef(null);
+    // react-doctor-disable-next-line react-doctor/effect-needs-cleanup -- The cleanup clears the timer and removes each listener.
     useEffect(() => {
         const element = indicator.current;
         if (!installed || element === null)

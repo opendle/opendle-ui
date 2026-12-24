@@ -838,12 +838,9 @@ try {
       .count(),
     1,
   );
+  assert.match(await node(desktop, "target-a").textContent(), /Route invalid/);
   assert.match(
-    await node(desktop, "target-a").getAttribute("aria-label"),
-    /Route invalid/,
-  );
-  assert.match(
-    await node(desktop, "record-a").getAttribute("aria-label"),
+    await node(desktop, "record-a").textContent(),
     /first target route/,
   );
   assert.equal(

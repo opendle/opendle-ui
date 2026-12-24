@@ -182,13 +182,13 @@ export function ManagedFileList({
                 >
                   {onSelect ? (
                     <button
-                      aria-label={`Open ${file.name}`}
                       aria-pressed={selectedId === file.fileId}
                       onClick={() => {
                         onSelect(file);
                       }}
                       type="button"
                     >
+                      <span className="od-visually-hidden">Open </span>
                       {content}
                     </button>
                   ) : (

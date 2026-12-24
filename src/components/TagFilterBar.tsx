@@ -44,6 +44,8 @@ export function TagFilterBar({
   value,
 }: TagFilterBarProps) {
   if (channels.length === 0 && tags.length === 0) return null;
+  const selectedChannels = new Set(value.channels);
+  const selectedTags = new Set(value.tags);
   return (
     <fieldset
       aria-label={labels.filters}
@@ -58,7 +60,7 @@ export function TagFilterBar({
             {channels.map((channel) => (
               <button
                 aria-label={channel.label}
-                aria-pressed={value.channels.includes(channel.id)}
+                aria-pressed={selectedChannels.has(channel.id)}
                 className="od-tag-filter-channel"
                 key={channel.id}
                 onClick={() => {
@@ -90,7 +92,7 @@ export function TagFilterBar({
               onPressedChange={() => {
                 onChange({ ...value, tags: toggled(value.tags, tag) });
               }}
-              pressed={value.tags.includes(tag)}
+              pressed={selectedTags.has(tag)}
             >
               #{tag}
             </TagChip>

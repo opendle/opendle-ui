@@ -27,7 +27,7 @@ required_files=(
   "eslint.config.mjs"
   "package.json"
   "package-lock.json"
-  "react-doctor.config.json"
+  "doctor.config.json"
   ".github/dependabot.yml"
   "tsconfig.json"
   "tsconfig.build.json"
@@ -113,7 +113,7 @@ node --input-type=module -e "import('./dist/index.js').then((shared) => { for (c
 
 grep -qx "min-release-age=14" .npmrc
 grep -q 'OPENDLE_UI_DEPENDENCY_MIN_AGE_DAYS:-14' scripts/dependency-age-gate.sh
-jq -e . react-doctor.config.json >/dev/null
+jq -e . doctor.config.json >/dev/null
 test "$(grep -Fxc "      default-days: 14" .github/dependabot.yml)" -eq 2
 
 ./scripts/dependency-age-gate.sh check

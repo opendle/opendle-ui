@@ -110,22 +110,23 @@ export function CalendarEntry({
     item.color === undefined
       ? undefined
       : ({ "--od-calendar-item-color": item.color } as CSSProperties);
+  const name = [
+    date,
+    time,
+    item.title,
+    item.summary,
+    stateLabels[state],
+    item.progress?.sent,
+    item.progress?.failed,
+    ...marks.map(
+      (mark) => `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`,
+    ),
+    people,
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <button
-      aria-label={[
-        date,
-        time,
-        item.title,
-        stateLabels[state],
-        item.progress?.sent,
-        item.progress?.failed,
-        ...marks.map(
-          (mark) => `${followUpLabels[mark.kind]}: ${stateLabels[mark.state]}`,
-        ),
-        people,
-      ]
-        .filter(Boolean)
-        .join(", ")}
       className={classes("od-calendar-item", className)}
       data-layout={layout}
       data-state={state}
@@ -149,8 +150,9 @@ export function CalendarEntry({
       title={relative ? when : undefined}
       type="button"
     >
+      <span className="od-visually-hidden">{name}</span>
       <span className="od-calendar-item-bar" />
-      <span className="od-calendar-item-main">
+      <span aria-hidden="true" className="od-calendar-item-main">
         <span className="od-calendar-item-top">
           <span className="od-calendar-item-state" title={stateLabels[state]}>
             <Icon name={stateIcons[state]} size={13} />

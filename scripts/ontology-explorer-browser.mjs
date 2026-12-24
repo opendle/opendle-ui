@@ -275,7 +275,7 @@ try {
   assert.equal(await recordButton.getAttribute("aria-pressed"), "true");
 
   const graphNode = desktop.getByRole("button", {
-    name: "Shared explorer. Drag it or use arrow keys to move it.",
+    name: /Shared explorer .*Drag it or use arrow keys to move it/,
   });
   await graphNode.scrollIntoViewIfNeeded();
   await graphNode.focus();

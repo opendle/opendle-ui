@@ -66,30 +66,17 @@ function flattenRelationshipGraphColumn(column) {
 function searchValue(node) {
     return [node.label, ...(node.searchText ?? [])].join(" ");
 }
-function nodeAccessibleName(node, column, connectedLabels, group) {
-    const state = node.state ?? "default";
-    const stateLabel = node.stateLabel ?? nodeStateLabels[state];
-    const relationship = connectedLabels.length
-        ? `Connected to ${connectedLabels.join(", ")}.`
-        : "No connected items.";
-    const groupLabel = group ? ` Nested in ${group.label}.` : "";
-    const tags = node.tags
-        ?.map((tag) => tag.description ??
-        (tag.direction ? `${tag.direction} ${tag.label}` : tag.label))
-        .join(". ");
-    return `${node.label}. ${column.label} column.${groupLabel} ${stateLabel}. ${relationship}${tags ? ` ${tags}.` : ""}`;
-}
 function RelationshipGraphNodeControl({ activeNodeId, activeNodeIds, column, connectedRelationships, directMatchIds, group, kind, node, onActivate, onFocusChange, onHoverChange, onKeyDown, onRegister, preferredTabStop, searchContextLabel, searchIsActive, selectedId, related = false, }) {
-    const connectedLabels = connectedRelationships.map(({ label }) => label);
     const state = node.state ?? "default";
     const stateLabel = node.stateLabel ?? nodeStateLabels[state];
+    const stateShown = state !== "default" || node.stateLabel !== undefined;
     const active = activeNodeIds.has(node.id);
     const dimmed = activeNodeId !== null && !active;
     const directSearchMatch = directMatchIds.has(node.id);
     const searchContext = searchIsActive && !directSearchMatch;
     const hasInteractiveTags = node.tags?.some((tag) => tag.onClick) ?? false;
     const tags = node.tags?.length ? (_jsx("span", { className: "od-relationship-graph-node-tags", children: node.tags.map((tag) => (_jsx(CapabilityTag, { ...tag }, `${tag.direction ?? ""}-${tag.label}`))) })) : null;
-    const control = (_jsxs("button", { "aria-label": nodeAccessibleName(node, column, connectedLabels, group), "aria-pressed": selectedId === node.id, className: "od-relationship-graph-node", "data-active": active, "data-dimmed": dimmed, "data-group-id": group?.id, "data-node-id": node.id, "data-node-kind": kind, "data-related": related, "data-search-context": searchContext, "data-search-match": directSearchMatch, "data-selected": selectedId === node.id, "data-state": state, onBlur: () => {
+    const control = (_jsxs("button", { "aria-pressed": selectedId === node.id, className: "od-relationship-graph-node", "data-active": active, "data-dimmed": dimmed, "data-group-id": group?.id, "data-node-id": node.id, "data-node-kind": kind, "data-related": related, "data-search-context": searchContext, "data-search-match": directSearchMatch, "data-selected": selectedId === node.id, "data-state": state, onBlur: () => {
             onFocusChange(null);
         }, onClick: (event) => {
             onActivate(node.id, event.currentTarget);
@@ -103,7 +90,9 @@ function RelationshipGraphNodeControl({ activeNodeId, activeNodeIds, column, con
             onHoverChange(null);
         }, ref: (element) => {
             onRegister(node.id, element);
-        }, tabIndex: preferredTabStop === node.id ? 0 : -1, type: "button", children: [_jsxs("span", { className: "od-relationship-graph-node-heading", children: [_jsxs("span", { className: "od-relationship-graph-node-name", children: [related ? (_jsx("svg", { "aria-hidden": "true", className: "od-relationship-graph-related-row-icon", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", children: _jsx("path", { d: "M3 2v5a3 3 0 0 0 3 3h7M10 7l3 3-3 3" }) })) : null, _jsx("strong", { children: node.label }), node.inlineDetail ? (_jsx("span", { className: "od-relationship-graph-node-detail", children: node.inlineDetail })) : null] }), hasInteractiveTags ? null : tags, state !== "default" || node.stateLabel !== undefined ? (_jsx("span", { className: "od-relationship-graph-node-state", children: stateLabel })) : null] }), searchContext ? (_jsx("span", { className: "od-relationship-graph-node-context", children: searchContextLabel })) : null, node.detail ? (_jsx("span", { className: "od-relationship-graph-node-detail", children: node.detail })) : null, node.content ? (_jsx("span", { className: "od-relationship-graph-node-content", children: node.content })) : null, connectedRelationships.length > 0 ? (_jsx("span", { className: "od-relationship-graph-node-relationships", children: connectedRelationships.map(({ id, label }) => (_jsx("span", { children: label }, id))) })) : null] }));
+        }, tabIndex: preferredTabStop === node.id ? 0 : -1, type: "button", children: [_jsxs("span", { className: "od-relationship-graph-node-heading", children: [_jsxs("span", { className: "od-relationship-graph-node-name", children: [related ? (_jsx("svg", { "aria-hidden": "true", className: "od-relationship-graph-related-row-icon", viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round", strokeLinejoin: "round", children: _jsx("path", { d: "M3 2v5a3 3 0 0 0 3 3h7M10 7l3 3-3 3" }) })) : null, _jsx("strong", { children: node.label }), node.inlineDetail ? (_jsx("span", { className: "od-relationship-graph-node-detail", children: node.inlineDetail })) : null] }), _jsx("span", { className: "od-visually-hidden", children: `. ${column.label} column. ${group ? `Nested in ${group.label}. ` : ""}${stateShown ? "" : `${stateLabel}. `}` }), hasInteractiveTags ? null : tags, stateShown ? (_jsx("span", { className: "od-relationship-graph-node-state", children: stateLabel })) : null] }), searchContext ? (_jsx("span", { className: "od-relationship-graph-node-context", children: searchContextLabel })) : null, node.detail ? (_jsx("span", { className: "od-relationship-graph-node-detail", children: node.detail })) : null, node.content ? (_jsx("span", { className: "od-relationship-graph-node-content", children: node.content })) : null, connectedRelationships.length > 0 ? (_jsx("span", { "aria-hidden": "true", className: "od-relationship-graph-node-relationships", children: connectedRelationships.map(({ id, label }) => (_jsx("span", { children: label }, id))) })) : null, _jsx("span", { className: "od-visually-hidden", children: connectedRelationships.length > 0
+                    ? ` Connected to ${connectedRelationships.map(({ label }) => label).join(", ")}.`
+                    : " No connected items." })] }));
     return node.actions === undefined && !hasInteractiveTags ? (control) : (_jsxs("div", { className: "od-relationship-graph-node-item", "data-interactive-tags": hasInteractiveTags, "data-has-actions": node.actions !== undefined, "data-selected": selectedId === node.id, "data-state": state, children: [control, hasInteractiveTags ? tags : null, node.actions === undefined ? null : (_jsx("div", { className: "od-relationship-graph-node-actions", children: node.actions }))] }));
 }
 function RelationshipGraphGroupSummary({ directMatchIds, group, searchContextLabel, searchIsActive, }) {

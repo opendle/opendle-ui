@@ -5,9 +5,9 @@ import { ResolverFactory } from "oxc-resolver";
 
 assert.equal(process.argv.length, 2, "This check accepts no arguments.");
 for (const [name, version] of [
-  ["react-doctor", "0.2.2"],
-  ["oxlint", "1.76.0"],
-  ["oxlint-plugin-react-doctor", "0.2.3"],
+  ["react-doctor", "0.9.23"],
+  ["oxlint", "1.81.0"],
+  ["oxlint-plugin-react-doctor", "0.9.23"],
 ]) {
   const path = new URL(`../node_modules/${name}/package.json`, import.meta.url);
   assert.equal(JSON.parse(readFileSync(path, "utf8")).version, version);
