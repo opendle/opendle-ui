@@ -4,6 +4,7 @@ import { Avatar } from "./Avatar.js";
 import { classes } from "./classes.js";
 import { conversationLabels, } from "./conversationLabels.js";
 import { Icon } from "./Icon.js";
+import { textTimes } from "./textTimes.js";
 import { ReplyComposer, } from "./ReplyComposer.js";
 const countFormat = new Intl.NumberFormat(undefined, { notation: "compact" });
 const noError = () => null;
@@ -21,11 +22,19 @@ function draftProps(id, replyDraft, onReplyDraftSave) {
             }),
     };
 }
+/** The text of a message, with a button for each time in the video. */
+function MessageText({ duration, label, onPlayFrom, text }) {
+    if (onPlayFrom === undefined)
+        return text;
+    return textTimes(text, duration).map(({ seconds, start, text: part }) => seconds === undefined ? (part) : (_jsx("button", { "aria-label": `${label} ${part}`, className: "od-message-time", onClick: () => {
+            onPlayFrom(seconds);
+        }, title: `${label} ${part}`, type: "button", children: part }, start)));
+}
 /**
  * The comments of one post, or the messages of one thread, in order. One
  * message at a time has an open reply box.
  */
-export function Conversation({ className, emoji, errorMessage = noError, labels = conversationLabels, limit = null, mention, messages, onError, onIgnore, onLike, onReply, onReplyDraftSave, onReplyRequest, onRestore, post, replyAccounts, replyDraft, selectedId = null, suggestions = noSuggestions, savedReplies, savedRepliesLabel, messageActions, }) {
+export function Conversation({ className, emoji, errorMessage = noError, labels = conversationLabels, limit = null, mention, messages, onError, onIgnore, onLike, onPlayFrom, onReply, onReplyDraftSave, onReplyRequest, onRestore, post, replyAccounts, replyDraft, selectedId = null, suggestions = noSuggestions, savedReplies, savedRepliesLabel, messageActions, videoDuration = null, }) {
     // Until the user opens or closes a reply box, the selected message has it.
     const [chosenId, setOpenId] = useState(undefined);
     const openId = chosenId === undefined ? selectedId : chosenId;
@@ -55,7 +64,7 @@ export function Conversation({ className, emoji, errorMessage = noError, labels 
                     const translation = message.translation ?? null;
                     return (_jsxs("li", { className: "od-message", "data-own": message.own, "data-selected": message.id === selectedId, "data-state": message.state, ref: message.id === selectedId ? reveal : undefined, style: {
                             "--od-message-depth": Math.min(message.depth, 3),
-                        }, children: [_jsx(Avatar, { name: message.authorName, src: message.avatarUrl }), _jsxs("div", { className: "od-message-body", children: [_jsxs("div", { className: "od-message-head", children: [_jsx("strong", { children: message.authorUrl == null ? (message.authorName) : (_jsx("a", { className: "od-message-author", href: message.authorUrl, rel: "noreferrer", target: "_blank", children: message.authorName })) }), message.authorHandle === "" ? null : (_jsx("span", { className: "od-message-handle", children: message.authorHandle })), _jsx("time", { dateTime: message.createdAt, children: message.when }), message.url == null ? null : (_jsx("a", { "aria-label": labels.open, className: "od-message-link", href: message.url, rel: "noreferrer", target: "_blank", title: labels.open, children: _jsx(Icon, { name: "external-link", size: 14 }) }))] }), _jsx("p", { className: "od-message-text", children: message.text }), translation === null ? null : (_jsx("p", { className: "od-message-translation", lang: translation.language, children: translation.text })), message.own ? null : (_jsxs("div", { className: "od-message-actions", children: [messageActions?.(message), message.canLike && onLike !== undefined ? (_jsxs("button", { "aria-label": message.likeCount === null || message.likeCount === 0
+                        }, children: [_jsx(Avatar, { name: message.authorName, src: message.avatarUrl }), _jsxs("div", { className: "od-message-body", children: [_jsxs("div", { className: "od-message-head", children: [_jsx("strong", { children: message.authorUrl == null ? (message.authorName) : (_jsx("a", { className: "od-message-author", href: message.authorUrl, rel: "noreferrer", target: "_blank", children: message.authorName })) }), message.authorHandle === "" ? null : (_jsx("span", { className: "od-message-handle", children: message.authorHandle })), _jsx("time", { dateTime: message.createdAt, children: message.when }), message.url == null ? null : (_jsx("a", { "aria-label": labels.open, className: "od-message-link", href: message.url, rel: "noreferrer", target: "_blank", title: labels.open, children: _jsx(Icon, { name: "external-link", size: 14 }) }))] }), _jsx("p", { className: "od-message-text", children: _jsx(MessageText, { duration: videoDuration, label: labels.playFrom, onPlayFrom: onPlayFrom, text: message.text }) }), translation === null ? null : (_jsx("p", { className: "od-message-translation", lang: translation.language, children: _jsx(MessageText, { duration: videoDuration, label: labels.playFrom, onPlayFrom: onPlayFrom, text: translation.text }) })), message.own ? null : (_jsxs("div", { className: "od-message-actions", children: [messageActions?.(message), message.canLike && onLike !== undefined ? (_jsxs("button", { "aria-label": message.likeCount === null || message.likeCount === 0
                                                     ? labels.like
                                                     : `${labels.like}, ${countFormat.format(message.likeCount)}`, "aria-pressed": message.liked, className: "od-message-action", onClick: () => {
                                                     onLike(message.id, !message.liked);

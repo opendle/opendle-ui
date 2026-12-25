@@ -43,6 +43,8 @@ export interface ConversationLabels {
     /** The name of the menu that selects the account of a reply. */
     readonly replyAs: string;
     readonly open: string;
+    /** The start of the name of a time in a message, before the time. */
+    readonly playFrom: string;
 }
 export declare const conversationLabels: ConversationLabels;
 /** The emoji of the picker, most used first. */

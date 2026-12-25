@@ -21,6 +21,7 @@ import {
   foldSeries,
   lastDays,
 } from "../dist/index.js";
+import { textTimes } from "../dist/components/textTimes.js";
 import { searchEmoji } from "../dist/components/emojiData.js";
 
 const render = (type, props) =>
@@ -896,4 +897,53 @@ test("postEmbed knows the players of public post addresses", () => {
     "https://www.threads.com/@a/post/b",
   ])
     assert.equal(postEmbed(url), null, String(url));
+});
+
+test("a time in a message plays the video from that second", () => {
+  const times = (text, duration) =>
+    textTimes(text, duration)
+      .filter((part) => part.seconds !== undefined)
+      .map((part) => [part.text, part.seconds]);
+  assert.deepEqual(times("0:42 and (1:05), then 1:02:03!"), [
+    ["0:42", 42],
+    ["1:05", 65],
+    ["1:02:03", 3723],
+  ]);
+  assert.deepEqual(times("From 0:42-0:55."), [
+    ["0:42", 42],
+    ["0:55", 55],
+  ]);
+  assert.deepEqual(times("0:42,1:05"), [
+    ["0:42", 42],
+    ["1:05", 65],
+  ]);
+  for (const text of [
+    "See you at 10:30 pm",
+    "10:30am",
+    "A 16:9 video",
+    "1:75",
+    "2026-11-14T09:00:00Z",
+    "12:30:99",
+    "0:42.5",
+  ])
+    assert.deepEqual(times(text), [], text);
+  assert.deepEqual(times("0:42, at 20:15", 258), [["0:42", 42]]);
+  const text = "At 0:42 and 1:05 it peaks";
+  assert.equal(
+    textTimes(text)
+      .map((part) => part.text)
+      .join(""),
+    text,
+  );
+
+  const messages = [message("a", { text })];
+  const markup = render(Conversation, {
+    messages,
+    onPlayFrom: () => undefined,
+  });
+  assert.match(
+    markup,
+    /At <button aria-label="Play from 0:42"[^>]*>0:42<\/button> and /,
+  );
+  assert.doesNotMatch(render(Conversation, { messages }), /od-message-time/);
 });

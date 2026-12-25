@@ -13,6 +13,7 @@ import {
   type ConversationMessage,
 } from "./conversationLabels.js";
 import { Icon } from "./Icon.js";
+import { textTimes } from "./textTimes.js";
 import {
   ReplyComposer,
   type ReplyAccount,
@@ -58,6 +59,13 @@ export interface ConversationProps {
   readonly onLike?: (id: string, liked: boolean) => void;
   readonly onIgnore?: (id: string) => void;
   readonly onRestore?: (id: string) => void;
+  /**
+   * With it, each time in a message, for example `0:42`, is a button that
+   * plays the video of the post from that second.
+   */
+  readonly onPlayFrom?: (seconds: number) => void;
+  /** The seconds of the video. A later time is not a button. */
+  readonly videoDuration?: number | null;
   readonly errorMessage?: (error: unknown) => string | null;
   /**
    * Show a failure outside the component, for example in a toast. With it,
@@ -90,6 +98,36 @@ function draftProps(
   };
 }
 
+interface MessageTextProps {
+  readonly text: string;
+  readonly duration: number | null;
+  readonly label: string;
+  readonly onPlayFrom: ConversationProps["onPlayFrom"];
+}
+
+/** The text of a message, with a button for each time in the video. */
+function MessageText({ duration, label, onPlayFrom, text }: MessageTextProps) {
+  if (onPlayFrom === undefined) return text;
+  return textTimes(text, duration).map(({ seconds, start, text: part }) =>
+    seconds === undefined ? (
+      part
+    ) : (
+      <button
+        aria-label={`${label} ${part}`}
+        className="od-message-time"
+        key={start}
+        onClick={() => {
+          onPlayFrom(seconds);
+        }}
+        title={`${label} ${part}`}
+        type="button"
+      >
+        {part}
+      </button>
+    ),
+  );
+}
+
 /**
  * The comments of one post, or the messages of one thread, in order. One
  * message at a time has an open reply box.
@@ -105,6 +143,7 @@ export function Conversation({
   onError,
   onIgnore,
   onLike,
+  onPlayFrom,
   onReply,
   onReplyDraftSave,
   onReplyRequest,
@@ -117,6 +156,7 @@ export function Conversation({
   savedReplies,
   savedRepliesLabel,
   messageActions,
+  videoDuration = null,
 }: ConversationProps) {
   // Until the user opens or closes a reply box, the selected message has it.
   const [chosenId, setOpenId] = useState<string | null | undefined>(undefined);
@@ -202,13 +242,25 @@ export function Conversation({
                     </a>
                   )}
                 </div>
-                <p className="od-message-text">{message.text}</p>
+                <p className="od-message-text">
+                  <MessageText
+                    duration={videoDuration}
+                    label={labels.playFrom}
+                    onPlayFrom={onPlayFrom}
+                    text={message.text}
+                  />
+                </p>
                 {translation === null ? null : (
                   <p
                     className="od-message-translation"
                     lang={translation.language}
                   >
-                    {translation.text}
+                    <MessageText
+                      duration={videoDuration}
+                      label={labels.playFrom}
+                      onPlayFrom={onPlayFrom}
+                      text={translation.text}
+                    />
                   </p>
                 )}
                 {message.own ? null : (

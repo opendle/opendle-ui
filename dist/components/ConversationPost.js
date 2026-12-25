@@ -2,7 +2,7 @@ import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
 import { useLayoutEffect, useRef, useState, } from "react";
 import { classes } from "./classes.js";
 import { Icon, NetworkIcon } from "./Icon.js";
-import { PostMediaGallery } from "./PostMediaGallery.js";
+import { PostMediaGallery, } from "./PostMediaGallery.js";
 const fewestLines = 3;
 /** The height of the button below the text. */
 const moreHeight = 26;
@@ -59,7 +59,7 @@ function PostText({ lessLabel, moreLabel, text, }) {
 const noStats = [];
 const noMedia = [];
 /** The post at the top of a conversation. */
-export function ConversationPost({ className, lessLabel = "Less", media = noMedia, moreLabel = "More", network, openLabel = "Open", playLabel = "Play video", stats = noStats, text = "", title, url = null, when, }) {
-    return (_jsxs("article", { className: classes("od-conversation-post", className), children: [_jsx(PostMediaGallery, { media: media, playLabel: playLabel }), _jsxs("div", { className: "od-conversation-post-body", children: [_jsxs("div", { className: "od-conversation-post-head", children: [_jsx(NetworkIcon, { network: network }), _jsx("strong", { className: "od-conversation-post-title", children: url === null ? (title) : (_jsx("a", { href: url, rel: "noreferrer", target: "_blank", children: title })) }), url === null ? null : (_jsx("a", { "aria-label": openLabel, className: "od-conversation-post-link", href: url, rel: "noreferrer", target: "_blank", title: openLabel, children: _jsx(Icon, { name: "external-link", size: 14 }) }))] }), when === undefined ? null : (_jsx("time", { className: "od-conversation-post-time", children: when })), text === "" ? null : (_jsx(PostText, { lessLabel: lessLabel, moreLabel: moreLabel, text: text }, text)), stats.length === 0 ? null : (_jsx("p", { className: "od-conversation-post-stats", children: stats.map((stat) => (_jsx("span", { children: stat }, stat))) }))] })] }));
+export function ConversationPost({ className, lessLabel = "Less", media = noMedia, moreLabel = "More", network, openLabel = "Open", playLabel = "Play video", playerRef, stats = noStats, text = "", title, url = null, when, }) {
+    return (_jsxs("article", { className: classes("od-conversation-post", className), children: [_jsx(PostMediaGallery, { media: media, playLabel: playLabel, ...(playerRef === undefined ? {} : { playerRef }) }), _jsxs("div", { className: "od-conversation-post-body", children: [_jsxs("div", { className: "od-conversation-post-head", children: [_jsx(NetworkIcon, { network: network }), _jsx("strong", { className: "od-conversation-post-title", children: url === null ? (title) : (_jsx("a", { href: url, rel: "noreferrer", target: "_blank", children: title })) }), url === null ? null : (_jsx("a", { "aria-label": openLabel, className: "od-conversation-post-link", href: url, rel: "noreferrer", target: "_blank", title: openLabel, children: _jsx(Icon, { name: "external-link", size: 14 }) }))] }), when === undefined ? null : (_jsx("time", { className: "od-conversation-post-time", children: when })), text === "" ? null : (_jsx(PostText, { lessLabel: lessLabel, moreLabel: moreLabel, text: text }, text)), stats.length === 0 ? null : (_jsx("p", { className: "od-conversation-post-stats", children: stats.map((stat) => (_jsx("span", { children: stat }, stat))) }))] })] }));
 }
 //# sourceMappingURL=ConversationPost.js.map

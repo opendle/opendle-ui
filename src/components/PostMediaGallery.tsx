@@ -1,4 +1,12 @@
-import { useState, type CSSProperties, type SyntheticEvent } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Ref,
+  type SyntheticEvent,
+} from "react";
 
 import { Button } from "./Button.js";
 import { Icon } from "./Icon.js";
@@ -20,21 +28,76 @@ export interface PostDetailMedia {
    * player has the proportions of its still picture, or 16:9.
    */
   readonly ratio?: number;
+  /**
+   * The query parameter of an embedded player for its first second. Without
+   * it, the player cannot start at a time.
+   */
+  readonly startParameter?: string;
+}
+
+/** Commands for the video of a post. */
+export interface PostPlayer {
+  /** Play the first video that `canPlayFrom` accepts, from a second. */
+  readonly playFrom: (seconds: number) => void;
+}
+
+/** A video can start at a time: a file always, a player if it has a parameter. */
+export function canPlayFrom(media: PostDetailMedia): boolean {
+  return (
+    media.type === "video" ||
+    (media.type === "embed" && media.startParameter !== undefined)
+  );
+}
+
+/** A request to play from a time. The same time again is a new request. */
+interface PlayStart {
+  readonly seconds: number;
+  readonly request: number;
 }
 
 export interface PostMediaGalleryProps {
   readonly media: readonly PostDetailMedia[];
   readonly playLabel: string;
+  readonly playerRef?: Ref<PostPlayer>;
 }
 
 /** The media of a post, one at a time. A video plays in its place. */
-export function PostMediaGallery({ media, playLabel }: PostMediaGalleryProps) {
+export function PostMediaGallery({
+  media,
+  playLabel,
+  playerRef,
+}: PostMediaGalleryProps) {
   const [index, setIndex] = useState(0);
+  const [start, setStart] = useState<PlayStart | null>(null);
+  useImperativeHandle(
+    playerRef,
+    () => ({
+      playFrom: (seconds) => {
+        const target = media.findIndex(canPlayFrom);
+        if (target === -1) return;
+        setIndex(target);
+        setStart((current) => ({
+          seconds,
+          request: (current?.request ?? 0) + 1,
+        }));
+      },
+    }),
+    [media],
+  );
+  const show = (next: number) => {
+    setStart(null);
+    setIndex(next);
+  };
   const shown = media[index] ?? media[0];
   if (shown === undefined) return null;
   return (
     <div className="od-post-detail-gallery">
-      <MediaTile key={shown.src} media={shown} playLabel={playLabel} />
+      <MediaTile
+        key={shown.src}
+        media={shown}
+        playLabel={playLabel}
+        start={start}
+      />
       {media.length < 2 ? null : (
         <div className="od-post-detail-gallery-controls" aria-label="Media">
           <Button
@@ -42,7 +105,7 @@ export function PostMediaGallery({ media, playLabel }: PostMediaGalleryProps) {
             aria-label="Previous image"
             disabled={index === 0}
             onClick={() => {
-              setIndex((current) => Math.max(0, current - 1));
+              show(index - 1);
             }}
           >
             <Icon name="chevron-left" size={16} />
@@ -55,7 +118,7 @@ export function PostMediaGallery({ media, playLabel }: PostMediaGalleryProps) {
             aria-label="Next image"
             disabled={index >= media.length - 1}
             onClick={() => {
-              setIndex((current) => Math.min(media.length - 1, current + 1));
+              show(index + 1);
             }}
           >
             <Icon name="chevron-right" size={16} />
@@ -69,10 +132,32 @@ export function PostMediaGallery({ media, playLabel }: PostMediaGalleryProps) {
 interface MediaTileProps {
   readonly media: PostDetailMedia;
   readonly playLabel: string;
+  readonly start: PlayStart | null;
 }
 
-function MediaTile({ media, playLabel }: MediaTileProps) {
-  const [playing, setPlaying] = useState(false);
+/** The address of an embedded player, with the second that it starts at. */
+function embedSource(media: PostDetailMedia, start: PlayStart | null): string {
+  if (start === null || media.startParameter === undefined) return media.src;
+  const url = new URL(media.src);
+  url.searchParams.set(media.startParameter, String(start.seconds));
+  return url.href;
+}
+
+function MediaTile({ media, playLabel, start }: MediaTileProps) {
+  const [pressed, setPressed] = useState(false);
+  const playing = pressed || start !== null;
+  const frameRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    if (start === null) return;
+    // Above the messages, the video can be out of view.
+    frameRef.current?.scrollIntoView({ block: "nearest" });
+    const video = videoRef.current;
+    if (video === null) return;
+    video.currentTime = start.seconds;
+    // The browser can refuse to play. The controls stay.
+    video.play().catch(() => undefined);
+  }, [start]);
   // The proportions of the picture or the video, when it is loaded.
   const [measured, setMeasured] = useState<number | null>(null);
   const measure = (width: number, height: number) => {
@@ -108,14 +193,16 @@ function MediaTile({ media, playLabel }: MediaTileProps) {
         // A player with its own proportions shows the complete post.
         data-card={media.ratio !== undefined}
         data-playing="true"
+        ref={frameRef}
       >
         {media.type === "embed" ? (
           // react-doctor-disable-next-line react-doctor/iframe-missing-sandbox -- The player is always on another site, so it cannot remove its sandbox. It needs its own scripts and storage.
           <iframe
+            key={start?.request ?? 0}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             referrerPolicy="strict-origin-when-cross-origin"
             sandbox="allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts"
-            src={media.src}
+            src={embedSource(media, start)}
             title={playLabel}
           />
         ) : (
@@ -126,6 +213,7 @@ function MediaTile({ media, playLabel }: MediaTileProps) {
             controls
             onLoadedMetadata={measureVideo}
             playsInline
+            ref={videoRef}
             {...(media.poster ? { poster: media.poster } : {})}
             src={media.src}
           />
@@ -152,7 +240,7 @@ function MediaTile({ media, playLabel }: MediaTileProps) {
         aria-label={playLabel}
         className="od-post-detail-play"
         onClick={() => {
-          setPlaying(true);
+          setPressed(true);
         }}
         title={playLabel}
         type="button"

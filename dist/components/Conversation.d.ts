@@ -36,6 +36,13 @@ export interface ConversationProps {
     readonly onLike?: (id: string, liked: boolean) => void;
     readonly onIgnore?: (id: string) => void;
     readonly onRestore?: (id: string) => void;
+    /**
+     * With it, each time in a message, for example `0:42`, is a button that
+     * plays the video of the post from that second.
+     */
+    readonly onPlayFrom?: (seconds: number) => void;
+    /** The seconds of the video. A later time is not a button. */
+    readonly videoDuration?: number | null;
     readonly errorMessage?: (error: unknown) => string | null;
     /**
      * Show a failure outside the component, for example in a toast. With it,
@@ -49,5 +56,5 @@ export interface ConversationProps {
  * The comments of one post, or the messages of one thread, in order. One
  * message at a time has an open reply box.
  */
-export declare function Conversation({ className, emoji, errorMessage, labels, limit, mention, messages, onError, onIgnore, onLike, onReply, onReplyDraftSave, onReplyRequest, onRestore, post, replyAccounts, replyDraft, selectedId, suggestions, savedReplies, savedRepliesLabel, messageActions, }: ConversationProps): import("react").JSX.Element;
+export declare function Conversation({ className, emoji, errorMessage, labels, limit, mention, messages, onError, onIgnore, onLike, onPlayFrom, onReply, onReplyDraftSave, onReplyRequest, onRestore, post, replyAccounts, replyDraft, selectedId, suggestions, savedReplies, savedRepliesLabel, messageActions, videoDuration, }: ConversationProps): import("react").JSX.Element;
 //# sourceMappingURL=Conversation.d.ts.map

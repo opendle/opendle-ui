@@ -9,6 +9,7 @@ function youtubeEmbed(id) {
     return {
         src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
         video: true,
+        startParameter: "start",
     };
 }
 /**

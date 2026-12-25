@@ -181,7 +181,7 @@ export { CalendarHeader, type CalendarHeaderProps, } from "./components/Calendar
 export { CalendarViewTabs, type CalendarViewTabsProps, } from "./components/CalendarViewTabs.js";
 export { calendarHeaderLabels, emptyTagFilter, postDetailLabels, tagFilterLabels, type CalendarHeaderLabels, type PostDetailLabels, type TagColors, type TagFilterChannel, type TagFilterLabels, type TagFilterMatch, type TagFilterValue, } from "./components/calendarLabels.js";
 export { PostDetailDialog, PostDetailSection, type PostDetailDialogProps, type PostDetailMetric, type PostDetailSectionProps, type PostDetailTarget, } from "./components/PostDetailDialog.js";
-export { PostMediaGallery, type PostDetailMedia, type PostMediaGalleryProps, } from "./components/PostMediaGallery.js";
+export { PostMediaGallery, canPlayFrom, type PostDetailMedia, type PostMediaGalleryProps, type PostPlayer, } from "./components/PostMediaGallery.js";
 export { postEmbed, type PostEmbed } from "./components/postEmbed.js";
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption, } from "./components/SegmentedControl.js";
 export { SearchField, type SearchFieldProps, } from "./components/SearchField.js";

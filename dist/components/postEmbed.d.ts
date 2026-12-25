@@ -9,6 +9,8 @@ export interface PostEmbed {
      * post around the video. Other players take the proportions of the video.
      */
     readonly ratio?: number;
+    /** The query parameter of `src` for the first second, when there is one. */
+    readonly startParameter?: string;
 }
 /**
  * The embedded player of a public post address, or `null` when the network

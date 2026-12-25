@@ -1,3 +1,4 @@
+import { type Ref } from "react";
 export interface PostDetailMedia {
     /**
      * `embed` is the player of a network on its own site, for example from
@@ -15,11 +16,24 @@ export interface PostDetailMedia {
      * player has the proportions of its still picture, or 16:9.
      */
     readonly ratio?: number;
+    /**
+     * The query parameter of an embedded player for its first second. Without
+     * it, the player cannot start at a time.
+     */
+    readonly startParameter?: string;
 }
+/** Commands for the video of a post. */
+export interface PostPlayer {
+    /** Play the first video that `canPlayFrom` accepts, from a second. */
+    readonly playFrom: (seconds: number) => void;
+}
+/** A video can start at a time: a file always, a player if it has a parameter. */
+export declare function canPlayFrom(media: PostDetailMedia): boolean;
 export interface PostMediaGalleryProps {
     readonly media: readonly PostDetailMedia[];
     readonly playLabel: string;
+    readonly playerRef?: Ref<PostPlayer>;
 }
 /** The media of a post, one at a time. A video plays in its place. */
-export declare function PostMediaGallery({ media, playLabel }: PostMediaGalleryProps): import("react").JSX.Element | null;
+export declare function PostMediaGallery({ media, playLabel, playerRef, }: PostMediaGalleryProps): import("react").JSX.Element | null;
 //# sourceMappingURL=PostMediaGallery.d.ts.map

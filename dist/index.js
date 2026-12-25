@@ -177,7 +177,7 @@ export { CalendarHeader, } from "./components/CalendarHeader.js";
 export { CalendarViewTabs, } from "./components/CalendarViewTabs.js";
 export { calendarHeaderLabels, emptyTagFilter, postDetailLabels, tagFilterLabels, } from "./components/calendarLabels.js";
 export { PostDetailDialog, PostDetailSection, } from "./components/PostDetailDialog.js";
-export { PostMediaGallery, } from "./components/PostMediaGallery.js";
+export { PostMediaGallery, canPlayFrom, } from "./components/PostMediaGallery.js";
 export { postEmbed } from "./components/postEmbed.js";
 export { SegmentedControl, } from "./components/SegmentedControl.js";
 export { SearchField, } from "./components/SearchField.js";

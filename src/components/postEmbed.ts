@@ -9,6 +9,8 @@ export interface PostEmbed {
    * post around the video. Other players take the proportions of the video.
    */
   readonly ratio?: number;
+  /** The query parameter of `src` for the first second, when there is one. */
+  readonly startParameter?: string;
 }
 
 /** Match the host name without its `www.`, `m.` or `web.` prefix. */
@@ -23,6 +25,7 @@ function youtubeEmbed(id: string | null | undefined): PostEmbed | null {
   return {
     src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0`,
     video: true,
+    startParameter: "start",
   };
 }
 

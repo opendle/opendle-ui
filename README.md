@@ -207,7 +207,11 @@ the More button only when the column would scroll. `PostMediaGallery` plays a
 video in its place. For a video that the host does not have, `postEmbed` gives
 the player of YouTube, TikTok, Instagram, Facebook or X for a post address;
 use its `src` in a media of the type `embed`. The network gets no request
-before a click on play. `InboxList` lists messages as links. `StackedBarChart` shows one value for each day, stacked by
+before a click on play. With `onPlayFrom`, each time in a message (`0:42`) is a
+button; the host calls `playFrom` of the `playerRef` of the post. `canPlayFrom`
+says if a media can start at a time: a file always, an embedded player only
+with a `startParameter`.
+`InboxList` lists messages as links. `StackedBarChart` shows one value for each day, stacked by
 series; a series keeps its colour slot when a filter changes the list, and
 the series with slot 18 or more (`chartSlots`) become one neutral series.
 `variant="area"` draws a level that continues, for example followers, as a

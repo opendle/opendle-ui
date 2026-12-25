@@ -11122,6 +11122,33 @@ html:has(.od-dialog:modal) {
   white-space: pre-line;
 }
 
+/* A time in the video of the post, in the line of the text. */
+.od-message-time {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--od-color-brand-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-underline-offset: 2px;
+  user-select: text;
+  cursor: pointer;
+}
+
+/* A finger needs more room than the height of the text. */
+.od-message-time::after {
+  position: absolute;
+  inset: -6px -4px;
+  content: "";
+}
+
+.od-message-time:hover {
+  text-decoration-color: currentcolor;
+}
+
 .od-message-translation {
   margin-top: 6px;
   padding-left: 10px;

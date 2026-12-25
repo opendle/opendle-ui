@@ -629,8 +629,10 @@ export {
 } from "./components/PostDetailDialog.js";
 export {
   PostMediaGallery,
+  canPlayFrom,
   type PostDetailMedia,
   type PostMediaGalleryProps,
+  type PostPlayer,
 } from "./components/PostMediaGallery.js";
 export { postEmbed, type PostEmbed } from "./components/postEmbed.js";
 export {

@@ -4,12 +4,17 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
+  type Ref,
 } from "react";
 
 import { classes } from "./classes.js";
 import { Icon, NetworkIcon } from "./Icon.js";
 import type { NetworkName } from "./networks.js";
-import { PostMediaGallery, type PostDetailMedia } from "./PostMediaGallery.js";
+import {
+  PostMediaGallery,
+  type PostDetailMedia,
+  type PostPlayer,
+} from "./PostMediaGallery.js";
 
 export interface ConversationPostProps {
   readonly network: NetworkName;
@@ -28,6 +33,8 @@ export interface ConversationPostProps {
   readonly moreLabel?: string;
   readonly lessLabel?: string;
   readonly playLabel?: string;
+  /** Play the video of the post from a time. */
+  readonly playerRef?: Ref<PostPlayer>;
   readonly className?: string;
 }
 
@@ -138,6 +145,7 @@ export function ConversationPost({
   network,
   openLabel = "Open",
   playLabel = "Play video",
+  playerRef,
   stats = noStats,
   text = "",
   title,
@@ -146,7 +154,11 @@ export function ConversationPost({
 }: ConversationPostProps) {
   return (
     <article className={classes("od-conversation-post", className)}>
-      <PostMediaGallery media={media} playLabel={playLabel} />
+      <PostMediaGallery
+        media={media}
+        playLabel={playLabel}
+        {...(playerRef === undefined ? {} : { playerRef })}
+      />
       <div className="od-conversation-post-body">
         <div className="od-conversation-post-head">
           <NetworkIcon network={network} />

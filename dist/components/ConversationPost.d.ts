@@ -1,6 +1,6 @@
-import { type ReactNode } from "react";
+import { type ReactNode, type Ref } from "react";
 import type { NetworkName } from "./networks.js";
-import { type PostDetailMedia } from "./PostMediaGallery.js";
+import { type PostDetailMedia, type PostPlayer } from "./PostMediaGallery.js";
 export interface ConversationPostProps {
     readonly network: NetworkName;
     readonly title: ReactNode;
@@ -18,8 +18,10 @@ export interface ConversationPostProps {
     readonly moreLabel?: string;
     readonly lessLabel?: string;
     readonly playLabel?: string;
+    /** Play the video of the post from a time. */
+    readonly playerRef?: Ref<PostPlayer>;
     readonly className?: string;
 }
 /** The post at the top of a conversation. */
-export declare function ConversationPost({ className, lessLabel, media, moreLabel, network, openLabel, playLabel, stats, text, title, url, when, }: ConversationPostProps): import("react").JSX.Element;
+export declare function ConversationPost({ className, lessLabel, media, moreLabel, network, openLabel, playLabel, playerRef, stats, text, title, url, when, }: ConversationPostProps): import("react").JSX.Element;
 //# sourceMappingURL=ConversationPost.d.ts.map
