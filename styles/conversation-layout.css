@@ -1,0 +1,118 @@
+/*
+ * A post and its messages. The post is above the messages, with a small
+ * picture. In a wide scroll area, it stays next to them: the host names that
+ * area with `container: od-conversation-pane / size`.
+ */
+
+.od-conversation-messages {
+  min-width: 0;
+}
+
+/* Above the messages, the picture keeps its proportions at about the height
+   of a short text. */
+.od-conversation-post .od-post-detail-gallery {
+  flex: none;
+}
+
+.od-conversation-post .od-post-detail-media {
+  --od-conversation-media-height: min(8.5rem, 20cqi);
+
+  width: min(
+    40cqi,
+    var(--od-conversation-media-height) * var(--od-post-media-ratio, 1.7778)
+  );
+  aspect-ratio: var(--od-post-media-ratio, 1.7778);
+  border-radius: var(--od-radius-sm);
+}
+
+.od-conversation-post .od-post-detail-media :is(img, video, iframe) {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+
+/* The video that plays gets the width of the post. */
+.od-conversation-post:has([data-playing="true"]) {
+  flex-direction: column;
+}
+
+.od-conversation-post .od-post-detail-media[data-playing="true"] {
+  --od-conversation-media-height: 60dvh;
+
+  width: min(
+    100cqi,
+    var(--od-conversation-media-height) * var(--od-post-media-ratio, 1.7778)
+  );
+}
+
+/* A complete post needs more height for a width that its text can use. */
+.od-conversation-post .od-post-detail-media[data-card="true"] {
+  --od-conversation-media-height: 80dvh;
+}
+
+.od-conversation-post .od-post-detail-media[data-playing="true"] video {
+  object-fit: contain;
+}
+
+@container od-conversation-pane (width >= 47.5rem) {
+  .od-conversation-layout:has(> .od-conversation-post) {
+    display: grid;
+    min-height: 100cqh;
+    grid-template-columns: clamp(20rem, 42cqi, 40rem) minmax(0, 1fr);
+  }
+
+  .od-conversation-layout > .od-conversation-post {
+    position: sticky;
+    top: 0;
+    height: 100cqh;
+    flex-direction: column;
+    align-self: start;
+    border-right: 1px solid var(--od-color-border);
+    border-bottom: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .od-conversation-layout
+    > .od-conversation-post
+    .od-post-detail-media:is([data-playing], [data-wide]) {
+    --od-conversation-media-height: 56cqh;
+
+    width: min(
+      100cqi,
+      var(--od-conversation-media-height) * var(--od-post-media-ratio, 1.7778)
+    );
+    border-radius: var(--od-radius-md);
+  }
+
+  .od-conversation-layout
+    > .od-conversation-post
+    .od-post-detail-media[data-wide][data-card="true"] {
+    --od-conversation-media-height: 80cqh;
+  }
+
+  /* The text takes the rest of the column. `ConversationPost` cuts it only
+     when the column would scroll. */
+  .od-conversation-layout > .od-conversation-post .od-conversation-post-body {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .od-conversation-layout
+    > .od-conversation-post
+    .od-conversation-post-copy:not([data-expanded="true"]) {
+    min-height: 6lh;
+    flex: 1 1 0;
+    container-type: size;
+  }
+
+  .od-conversation-layout
+    > .od-conversation-post
+    .od-conversation-post-copy[data-long="false"]
+    > .od-conversation-post-text {
+    display: block;
+    overflow: visible;
+  }
+}

@@ -4,6 +4,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   Conversation,
+  ConversationLayout,
   ConversationPost,
   conversationLabels,
   ChartLegend,
@@ -12,6 +13,7 @@ import {
   RankedPostList,
   SearchableMultiSelect,
   languageName,
+  postEmbed,
   languageOptions,
   StackedBarChart,
   chartSlots,
@@ -791,4 +793,107 @@ test("InboxList renders a group without a post card when title and thumbnail are
     markup,
     /aria-current="true" class="od-inbox-row" href="\/community\/m1"/,
   );
+});
+
+test("a post with many messages can hide them, except the selected one", () => {
+  const item = (id) => ({
+    id,
+    network: "youtube",
+    authorName: "Mara",
+    avatarUrl: null,
+    text: `Comment ${id}`,
+    when: "3 h",
+    createdAt: "2026-11-14T09:00:00Z",
+    href: `/community/${id}`,
+  });
+  const list = (open, selectedId = null) =>
+    render(InboxList, {
+      items: [],
+      groups: [
+        {
+          id: "post",
+          title: "Post",
+          count: "40",
+          countLabel: "40 messages",
+          items: [item("a"), item("b")],
+          onLoadMore: () => undefined,
+          onToggle: () => undefined,
+          open,
+        },
+      ],
+      selectedId,
+      label: "Inbox",
+      empty: "No messages",
+    });
+  const closed = list(false);
+  assert.match(closed, /<button[^>]*aria-expanded="false"/);
+  assert.match(closed, /40 messages/);
+  assert.doesNotMatch(closed, /od-inbox-row|Show more/);
+  const selected = list(false, "b");
+  assert.equal(selected.match(/class="od-inbox-row"/g).length, 1);
+  assert.match(selected, /Comment b/);
+  const open = list(true);
+  assert.match(open, /<button[^>]*aria-expanded="true"/);
+  assert.equal(open.match(/class="od-inbox-row"/g).length, 2);
+  assert.match(open, /Show more/);
+});
+
+test("a post loads the player of a network only after a click", () => {
+  const markup = render(ConversationLayout, {
+    post: React.createElement(ConversationPost, {
+      network: "youtube",
+      title: "Launch",
+      media: [{ type: "embed", src: "https://player.example/1" }],
+    }),
+    children: "Messages",
+  });
+  assert.match(markup, /aria-label="Play video"/);
+  assert.doesNotMatch(markup, /iframe|player\.example/);
+  assert.match(markup, /od-conversation-messages">Messages</);
+});
+
+test("postEmbed knows the players of public post addresses", () => {
+  const src = (url) => postEmbed(url)?.src ?? null;
+  const youtube =
+    "https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?autoplay=1&playsinline=1&rel=0";
+  for (const url of [
+    "https://www.youtube.com/watch?v=jNQXAC9IVRw&lc=abc",
+    "https://www.youtube.com/shorts/jNQXAC9IVRw",
+    "https://m.youtube.com/live/jNQXAC9IVRw",
+    "https://youtu.be/jNQXAC9IVRw?t=4",
+  ])
+    assert.equal(src(url), youtube);
+  for (const url of [
+    "https://tiktok.com/@a.b/video/6718335390845095173",
+    "https://www.tiktok.com/@a/video/6718335390845095173?utm_source=x",
+  ])
+    assert.equal(
+      src(url),
+      "https://www.tiktok.com/player/v1/6718335390845095173?autoplay=1&rel=0",
+    );
+  assert.equal(
+    src("https://www.instagram.com/reel/C_a-1/"),
+    "https://www.instagram.com/reel/C_a-1/embed/",
+  );
+  assert.equal(postEmbed("https://www.instagram.com/p/C_a-1/").video, false);
+  assert.equal(
+    new URL(src("https://www.facebook.com/reel/123/")).searchParams.get("href"),
+    "https://www.facebook.com/reel/123/",
+  );
+  assert.equal(
+    src("https://x.com/i/web/status/20"),
+    "https://platform.twitter.com/embed/Tweet.html?id=20&dnt=true",
+  );
+  for (const url of [
+    null,
+    "",
+    "not an address",
+    "http://www.youtube.com/watch?v=jNQXAC9IVRw",
+    "https://www.youtube.com/watch?v=../evil",
+    "https://www.youtube.com/@channel",
+    "https://youtube.com.evil.example/watch?v=jNQXAC9IVRw",
+    "https://www.facebook.com/page/posts/123",
+    "https://www.threads.com/@a/post/b",
+  ])
+    assert.equal(postEmbed(url), null, String(url));
 });

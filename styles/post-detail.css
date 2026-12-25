@@ -147,6 +147,19 @@
   background: #000000;
 }
 
+/* The player of a network, in the proportions of its video. */
+.od-post-detail-media iframe {
+  display: block;
+  width: 100%;
+  max-height: min(32rem, 70dvh);
+  grid-area: 1 / 1;
+  aspect-ratio: var(--od-post-media-ratio, 1.7778);
+  border: 0;
+  background: #000000;
+  /* In a dark page, another scheme gives the frame a white background. */
+  color-scheme: light;
+}
+
 .od-post-detail-play {
   position: relative;
   display: grid;

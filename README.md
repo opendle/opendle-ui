@@ -198,9 +198,16 @@ text, with its `lang`. With two or more `replyAccounts`, the reply box has a
 `Reply as` menu with their pictures; the first account is the default, and
 `onReply` gets the selected account. The emoji
 picker has a search field: each word matches the start of a word of an
-emoji, and Enter takes the first. `ConversationPost` shows the first six
-lines of a long text, with a More button for all of it. `InboxList` lists
-messages as links. `StackedBarChart` shows one value for each day, stacked by
+emoji, and Enter takes the first. `ConversationPost` shows the `media` of a
+post and the first six lines of a long text, with a More button for all of it.
+`ConversationLayout` puts a `ConversationPost` above a `Conversation`. In a
+scroll area with `container: od-conversation-pane / size` and a width of 760
+pixels or more, the post stays in view next to the messages, and its text has
+the More button only when the column would scroll. `PostMediaGallery` plays a
+video in its place. For a video that the host does not have, `postEmbed` gives
+the player of YouTube, TikTok, Instagram, Facebook or X for a post address;
+use its `src` in a media of the type `embed`. The network gets no request
+before a click on play. `InboxList` lists messages as links. `StackedBarChart` shows one value for each day, stacked by
 series; a series keeps its colour slot when a filter changes the list, and
 the series with slot 18 or more (`chartSlots`) become one neutral series.
 `variant="area"` draws a level that continues, for example followers, as a
@@ -329,7 +336,9 @@ media library.
 `InboxList.groups` accepts post cards and their comments in host order. Each
 group has `id`, optional `title`, optional `label`, optional `thumbnailUrl`,
 and `items`. With `onLoadMore`, a button after the rows of the group asks for
-its older messages; `groupMoreLabel` names it. A group without a `title` or `thumbnailUrl` renders its rows
+its older messages; `groupMoreLabel` names it. With `onToggle` and `open`, the
+post shows and hides its messages, and a closed group keeps the selected
+message in view; `count` and `countLabel` give the number of messages. A group without a `title` or `thumbnailUrl` renders its rows
 without a post card. The host groups and sorts the data. A `ChannelSwitch`
 can have `disabled` and `disabledReason` for an unavailable function.
 

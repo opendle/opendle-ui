@@ -10961,18 +10961,6 @@ html:has(.od-dialog:modal) {
   border-bottom: 1px solid var(--od-color-border);
 }
 
-/* The picture keeps its proportions at about the height of a short text.
-   In a narrow post it is lower, so a 16:9 picture is not cut. */
-.od-conversation-post-media {
-  width: auto;
-  max-width: 40%;
-  height: min(8.5rem, 20cqi);
-  flex: none;
-  align-self: start;
-  border-radius: var(--od-radius-sm);
-  object-fit: cover;
-}
-
 .od-conversation-post-body {
   min-width: 0;
   flex: 1;
@@ -11020,18 +11008,23 @@ html:has(.od-dialog:modal) {
   font-size: 0.78125rem;
 }
 
-.od-conversation-post-body > p {
+.od-conversation-post-text,
+.od-conversation-post-stats {
   margin-top: 3px;
+}
+
+.od-conversation-post-text {
   white-space: pre-line;
 }
 
 /* A long text shows its first lines; a button shows all of it. */
-.od-conversation-post-text:not([data-expanded="true"]) {
+.od-conversation-post-copy:not([data-expanded="true"])
+  > .od-conversation-post-text {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
-  line-clamp: 6;
+  -webkit-line-clamp: var(--od-conversation-post-lines, 6);
+  line-clamp: var(--od-conversation-post-lines, 6);
 }
 
 .od-conversation-post-more {

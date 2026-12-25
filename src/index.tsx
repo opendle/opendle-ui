@@ -448,6 +448,10 @@ export {
   type ConversationTranslation,
 } from "./components/conversationLabels.js";
 export {
+  ConversationLayout,
+  type ConversationLayoutProps,
+} from "./components/ConversationLayout.js";
+export {
   ConversationPost,
   type ConversationPostProps,
 } from "./components/ConversationPost.js";
@@ -619,11 +623,16 @@ export {
   PostDetailDialog,
   PostDetailSection,
   type PostDetailDialogProps,
-  type PostDetailMedia,
   type PostDetailMetric,
   type PostDetailSectionProps,
   type PostDetailTarget,
 } from "./components/PostDetailDialog.js";
+export {
+  PostMediaGallery,
+  type PostDetailMedia,
+  type PostMediaGalleryProps,
+} from "./components/PostMediaGallery.js";
+export { postEmbed, type PostEmbed } from "./components/postEmbed.js";
 export {
   SegmentedControl,
   type SegmentedControlProps,

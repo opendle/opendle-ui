@@ -1,0 +1,50 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useState } from "react";
+import { Button } from "./Button.js";
+import { Icon } from "./Icon.js";
+/** The media of a post, one at a time. A video plays in its place. */
+export function PostMediaGallery({ media, playLabel }) {
+    const [index, setIndex] = useState(0);
+    const shown = media[index] ?? media[0];
+    if (shown === undefined)
+        return null;
+    return (_jsxs("div", { className: "od-post-detail-gallery", children: [_jsx(MediaTile, { media: shown, playLabel: playLabel }, shown.src), media.length < 2 ? null : (_jsxs("div", { className: "od-post-detail-gallery-controls", "aria-label": "Media", children: [_jsx(Button, { variant: "quiet", "aria-label": "Previous image", disabled: index === 0, onClick: () => {
+                            setIndex((current) => Math.max(0, current - 1));
+                        }, children: _jsx(Icon, { name: "chevron-left", size: 16 }) }), _jsxs("output", { children: [index + 1, " / ", media.length] }), _jsx(Button, { variant: "quiet", "aria-label": "Next image", disabled: index >= media.length - 1, onClick: () => {
+                            setIndex((current) => Math.min(media.length - 1, current + 1));
+                        }, children: _jsx(Icon, { name: "chevron-right", size: 16 }) })] }))] }));
+}
+function MediaTile({ media, playLabel }) {
+    const [playing, setPlaying] = useState(false);
+    // The proportions of the picture or the video, when it is loaded.
+    const [measured, setMeasured] = useState(null);
+    const measure = (width, height) => {
+        if (width > 0 && height > 0)
+            setMeasured(width / height);
+    };
+    const measureImage = (event) => {
+        const { naturalHeight, naturalWidth } = event.currentTarget;
+        measure(naturalWidth, naturalHeight);
+    };
+    const measureVideo = (event) => {
+        const { videoHeight, videoWidth } = event.currentTarget;
+        measure(videoWidth, videoHeight);
+    };
+    const ratio = playing && media.ratio !== undefined ? media.ratio : (measured ?? 16 / 9);
+    const frame = {
+        className: "od-post-detail-media",
+        // A wide picture or video gets a wider column than a tall one.
+        "data-wide": measured !== null && measured > 1,
+        style: { "--od-post-media-ratio": ratio },
+    };
+    if (media.type === "image") {
+        return (_jsx("div", { ...frame, children: _jsx("img", { alt: media.alt ?? "", onLoad: measureImage, src: media.src }) }));
+    }
+    if (playing) {
+        return (_jsx("div", { ...frame, "data-card": media.ratio !== undefined, "data-playing": "true", children: media.type === "embed" ? (_jsx("iframe", { allow: "autoplay; encrypted-media; fullscreen; picture-in-picture", referrerPolicy: "strict-origin-when-cross-origin", sandbox: "allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation allow-same-origin allow-scripts", src: media.src, title: playLabel })) : (_jsx("video", { "aria-label": playLabel, autoPlay: true, controls: true, onLoadedMetadata: measureVideo, playsInline: true, ...(media.poster ? { poster: media.poster } : {}), src: media.src })) }));
+    }
+    return (_jsxs("div", { ...frame, children: [media.poster ? (_jsx("img", { alt: "", onLoad: measureImage, src: media.poster })) : media.type === "embed" ? null : (_jsx("video", { "aria-label": playLabel, muted: true, onLoadedMetadata: measureVideo, playsInline: true, preload: "metadata", src: media.src })), _jsx("button", { "aria-label": playLabel, className: "od-post-detail-play", onClick: () => {
+                    setPlaying(true);
+                }, title: playLabel, type: "button", children: _jsx(Icon, { name: "play" }) }), media.duration ? (_jsx("span", { className: "od-post-detail-duration", children: media.duration })) : null] }));
+}
+//# sourceMappingURL=PostMediaGallery.js.map

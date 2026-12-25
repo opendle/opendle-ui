@@ -10,6 +10,7 @@ import { IconButton } from "./IconButton.js";
 import { InlineAlert } from "./InlineAlert.js";
 import { LinkedText } from "./LinkedText.js";
 import { placePanel } from "./placePanel.js";
+import { PostMediaGallery } from "./PostMediaGallery.js";
 import { TabPanel, Tabs } from "./Tabs.js";
 import { TagChip } from "./TagChip.js";
 import { TagInput } from "./TagInput.js";
@@ -44,40 +45,6 @@ const stateTones = {
 export function PostDetailSection({ actions, children, className, title, }) {
     const id = useId();
     return (_jsxs("section", { "aria-labelledby": id, className: classes("od-post-detail-section", className), children: [_jsxs("div", { className: "od-post-detail-section-heading", children: [_jsx("h3", { id: id, children: title }), actions] }), children] }));
-}
-function MediaGallery({ media, playLabel, }) {
-    const [index, setIndex] = useState(0);
-    const shown = media[index] ?? media[0];
-    if (shown === undefined)
-        return null;
-    return (_jsxs("div", { className: "od-post-detail-gallery", children: [_jsx(MediaTile, { media: shown, playLabel: playLabel }, shown.src), media.length < 2 ? null : (_jsxs("div", { className: "od-post-detail-gallery-controls", "aria-label": "Media", children: [_jsx(Button, { variant: "quiet", "aria-label": "Previous image", disabled: index === 0, onClick: () => {
-                            setIndex((current) => Math.max(0, current - 1));
-                        }, children: _jsx(Icon, { name: "chevron-left", size: 16 }) }), _jsxs("output", { children: [index + 1, " / ", media.length] }), _jsx(Button, { variant: "quiet", "aria-label": "Next image", disabled: index >= media.length - 1, onClick: () => {
-                            setIndex((current) => Math.min(media.length - 1, current + 1));
-                        }, children: _jsx(Icon, { name: "chevron-right", size: 16 }) })] }))] }));
-}
-function MediaTile({ media, playLabel }) {
-    const [playing, setPlaying] = useState(false);
-    // A wide picture or video gets a wider column than a tall one.
-    const [wide, setWide] = useState(false);
-    const measureImage = (event) => {
-        const { naturalHeight, naturalWidth } = event.currentTarget;
-        setWide(naturalWidth > naturalHeight);
-    };
-    const measureVideo = (event) => {
-        const { videoHeight, videoWidth } = event.currentTarget;
-        if (videoWidth > 0 && videoHeight > 0)
-            setWide(videoWidth > videoHeight);
-    };
-    if (media.type === "image") {
-        return (_jsx("div", { className: "od-post-detail-media", "data-wide": wide, children: _jsx("img", { alt: media.alt ?? "", onLoad: measureImage, src: media.src }) }));
-    }
-    if (playing) {
-        return (_jsx("div", { className: "od-post-detail-media", "data-playing": "true", "data-wide": wide, children: _jsx("video", { "aria-label": playLabel, autoPlay: true, controls: true, onLoadedMetadata: measureVideo, playsInline: true, ...(media.poster ? { poster: media.poster } : {}), src: media.src }) }));
-    }
-    return (_jsxs("div", { className: "od-post-detail-media", "data-wide": wide, children: [media.poster ? (_jsx("img", { alt: "", onLoad: measureImage, src: media.poster })) : (_jsx("video", { "aria-label": playLabel, muted: true, onLoadedMetadata: measureVideo, playsInline: true, preload: "metadata", src: media.src })), _jsx("button", { "aria-label": playLabel, className: "od-post-detail-play", onClick: () => {
-                    setPlaying(true);
-                }, title: playLabel, type: "button", children: _jsx(Icon, { name: "play" }) }), media.duration ? (_jsx("span", { className: "od-post-detail-duration", children: media.duration })) : null] }));
 }
 /**
  * The time form of one channel, next to its calendar button. The panel is
@@ -220,7 +187,7 @@ export function PostDetailDialog({ actions, beforeContent, children, errorMessag
         onClose();
     };
     const shownMedia = shown?.media ?? (media === null ? [] : [media]);
-    const body = (_jsxs("div", { className: "od-post-detail-main", "data-media": shownMedia.length > 0, children: [_jsx(MediaGallery, { media: shownMedia, playLabel: labels.play }, shown?.id ?? "media"), _jsxs("div", { className: "od-post-detail-text", children: [(shown?.text ?? "")
+    const body = (_jsxs("div", { className: "od-post-detail-main", "data-media": shownMedia.length > 0, children: [_jsx(PostMediaGallery, { media: shownMedia, playLabel: labels.play }, shown?.id ?? "media"), _jsxs("div", { className: "od-post-detail-text", children: [(shown?.text ?? "")
                         .split(/\n+/)
                         .filter((line) => line.trim() !== "")
                         .map((line, index) => (_jsx("p", { children: _jsx(LinkedText, { className: "od-post-detail-link", text: line }) }, `${String(index)}:${line}`))), _jsxs("div", { className: "od-post-detail-metadata", children: [_jsx("p", { className: "od-post-detail-states", children: counts.map(({ count, state }) => (_jsxs("span", { className: "od-post-detail-pill", "data-tone": stateTones[state], children: [state === "published" ? _jsx(Icon, { name: "check", size: 13 }) : null, state === "failed" ? _jsx(Icon, { name: "alert", size: 13 }) : null, state === "scheduled" || state === "transferred" ? (_jsx(Icon, { name: "clock", size: 13 })) : null, state === "published" && progress !== undefined

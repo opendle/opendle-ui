@@ -2,15 +2,7 @@ import { type ReactNode } from "react";
 import type { CalendarItemState } from "./calendarItems.js";
 import { type PostDetailLabels } from "./calendarLabels.js";
 import type { NetworkName } from "./networks.js";
-export interface PostDetailMedia {
-    readonly type: "image" | "video";
-    readonly src: string;
-    readonly alt?: string;
-    /** A still picture for a video. */
-    readonly poster?: string | null;
-    /** The length of a video, for example "0:38". */
-    readonly duration?: string | null;
-}
+import { type PostDetailMedia } from "./PostMediaGallery.js";
 export interface PostDetailMetric {
     readonly label: string;
     readonly value: string;

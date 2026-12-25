@@ -6,7 +6,6 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
-  type SyntheticEvent,
 } from "react";
 
 import { Button } from "./Button.js";
@@ -21,20 +20,11 @@ import { InlineAlert } from "./InlineAlert.js";
 import { LinkedText } from "./LinkedText.js";
 import type { NetworkName } from "./networks.js";
 import { placePanel } from "./placePanel.js";
+import { PostMediaGallery, type PostDetailMedia } from "./PostMediaGallery.js";
 import { TabPanel, Tabs } from "./Tabs.js";
 import { TagChip } from "./TagChip.js";
 import { TagInput } from "./TagInput.js";
 import { useAsyncAction } from "./useAsyncAction.js";
-
-export interface PostDetailMedia {
-  readonly type: "image" | "video";
-  readonly src: string;
-  readonly alt?: string;
-  /** A still picture for a video. */
-  readonly poster?: string | null;
-  /** The length of a video, for example "0:38". */
-  readonly duration?: string | null;
-}
 
 export interface PostDetailMetric {
   readonly label: string;
@@ -191,127 +181,6 @@ export function PostDetailSection({
       </div>
       {children}
     </section>
-  );
-}
-
-function MediaGallery({
-  media,
-  playLabel,
-}: {
-  readonly media: readonly PostDetailMedia[];
-  readonly playLabel: string;
-}) {
-  const [index, setIndex] = useState(0);
-  const shown = media[index] ?? media[0];
-  if (shown === undefined) return null;
-  return (
-    <div className="od-post-detail-gallery">
-      <MediaTile key={shown.src} media={shown} playLabel={playLabel} />
-      {media.length < 2 ? null : (
-        <div className="od-post-detail-gallery-controls" aria-label="Media">
-          <Button
-            variant="quiet"
-            aria-label="Previous image"
-            disabled={index === 0}
-            onClick={() => {
-              setIndex((current) => Math.max(0, current - 1));
-            }}
-          >
-            <Icon name="chevron-left" size={16} />
-          </Button>
-          <output>
-            {index + 1} / {media.length}
-          </output>
-          <Button
-            variant="quiet"
-            aria-label="Next image"
-            disabled={index >= media.length - 1}
-            onClick={() => {
-              setIndex((current) => Math.min(media.length - 1, current + 1));
-            }}
-          >
-            <Icon name="chevron-right" size={16} />
-          </Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-interface MediaTileProps {
-  readonly media: PostDetailMedia;
-  readonly playLabel: string;
-}
-
-function MediaTile({ media, playLabel }: MediaTileProps) {
-  const [playing, setPlaying] = useState(false);
-  // A wide picture or video gets a wider column than a tall one.
-  const [wide, setWide] = useState(false);
-  const measureImage = (event: SyntheticEvent<HTMLImageElement>) => {
-    const { naturalHeight, naturalWidth } = event.currentTarget;
-    setWide(naturalWidth > naturalHeight);
-  };
-  const measureVideo = (event: SyntheticEvent<HTMLVideoElement>) => {
-    const { videoHeight, videoWidth } = event.currentTarget;
-    if (videoWidth > 0 && videoHeight > 0) setWide(videoWidth > videoHeight);
-  };
-  if (media.type === "image") {
-    return (
-      <div className="od-post-detail-media" data-wide={wide}>
-        <img alt={media.alt ?? ""} onLoad={measureImage} src={media.src} />
-      </div>
-    );
-  }
-  if (playing) {
-    return (
-      <div
-        className="od-post-detail-media"
-        data-playing="true"
-        data-wide={wide}
-      >
-        {/* react-doctor-disable-next-line react-doctor/media-has-caption -- The host has no caption track for a social video. */}
-        <video
-          aria-label={playLabel}
-          autoPlay
-          controls
-          onLoadedMetadata={measureVideo}
-          playsInline
-          {...(media.poster ? { poster: media.poster } : {})}
-          src={media.src}
-        />
-      </div>
-    );
-  }
-  return (
-    <div className="od-post-detail-media" data-wide={wide}>
-      {media.poster ? (
-        <img alt="" onLoad={measureImage} src={media.poster} />
-      ) : (
-        // react-doctor-disable-next-line react-doctor/media-has-caption -- This muted video supplies a still preview only.
-        <video
-          aria-label={playLabel}
-          muted
-          onLoadedMetadata={measureVideo}
-          playsInline
-          preload="metadata"
-          src={media.src}
-        />
-      )}
-      <button
-        aria-label={playLabel}
-        className="od-post-detail-play"
-        onClick={() => {
-          setPlaying(true);
-        }}
-        title={playLabel}
-        type="button"
-      >
-        <Icon name="play" />
-      </button>
-      {media.duration ? (
-        <span className="od-post-detail-duration">{media.duration}</span>
-      ) : null}
-    </div>
   );
 }
 
@@ -640,7 +509,7 @@ export function PostDetailDialog({
   const shownMedia = shown?.media ?? (media === null ? [] : [media]);
   const body = (
     <div className="od-post-detail-main" data-media={shownMedia.length > 0}>
-      <MediaGallery
+      <PostMediaGallery
         key={shown?.id ?? "media"}
         media={shownMedia}
         playLabel={labels.play}

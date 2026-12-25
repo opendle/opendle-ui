@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { type MouseEvent } from "react";
 import type { NetworkName } from "./networks.js";
 export interface InboxEntry {
     readonly id: string;
@@ -23,6 +23,16 @@ interface InboxGroup {
     readonly label?: string;
     readonly thumbnailUrl?: string | null;
     readonly items: readonly InboxEntry[];
+    /** The number of messages next to the title, for example "40". */
+    readonly count?: string;
+    /** What the count says to a screen reader, for example "40 comments". */
+    readonly countLabel?: string;
+    /**
+     * With `onToggle`, the post shows or hides its messages. A closed group
+     * keeps the selected message in view.
+     */
+    readonly open?: boolean;
+    readonly onToggle?: (open: boolean) => void;
     /** With it, a button after the rows asks for older messages of the group. */
     readonly onLoadMore?: () => void;
 }

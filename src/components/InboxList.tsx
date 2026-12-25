@@ -1,8 +1,8 @@
-import type { KeyboardEvent, MouseEvent } from "react";
+import { useId, type KeyboardEvent, type MouseEvent } from "react";
 
 import { Avatar } from "./Avatar.js";
 import { classes } from "./classes.js";
-import { NetworkIcon } from "./Icon.js";
+import { Icon, NetworkIcon } from "./Icon.js";
 import type { NetworkName } from "./networks.js";
 
 export interface InboxEntry {
@@ -29,6 +29,16 @@ interface InboxGroup {
   readonly label?: string;
   readonly thumbnailUrl?: string | null;
   readonly items: readonly InboxEntry[];
+  /** The number of messages next to the title, for example "40". */
+  readonly count?: string;
+  /** What the count says to a screen reader, for example "40 comments". */
+  readonly countLabel?: string;
+  /**
+   * With `onToggle`, the post shows or hides its messages. A closed group
+   * keeps the selected message in view.
+   */
+  readonly open?: boolean;
+  readonly onToggle?: (open: boolean) => void;
   /** With it, a button after the rows asks for older messages of the group. */
   readonly onLoadMore?: () => void;
 }
@@ -54,8 +64,11 @@ export interface InboxListProps {
   readonly className?: string;
 }
 
-/** The up and down arrow keys move the focus between the messages. */
-function moveFocus(event: KeyboardEvent<HTMLAnchorElement>) {
+/**
+ * The up and down arrow keys move the focus between the messages and the
+ * posts that open.
+ */
+function moveFocus(event: KeyboardEvent<HTMLElement>) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
   if (step === 0) return;
@@ -63,7 +76,9 @@ function moveFocus(event: KeyboardEvent<HTMLAnchorElement>) {
   const rows = [
     ...(event.currentTarget
       .closest(".od-inbox")
-      ?.querySelectorAll<HTMLAnchorElement>(".od-inbox-row") ?? []),
+      ?.querySelectorAll<HTMLElement>(
+        ".od-inbox-row, button.od-inbox-group-post",
+      ) ?? []),
   ];
   rows[rows.indexOf(event.currentTarget) + step]?.focus();
 }
@@ -112,6 +127,132 @@ function InboxRow({
   );
 }
 
+interface InboxGroupSectionProps {
+  readonly group: InboxGroup;
+  readonly first: InboxEntry;
+  readonly moreLabel: string;
+  readonly onOpen: InboxListProps["onOpen"];
+  readonly selectedId: string | null;
+}
+
+/** The messages of one post, below its picture and its title. */
+function InboxGroupSection({
+  first,
+  group,
+  moreLabel,
+  onOpen,
+  selectedId,
+}: InboxGroupSectionProps) {
+  const messagesId = useId();
+  const { onToggle, open = true } = group;
+  const title = group.title ?? "";
+  const hasHeader = title !== "" || Boolean(group.thumbnailUrl);
+  const closed = hasHeader && onToggle !== undefined && !open;
+  const items = closed
+    ? group.items.filter((item) => item.id === selectedId)
+    : group.items;
+  const rows = (
+    <>
+      {items.map((item) => (
+        <InboxRow
+          grouped={hasHeader}
+          item={item}
+          key={item.id}
+          onOpen={onOpen}
+          selectedId={selectedId}
+        />
+      ))}
+      {closed || group.onLoadMore === undefined ? null : (
+        <button
+          className="od-inbox-group-more"
+          onClick={group.onLoadMore}
+          type="button"
+        >
+          {moreLabel}
+        </button>
+      )}
+    </>
+  );
+  const post = (
+    <>
+      <span className="od-inbox-group-picture">
+        {group.thumbnailUrl ? (
+          <img alt="" loading="lazy" src={group.thumbnailUrl} />
+        ) : (
+          <NetworkIcon aria-hidden network={first.network} />
+        )}
+      </span>
+      <span className="od-inbox-group-title">{title}</span>
+      {group.count === undefined ? null : (
+        <span className="od-inbox-group-count">
+          <span aria-hidden={group.countLabel !== undefined}>
+            {group.count}
+          </span>
+          {group.countLabel === undefined ? null : (
+            <span className="od-visually-hidden">{group.countLabel}</span>
+          )}
+        </span>
+      )}
+    </>
+  );
+  return (
+    <section
+      aria-label={
+        hasHeader
+          ? title || first.authorName
+          : (group.label ?? first.authorName)
+      }
+      className="od-inbox-group"
+    >
+      {!hasHeader ? null : onToggle === undefined ? (
+        <a
+          className="od-inbox-group-post"
+          href={first.href}
+          onClick={(event) => {
+            onOpen?.(first, event);
+          }}
+          title={title}
+        >
+          {post}
+        </a>
+      ) : (
+        <button
+          aria-controls={messagesId}
+          aria-expanded={open}
+          className="od-inbox-group-post"
+          onClick={(event) => {
+            const post = event.currentTarget;
+            const section = post.parentElement;
+            // The post is stuck at the top of the list: without its messages,
+            // the list would jump to later posts.
+            if (
+              open &&
+              section !== null &&
+              section.getBoundingClientRect().top <
+                post.getBoundingClientRect().top - 1
+            )
+              section.scrollIntoView({ block: "start" });
+            onToggle(!open);
+          }}
+          onKeyDown={moveFocus}
+          title={title}
+          type="button"
+        >
+          {post}
+          <Icon name="chevron-down" size={16} />
+        </button>
+      )}
+      {hasHeader ? (
+        <div className="od-inbox-group-comments" id={messagesId}>
+          {rows}
+        </div>
+      ) : (
+        rows
+      )}
+    </section>
+  );
+}
+
 /** The messages of an inbox. Optional post cards keep related rows together. */
 export function InboxList({
   className,
@@ -142,70 +283,15 @@ export function InboxList({
         : groups.map((group) => {
             const first = group.items[0];
             if (first === undefined) return null;
-            const title = group.title ?? "";
-            const hasHeader = title !== "" || Boolean(group.thumbnailUrl);
-            const more =
-              group.onLoadMore === undefined ? null : (
-                <button
-                  className="od-inbox-group-more"
-                  onClick={group.onLoadMore}
-                  type="button"
-                >
-                  {groupMoreLabel}
-                </button>
-              );
             return (
-              <section
-                aria-label={
-                  hasHeader
-                    ? title || first.authorName
-                    : (group.label ?? first.authorName)
-                }
-                className="od-inbox-group"
+              <InboxGroupSection
+                first={first}
+                group={group}
                 key={group.id}
-              >
-                {hasHeader ? (
-                  <>
-                    <a
-                      className="od-inbox-group-post"
-                      href={first.href}
-                      onClick={(event) => {
-                        onOpen?.(first, event);
-                      }}
-                      title={title}
-                    >
-                      {group.thumbnailUrl ? (
-                        <img alt="" loading="lazy" src={group.thumbnailUrl} />
-                      ) : null}
-                      <span className="od-inbox-group-title">{title}</span>
-                    </a>
-                    <div className="od-inbox-group-comments">
-                      {group.items.map((item) => (
-                        <InboxRow
-                          grouped
-                          item={item}
-                          key={item.id}
-                          onOpen={onOpen}
-                          selectedId={selectedId}
-                        />
-                      ))}
-                      {more}
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    {group.items.map((item) => (
-                      <InboxRow
-                        item={item}
-                        key={item.id}
-                        onOpen={onOpen}
-                        selectedId={selectedId}
-                      />
-                    ))}
-                    {more}
-                  </>
-                )}
-              </section>
+                moreLabel={groupMoreLabel}
+                onOpen={onOpen}
+                selectedId={selectedId}
+              />
             );
           })}
       {onLoadMore === undefined ? null : (

@@ -16,8 +16,12 @@
   border-top: 1px solid var(--od-color-border);
 }
 
+.od-inbox-group {
+  scroll-margin-top: var(--od-inbox-sticky-top, 0);
+}
+
 .od-inbox-group .od-inbox-row {
-  scroll-margin-block: calc(var(--od-inbox-sticky-top, 0px) + 46px) 12px;
+  scroll-margin-block: calc(var(--od-inbox-sticky-top, 0px) + 72px) 12px;
 }
 
 .od-inbox-group .od-inbox-row:focus-visible,
@@ -25,39 +29,119 @@
   outline-offset: -2px;
 }
 
+/* The post: a larger picture and title than those of its messages. */
 .od-inbox-group-post {
   position: sticky;
   z-index: 1;
   top: var(--od-inbox-sticky-top, 0);
   display: flex;
   min-width: 0;
-  min-height: 40px;
+  min-height: 64px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin: -6px -8px 0;
-  padding: 6px 20px 4px;
+  padding: 8px 20px;
   background: var(--od-color-surface);
-  color: var(--od-color-muted-strong);
-}
-
-.od-inbox-group-post:hover {
   color: var(--od-color-foreground);
 }
 
-.od-inbox-group-post > img {
-  width: 28px;
-  height: 28px;
+button.od-inbox-group-post {
+  width: calc(100% + 16px);
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.od-inbox-group-post:hover {
+  background: color-mix(
+    in srgb,
+    var(--od-color-hover) 60%,
+    var(--od-color-surface)
+  );
+}
+
+.od-inbox-group-picture {
+  display: grid;
+  overflow: hidden;
+  width: 48px;
+  height: 48px;
   flex: none;
-  border-radius: var(--od-radius-sm);
+  place-items: center;
+  border-radius: var(--od-radius-md);
+  background: var(--od-color-sunken);
+}
+
+.od-inbox-group-picture > img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
+.od-inbox-group-picture > .od-network {
+  --od-network-size: 22px;
+}
+
 .od-inbox-group-title {
+  display: -webkit-box;
   min-width: 0;
   flex: 1;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.od-inbox-group-count {
+  flex: none;
+  color: var(--od-color-muted-strong);
   font-size: 0.8125rem;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.od-inbox-group-post > .od-icon {
+  flex: none;
+  margin-inline: -6px -4px;
+  color: var(--od-color-muted);
+}
+
+.od-inbox-group-post[aria-expanded="true"] > .od-icon {
+  transform: rotate(180deg);
+}
+
+/* The messages are to the right of the post: their pictures end below the
+   end of its picture, and their text starts below its title. */
+.od-inbox-group-comments {
+  padding-left: 20px;
+}
+
+.od-inbox-group:has(> .od-inbox-group-comments:empty) {
+  padding-bottom: 0;
+}
+
+.od-inbox-group-comments .od-inbox-row {
+  padding: 8px 12px;
+}
+
+.od-inbox-group-comments .od-avatar {
+  --od-avatar-size: 28px;
+}
+
+.od-inbox-group-comments .od-inbox-avatar .od-network {
+  --od-network-size: 16px;
+}
+
+.od-inbox-group-comments .od-inbox-group-more {
+  margin-left: 40px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .od-inbox-group-post > .od-icon {
+    transition: transform 0.15s;
+  }
 }

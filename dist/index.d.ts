@@ -147,6 +147,7 @@ export { TagInput, type TagInputProps } from "./components/TagInput.js";
 export { LoadingIndicator, type LoadingIndicatorProps, } from "./components/LoadingIndicator.js";
 export { Conversation, type ConversationProps, } from "./components/Conversation.js";
 export { conversationEmoji, conversationLabels, type ConversationLabels, type ConversationMessage, type ConversationTranslation, } from "./components/conversationLabels.js";
+export { ConversationLayout, type ConversationLayoutProps, } from "./components/ConversationLayout.js";
 export { ConversationPost, type ConversationPostProps, } from "./components/ConversationPost.js";
 export { EmojiPicker, type EmojiPickerProps, } from "./components/EmojiPicker.js";
 export { InboxList, type InboxEntry, type InboxListProps, } from "./components/InboxList.js";
@@ -179,7 +180,9 @@ export { calendarDayDate, calendarDayKey, calendarGridDays, calendarPeriod, cale
 export { CalendarHeader, type CalendarHeaderProps, } from "./components/CalendarHeader.js";
 export { CalendarViewTabs, type CalendarViewTabsProps, } from "./components/CalendarViewTabs.js";
 export { calendarHeaderLabels, emptyTagFilter, postDetailLabels, tagFilterLabels, type CalendarHeaderLabels, type PostDetailLabels, type TagColors, type TagFilterChannel, type TagFilterLabels, type TagFilterMatch, type TagFilterValue, } from "./components/calendarLabels.js";
-export { PostDetailDialog, PostDetailSection, type PostDetailDialogProps, type PostDetailMedia, type PostDetailMetric, type PostDetailSectionProps, type PostDetailTarget, } from "./components/PostDetailDialog.js";
+export { PostDetailDialog, PostDetailSection, type PostDetailDialogProps, type PostDetailMetric, type PostDetailSectionProps, type PostDetailTarget, } from "./components/PostDetailDialog.js";
+export { PostMediaGallery, type PostDetailMedia, type PostMediaGalleryProps, } from "./components/PostMediaGallery.js";
+export { postEmbed, type PostEmbed } from "./components/postEmbed.js";
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption, } from "./components/SegmentedControl.js";
 export { SearchField, type SearchFieldProps, } from "./components/SearchField.js";
 export { QuickSwitcher, useQuickSwitcherShortcut, type QuickSwitcherItem, type QuickSwitcherProps, type QuickSwitcherSection, } from "./components/QuickSwitcher.js";
