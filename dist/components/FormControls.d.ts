@@ -27,7 +27,7 @@ export interface SelectControlProps extends Omit<SelectHTMLAttributes<HTMLSelect
     readonly onChange: ChangeEventHandler<HTMLSelectElement>;
     readonly value: string | number | readonly string[];
 }
-export declare function SelectControl({ children, className, controlClassName: controlClass, error, help, label, requirement, required, ...props }: SelectControlProps): import("react").JSX.Element;
+export declare function SelectControl({ children, className, controlClassName: controlClass, error, help, label, onKeyDown, requirement, required, ...props }: SelectControlProps): import("react").JSX.Element;
 export interface CheckboxControlProps extends Omit<ControlledInputProps, "checked" | "value">, ControlFieldProps {
     readonly checked: boolean;
     readonly appearance?: "default" | "chip";

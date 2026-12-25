@@ -7,8 +7,17 @@ export function TextControl({ className, controlClassName: controlClass, error, 
 export function NumberControl({ className, controlClassName: controlClass, error, help, label, requirement, required, ...props }) {
     return (_jsx(FormField, { className: ["od-number-control", className].filter(Boolean).join(" "), error: error, help: help, label: label, ...requirementProps(required, requirement), children: _jsx("input", { ...props, className: controlClassName("od-number-control-input", controlClass), required: isControlRequired(required, requirement), type: "number" }) }));
 }
-export function SelectControl({ children, className, controlClassName: controlClass, error, help, label, requirement, required, ...props }) {
-    return (_jsx(FormField, { className: ["od-select-control", className].filter(Boolean).join(" "), error: error, help: help, label: label, ...requirementProps(required, requirement), children: _jsx("select", { ...props, className: controlClassName("od-select-control-input", controlClass), required: isControlRequired(required, requirement), children: children }) }));
+export function SelectControl({ children, className, controlClassName: controlClass, error, help, label, onKeyDown, requirement, required, ...props }) {
+    const dropdown = !props.multiple && props.size === undefined;
+    return (_jsx(FormField, { className: ["od-select-control", className].filter(Boolean).join(" "), error: error, help: help, label: label, ...requirementProps(required, requirement), children: _jsx("select", { ...props, className: controlClassName(dropdown
+                ? "od-select-control-input od-select-control-dropdown"
+                : "od-select-control-input", controlClass), onKeyDown: (event) => {
+                onKeyDown?.(event);
+                // An open list has the focus on an option: Escape closes only the list.
+                if (event.key === "Escape" &&
+                    event.target instanceof HTMLOptionElement)
+                    event.stopPropagation();
+            }, required: isControlRequired(required, requirement), children: children }) }));
 }
 export function CheckboxControl({ appearance = "default", checked, className, controlClassName: controlClass, error, help, label, onChange, requirement, required, ...props }) {
     return (_jsx(FormField, { className: ["od-checkbox-control", className].filter(Boolean).join(" "), "data-appearance": appearance, error: error, help: help, label: label, orientation: "inline", ...requirementProps(required, requirement), children: _jsx("input", { ...props, checked: checked, className: controlClassName("od-checkbox-control-input", controlClass), onChange: onChange, required: isControlRequired(required, requirement), type: "checkbox" }) }));

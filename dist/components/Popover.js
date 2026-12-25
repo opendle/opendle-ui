@@ -36,6 +36,9 @@ export function Popover({ align = "start", children, className, count = 0, count
         const escape = (event) => {
             if (event.key !== "Escape")
                 return;
+            // An open dropdown has the focus on an option and closes first.
+            if (event.target instanceof HTMLOptionElement)
+                return;
             event.preventDefault();
             event.stopPropagation();
             close(true);

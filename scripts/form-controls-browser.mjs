@@ -337,6 +337,7 @@ function Fixture() {
         required
         value={selectValue}
       >
+        <option value="" disabled>Select</option>
         <option value="alpha">Alpha</option>
         <option value="gamma">Gamma</option>
       </SelectControl>
@@ -475,10 +476,13 @@ const bundle = await build({
 });
 const browserScript = bundle.outputFiles[0]?.text;
 assert.ok(browserScript, "The form controls fixture must build one script.");
-const css = await readFile(
-  new URL("../styles/tokens.css", import.meta.url),
-  "utf8",
-);
+const css = (
+  await Promise.all(
+    ["tokens.css", "select-control.css"].map((name) =>
+      readFile(new URL(`../styles/${name}`, import.meta.url), "utf8"),
+    ),
+  )
+).join("\n");
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Form control checks</title><style>${css}main{display:grid;width:min(100% - 2rem,64rem);margin:2rem auto;gap:1rem}.yaml-browser-panel{display:grid;min-width:0;min-height:30rem;gap:.75rem}.yaml-browser-actions{display:flex;flex-wrap:wrap;gap:.5rem}</style></head><body><div id="root"></div></body></html>`;
 const browser = await chromium.launch({
   executablePath: existsSync("/usr/bin/google-chrome")
@@ -1190,7 +1194,24 @@ try {
 
   await sharedControls[0].fill("Changed text");
   await sharedControls[1].fill("8");
-  await sharedControls[2].selectOption("gamma");
+  const choice = sharedControls[2];
+  const choiceList = desktop.getByRole("option", { name: "Gamma" });
+  const choiceOpen = () =>
+    choice.evaluate((element) => element.matches(":open"));
+  await choice.click();
+  assert.equal(await choiceOpen(), true);
+  assert.equal(
+    await choice.locator('option[value=""]').isVisible(),
+    false,
+    "The prompt must not be a choice of the list.",
+  );
+  await desktop.keyboard.press("Escape");
+  assert.equal(await choiceOpen(), false);
+  assert.equal(await choice.inputValue(), "alpha");
+  await choice.press("Enter");
+  assert.equal(await choiceOpen(), true);
+  await choiceList.click();
+  assert.equal(await choiceOpen(), false);
   const details = sharedControls[3];
   const initialHeight = (await details.boundingBox()).height;
   await details.fill("Line\n".repeat(20));

@@ -74,6 +74,8 @@ export function Popover({
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      // An open dropdown has the focus on an option and closes first.
+      if (event.target instanceof HTMLOptionElement) return;
       event.preventDefault();
       event.stopPropagation();
       close(true);

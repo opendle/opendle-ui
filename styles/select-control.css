@@ -1,0 +1,112 @@
+/* The shared dropdown. A browser with `base-select` shows the list in the
+   style of the menus; another browser keeps its own list. */
+:root {
+  --od-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234f5754' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --od-select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c5cbc5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+
+.od-form-field-control > .od-select-control-dropdown {
+  overflow: hidden;
+  padding-inline-end: 2.25rem;
+  appearance: none;
+  background-image: var(--od-select-chevron);
+  background-position: right 0.75rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.od-form-field-control > .od-select-control-dropdown:dir(rtl) {
+  background-position-x: 0.75rem;
+}
+
+.od-select-control-dropdown:not(:disabled) {
+  cursor: pointer;
+}
+
+/* The prompt of an empty dropdown is not a choice. */
+.od-select-control-dropdown:has(> option[value=""]:disabled:checked) {
+  color: var(--od-color-muted-strong);
+}
+
+@supports (appearance: base-select) {
+  .od-form-field-control > .od-select-control-dropdown {
+    align-items: center;
+    overflow: clip;
+    overflow-clip-margin: content-box;
+    appearance: base-select;
+  }
+
+  .od-select-control-dropdown::picker(select) {
+    appearance: base-select;
+    min-width: anchor-size(self-inline);
+    max-width: calc(100vw - 16px);
+    max-height: min(20rem, 50dvh);
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--od-color-border);
+    border-radius: var(--od-radius-lg);
+    color: var(--od-color-foreground);
+    background: var(--od-color-surface);
+    box-shadow: var(--od-shadow);
+  }
+
+  .od-select-control-dropdown::picker-icon {
+    display: none;
+  }
+
+  .od-select-control-dropdown option {
+    min-height: 34px;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: var(--od-radius-md);
+    color: var(--od-color-foreground);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: normal;
+    cursor: pointer;
+  }
+
+  .od-select-control-dropdown option:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--od-color-hover);
+    outline: 0;
+  }
+
+  .od-select-control-dropdown option:disabled {
+    color: var(--od-color-muted);
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+
+  .od-select-control-dropdown > option[value=""]:disabled {
+    display: none;
+  }
+
+  .od-select-control-dropdown option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: var(--od-color-brand-text);
+  }
+
+  @media (pointer: coarse) {
+    .od-select-control-dropdown option {
+      min-height: 44px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .od-select-control-dropdown
+      option:is(:hover, :focus-visible):not(:disabled) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}

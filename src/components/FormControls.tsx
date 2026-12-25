@@ -120,10 +120,12 @@ export function SelectControl({
   error,
   help,
   label,
+  onKeyDown,
   requirement,
   required,
   ...props
 }: SelectControlProps) {
+  const dropdown = !props.multiple && props.size === undefined;
   return (
     <FormField
       className={["od-select-control", className].filter(Boolean).join(" ")}
@@ -134,7 +136,21 @@ export function SelectControl({
     >
       <select
         {...props}
-        className={controlClassName("od-select-control-input", controlClass)}
+        className={controlClassName(
+          dropdown
+            ? "od-select-control-input od-select-control-dropdown"
+            : "od-select-control-input",
+          controlClass,
+        )}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          // An open list has the focus on an option: Escape closes only the list.
+          if (
+            event.key === "Escape" &&
+            event.target instanceof HTMLOptionElement
+          )
+            event.stopPropagation();
+        }}
         required={isControlRequired(required, requirement)}
       >
         {children}

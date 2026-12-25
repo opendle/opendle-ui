@@ -10,7 +10,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const fixture = String.raw`
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Button, Dialog, IconButton, OrderedChoiceList, SwitchControl } from "./dist/index.js";
+import { Button, Dialog, IconButton, OrderedChoiceList, SelectControl, SwitchControl } from "./dist/index.js";
 const options = [
   { value: "alpha", label: "Alpha" }, { value: "beta", label: "Beta" },
   { value: "gamma", label: "Gamma" },
@@ -26,6 +26,7 @@ function Fixture() {
       headerActions={<IconButton aria-label="Play assignment" icon={<span aria-hidden="true">▷</span>} onClick={()=>setPlayCount((value)=>value+1)} />}
       actions={<Button>Save assignment</Button>}>
       <SwitchControl label="Enabled" data-dialog-initial-focus checked={enabled} onChange={(event)=>setEnabled(event.currentTarget.checked)} />
+      <SelectControl label="Tier" value="basic" onChange={()=>{}}><option value="basic">Basic</option><option value="full">Full</option></SelectControl>
       <div className="fixture-spacer" aria-hidden="true" />
       <OrderedChoiceList label="Assignment chain" addLabel="Add route" items={ids.map((id)=>({id,value:id,label:options.find((option)=>option.value===id).label,detail:"Provider"}))} options={options}
         onAdd={(value)=>setIds((items)=>[...items,value])}
@@ -51,10 +52,13 @@ const result = await build({
   },
   write: false,
 });
-const css = await readFile(
-  new URL("../styles/tokens.css", import.meta.url),
-  "utf8",
-);
+const css = (
+  await Promise.all(
+    ["tokens.css", "select-control.css"].map((name) =>
+      readFile(new URL(`../styles/${name}`, import.meta.url), "utf8"),
+    ),
+  )
+).join("\n");
 const chipsFixture = String.raw`
 import React, {useState} from "react";
 import {createRoot} from "react-dom/client";
@@ -142,6 +146,19 @@ try {
     assert.equal(
       await dialog.getByRole("status", { name: "Play count" }).textContent(),
       "1",
+    );
+    const tier = dialog.getByRole("combobox", { name: "Tier" });
+    await tier.click();
+    const tierAxe = await new AxeBuilder({ page })
+      .include("dialog[open]")
+      .analyze();
+    assert.deepEqual(tierAxe.violations, []);
+    await page.keyboard.press("Escape");
+    assert.equal(await tier.evaluate((item) => item.matches(":open")), false);
+    assert.equal(
+      await dialog.isVisible(),
+      true,
+      "Escape must close the dropdown before it closes the modal.",
     );
     const body = dialog.locator(".od-dialog-body");
     const add = dialog.getByRole("combobox", { name: "Add route" });
